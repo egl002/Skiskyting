@@ -1,6 +1,6 @@
 # Plan: Kartbasert planleggingsmodul for skiskyting
 
-Status: **Utkast 3, klar til godkjenning.** Ingenting bygges før planen er godkjent.
+Status: **Utkast 4, alle spørsmål avklart. Klar til godkjenning.** Ingenting bygges før planen er godkjent.
 Grunnlag: arrangørens svar (14.12, to runder) og arrangørhåndboken (se [KRAV-ARRANGORHANDBOK.md](KRAV-ARRANGORHANDBOK.md)).
 
 ---
@@ -160,16 +160,21 @@ Fullskjermkart med GPS-knapp og en skuff nederst som viser «Neste å sette ut»
 | Geometri | Turf.js + egen modul | Lengder, oppdeling i elementer, glatte kurver (spline), mal-generering i meter |
 | Backend | Supabase (Postgres + PostGIS, innlogging, sanntid) – **godkjent** | Deling og samtidig redigering uten egen server å drifte |
 | Samtidig redigering | Endringer per objekt via Supabase Realtime | Enkelt og robust. Konflikter løses per objekt (siste endring vinner) |
-| Innlogging | Supabase Auth med innloggingslenke på e-post | Ingen passord å huske (se under) |
+| Tilgang | Kode for redigering, åpen visningslenke. Ingen personlige kontoer (se under) | Enkelt for arrangørene |
 | Hosting | Vercel eller GitHub Pages (gratis) | |
 | Eksport | CSV, GPX/KML, GeoJSON, senere PDF | |
 | Test | Vitest (beregninger) + Playwright (brukerflyt) | Beregningene er kritiske og testes grundig |
 
-**Innlogging og tilgang (forslag):**
-- Du skriver inn e-postadressen din og får en lenke på e-post. Du trykker på lenken og er logget inn. Det er ingen passord å huske.
-- Den som oppretter en plan, blir **eier** og kan invitere andre på e-post som **redigerer** eller **leser**.
-- Eieren kan også lage en **visningslenke** som kan åpnes uten innlogging, f.eks. for mannskapet som rigger.
-- Innlogging trengs fordi flere skal redigere samme plan. Vi må vite hvem som har lov til å endre og hvem som gjorde hva.
+**Tilgang (avklart): ingen personlig innlogging**
+- Hver plan har to lenker:
+  - **Visningslenke:** alle med lenken kan se planen. Ingen kode.
+  - **Redigering:** krever en **admin-kode** for planen. Koden deles med dem som skal redigere.
+- Når du oppretter en plan, velger du admin-koden. Den kan byttes senere.
+- Første gang du redigerer, skriver du inn navnet ditt. Navnet lagres på enheten, og endringer merkes med det («endret av Kari, 12:03»). Det er ikke innlogging, bare merking.
+- **Sikkerhet:**
+  - Visningslenken er lang og tilfeldig, så den kan ikke gjettes.
+  - Koden lagres kryptert (hash), og alle endringer sjekkes på serveren.
+  - Avgrensning: alle med koden har lik tilgang, og navnemerkingen kan ikke verifiseres. Det er godt nok for en arrangørstab.
 
 **Viktig arkitekturvalg:** Alle beregninger skjer i én egen, testet modul: elementlengder, antall mønepanner, omkrets og maldimensjoner. Kart, uttrekk og feltmodus bruker alle den samme modulen. Da stemmer tallene overalt.
 
@@ -179,12 +184,12 @@ Hver fase avsluttes med en demo og din godkjenning.
 
 | Fase | Innhold | Ferdig når |
 |---|---|---|
-| **0 Klikkbar skisse** | Klikkbar skisse for PC og mobil med eksempeldata på et ekte stadion | Planen og skissen er godkjent |
+| **0 Klikkbar skisse** | Klikkbar skisse for PC og mobil med eksempeldata på **Geilo** | Planen og skissen er godkjent |
 | **1 Fundament** | Prosjektoppsett, CI, flyfoto fra Kartverket, layout, datamodell, beregningsmodul med tester | Du kan åpne appen, finne stadion og se tom plan |
 | **2 Gjerder og mønepanner** | Franske gjerder, plastgjerder, reklame (uten sponsor), mønepanner med avstandsvalg og soner, ring/oval med håndtak, uttrekk i bunnfeltet | Alle typer kan tegnes, og tallene stemmer med testede regnestykker |
 | **3 Maler** | Mål, start (sprint, jakt, felles), strafferunde (NSSF-maler), skytebane. Låsing, utvidelse og regelsjekk | Malene legges ut i riktig målestokk og kontrolleres mot skissene |
 | **4 Sponsorer og uttrekk** | Sponsorregister, kobling av plakater, mønsterfyll, 3-på-rad-sjekk, uttrekk som CSV per type, sponsor og område | Et komplett uttrekk kan brukes i riggplanen |
-| **5 Deling og samarbeid** | Innlogging, planer i skyen, roller (eier, redigerer, leser), delingslenke, sanntidsoppdatering | To personer redigerer samme plan samtidig |
+| **5 Deling og samarbeid** | Planer i skyen, visningslenke, admin-kode, navnemerking av endringer, sanntidsoppdatering | To personer redigerer samme plan samtidig, og en tredje ser på via visningslenke |
 | **6 Feltmodus** | Mobil-layout, GPS-posisjon, «naviger til», avkrysning, GPX/KML/CSV med koordinater | Testet ute: finne og krysse av objekter på et ekte stadion |
 | **7 Utskrift, egne kart m.m.** | A3/PDF med tegnforklaring og uttrekk, opplasting av eget bilde eller kart. Ved behov: offline | Utskrift og eget flyfoto fungerer |
 
@@ -205,8 +210,10 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 | Backend | Supabase er greit |
 | Mobbin | Brukes ikke. Designet utvikles via skissen i Fase 0 |
 
-## 10. Gjenstår før Fase 1
+## 10. Avklart i runde 3
 
-1. Bekreft tolkningen av «én mellom» og «to mellom» (tomrom på 1 m og 2 m). Tomrommet kan uansett justeres.
-2. Godkjenn innloggingsløsningen (e-postlenke, roller og visningslenke).
-3. Hvilket stadion skal skissen og testingen bruke? Navn eller sted holder.
+| Spørsmål | Svar |
+|---|---|
+| «Én mellom» / «to mellom» | Tomrom på 1 m og 2 m. Bekreftet |
+| Innlogging | Ingen personlig innlogging. Admin-kode for redigering, åpen visningslenke |
+| Teststadion | Geilo |
