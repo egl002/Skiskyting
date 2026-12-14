@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stadionplan skisse</title>
+<meta name="claude:search" content="Klikkbar skisse av et kartbasert planleggingsverktøy for skiskytterstadion. Brukeren tegner franske gjerder, plastgjerder, tøygjerder, reklamerammer og mønepanner på et kart, legger ut maler for skytebane, mål, start og strafferunde, og ser et uttrekk med antall og meter. Har feltmodus for mobil med posisjon og avkrysning. Ligner et enkelt GIS- eller kartredigeringsverktøy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f4,#0d1116);--panel:light-dark(#ffffff,#161b22);--ink:light-dark(#111820,#e8edf2);--mute:light-dark(#5b6672,#9aa6b2);
+--line:light-dark(#dde2e8,#2a323c);--hover:light-dark(#f1f4f7,#1e252e);--acc:#d62828;--blue:#1f6feb;--warn:#f2b705;--ok:#1a9b5c;
+--sel:light-dark(#fff1f1,#3a1618)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;margin:0;line-height:1.1}
+#app{height:100%;display:grid;grid-template-columns:240px minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top top" "left map right" "foot foot foot"}
+header{grid-area:top;display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:22px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tgt{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#111 19% 48%,#fff 49% 58%,#111 59%);flex:none}
+.sub{color:var(--mute);font-size:13px}
+.sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;min-height:38px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--hover)}.btn:focus-visible,select:focus-visible,input:focus-visible,.tool:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.btn.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+select,input[type=number],input[type=text]{border:1px solid var(--line);background:var(--panel);border-radius:8px;min-height:38px;padding:6px 8px;font-size:16px;width:100%}
+label.f{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+label.f>span{color:var(--mute)}
+#left{grid-area:left;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px}
+#left h3,#right h3{font-size:13px;color:var(--mute);font-weight:600;margin:12px 4px 6px;font-family:Barlow,sans-serif}
+#tools{display:grid;gap:2px}
+.tool{display:flex;align-items:center;gap:10px;border:0;background:none;border-radius:8px;padding:7px 8px;min-height:40px;cursor:pointer;text-align:left;width:100%}
+.tool:hover{background:var(--hover)}
+.tool.on{background:var(--sel);color:var(--acc);font-weight:600}
+.tool svg{width:28px;height:18px;flex:none}
+.tool kbd{margin-left:auto;font:12px Barlow;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+#layers .g{display:flex;align-items:center;gap:6px;padding:4px 4px;font-weight:600;font-size:14px}
+#layers .g button{border:0;background:none;cursor:pointer;min-width:32px;min-height:32px;border-radius:6px;color:var(--mute)}
+#layers .g button:hover{background:var(--hover)}
+#layers .it{display:flex;align-items:center;gap:8px;padding:5px 8px 5px 14px;border-radius:6px;cursor:pointer;font-size:14px}
+#layers .it:hover{background:var(--hover)}#layers .it.on{background:var(--sel)}
+#layers .it .sw{width:14px;height:4px;border-radius:2px;flex:none}
+#layers .it small{margin-left:auto;color:var(--mute);white-space:nowrap}
+#map{grid-area:map;position:relative;overflow:hidden;background:light-dark(#dfe5ea,#0a0d11);touch-action:none}
+#svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;user-select:none}
+#svg.draw{cursor:crosshair}
+#svg text{font-family:Barlow,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round;fill:#111;pointer-events:none}
+.lbl{font-size:13px;font-weight:600}.lbl.sm{font-size:11.5px;font-weight:500}.lbl.big{font-size:14px;font-weight:700}
+.mat{fill:#9aa3ad;opacity:.75}.lane{stroke:#fff;stroke-width:1}.stokk{stroke:#3b2a1a;stroke-width:4}.skive{fill:#111}
+.zone{fill:#fff3b0;opacity:.8;stroke:#b39200;stroke-width:1}.zone2{fill:#fff;opacity:.6;stroke:#8792a0;stroke-width:1;stroke-dasharray:4 3}
+.corr{stroke:#222;stroke-width:1.5;stroke-dasharray:2 4}.red{stroke:var(--acc);stroke-width:4;stroke-linecap:round}
+.track{fill:#8fd3f7;opacity:.55;fill-rule:evenodd}.dot{fill:#1d2b6b}
+.area{fill:var(--acc);fill-opacity:.12;stroke:none}
+.hit{fill:none;stroke:transparent;stroke-width:18;pointer-events:stroke;cursor:pointer}
+.hitA{fill:transparent;stroke:transparent;stroke-width:10;pointer-events:all;cursor:pointer}
+.selo{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
+.h{fill:#fff;stroke:var(--blue);stroke-width:2.5;cursor:move}.hm{fill:var(--blue);opacity:.55;cursor:copy}
+.draft{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:5 4}
+.gps{fill:var(--blue);stroke:#fff;stroke-width:3;cursor:move}.gpsr{fill:var(--blue);opacity:.15}
+.wb{fill:var(--warn);stroke:#111;stroke-width:1}
+.done{fill:var(--ok);stroke:#fff;stroke-width:2}
+#zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}
+#zoom .btn{width:44px;height:44px;justify-content:center;padding:0;font-size:20px;box-shadow:0 1px 3px #0003}
+#hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 10px 8px 14px;border-radius:10px;font-size:14px;display:none;align-items:center;gap:10px;box-shadow:0 2px 8px #0004;max-width:calc(100% - 90px)}
+#hint.on{display:flex}#hint .btn{background:var(--acc);color:#fff;border:0;min-height:34px}
+#scale{position:absolute;left:12px;bottom:10px;font-size:12px;background:#ffffffd9;color:#111;padding:2px 6px;border-radius:4px}
+#scale i{display:block;height:5px;border:2px solid #111;border-top:0;margin-top:2px}
+#attr{position:absolute;right:8px;bottom:6px;font-size:11px;background:#ffffffc0;color:#333;padding:1px 6px;border-radius:4px}
+#right{grid-area:right;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px 14px 20px}
+#right h2{font-size:22px;margin:2px 0 2px}
+#right .kind{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}
+.read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.read div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.read b{display:block;font:700 22px/1.1 "Barlow Semi Condensed",sans-serif}
+.read span{font-size:12.5px;color:var(--mute)}
+.fs{display:grid;gap:10px;margin:10px 0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.warn{background:light-dark(#fff6d6,#3a3010);border:1px solid light-dark(#f0d77a,#6b5717);border-radius:8px;padding:8px 10px;font-size:13.5px;margin:6px 0}
+.info{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:13.5px;color:var(--mute);margin:6px 0}
+.coord{font-size:13px;color:var(--mute);margin-top:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chk{display:flex;align-items:center;gap:8px;min-height:38px;font-size:14px}
+.chk input{width:20px;height:20px}
+.empty{color:var(--mute);font-size:14px;margin-top:8px}
+.empty h2{color:var(--ink)}
+.empty ul{padding-left:18px}
+footer{grid-area:foot;background:var(--panel);border-top:1px solid var(--line)}
+#sum>*{flex:none}
+#sum{display:flex;align-items:center;gap:8px;padding:8px 12px;overflow-x:auto}
+.chip{flex:none;display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:20px;background:var(--bg);white-space:nowrap;font-size:14px}
+.chip b{font-family:"Barlow Semi Condensed",sans-serif;font-size:17px}
+.chip .sw{width:12px;height:12px;border-radius:3px}
+.chip.w{background:light-dark(#fff6d6,#3a3010)}
+#detail{display:none;padding:0 12px 12px;max-height:38vh;overflow:auto}
+#detail.on{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:13px}td.n{text-align:right;font-variant-numeric:tabular-nums}
+#detail ul{margin:0;padding-left:18px;font-size:14px}
+#field{display:none}
+.modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.on{display:flex}
+.modal>div{background:var(--panel);border-radius:14px;padding:20px;max-width:460px;width:100%}
+.modal h2{font-size:24px;margin-bottom:8px}
+.modal .box{background:var(--bg);border-radius:8px;padding:10px;margin:8px 0;font-size:14px;overflow-wrap:anywhere}
+.note{font-size:12.5px;color:var(--mute)}
+#mtools{display:none}
+/* feltmodus */
+body.fieldm #app{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"top top" "map field" "foot foot"}
+body.fieldm #left,body.fieldm #right{display:none}
+body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px 14px}
+#field h2{font-size:22px}
+.fi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.fi.on{background:var(--sel)}
+.fi .dir{width:38px;height:38px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.fi .dir svg{width:22px;height:22px}
+.fi b{display:block}.fi small{color:var(--mute)}
+.fi input{width:24px;height:24px}
+.fi.dn{opacity:.55}
+@media (max-width:860px){
+ #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "mt" "map" "foot"}
+ #left{display:none}
+ #mtools{display:flex;grid-area:mt;gap:4px;overflow-x:auto;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+ #mtools .tool{width:auto;flex:none;gap:6px;padding:6px 10px;border:1px solid var(--line)}
+ #mtools .tool kbd{display:none}
+ #right{position:fixed;left:0;right:0;bottom:0;max-height:55%;z-index:10;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -4px 16px #0003;display:none}
+ body.hassel #right{display:block}
+ header h1 .sub,.hidem{display:none}
+ #detail.on{grid-template-columns:minmax(0,1fr)}
+ body.fieldm #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 42% auto;grid-template-areas:"top" "map" "field" "foot"}
+ body.fieldm #mtools{display:none}
+ body.fieldm #field{border-left:0;border-top:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1><span class="tgt"></span>Stadionplan <span class="sub">Geilo · skisse</span></h1>
+  <span class="sp"></span>
+  <label class="hidem" for="rules" style="font-size:13px;color:var(--mute)">Regelsett</label>
+  <select id="rules" style="width:auto"><option value="klubb">Klubbrenn</option><option value="asko">ASKO Cup</option><option value="nm">NM</option></select>
+  <button class="btn" id="undo" title="Angre (Ctrl+Z)">↶<span class="hidem">Angre</span></button>
+  <button class="btn" id="redo" title="Gjør om (Ctrl+Y)">↷<span class="hidem">Gjør om</span></button>
+  <button class="btn" id="share">Del</button>
+  <button class="btn" id="fieldb">Feltmodus</button>
+</header>
+<nav id="mtools" aria-label="Verktøy"></nav>
+<aside id="left">
+  <h3>Verktøy</h3>
+  <div id="tools"></div>
+  <h3>Lag</h3>
+  <div id="layers"></div>
+  <div class="note" style="margin:14px 4px 0">Eksempeldata for Geilo. Plasseringen er omtrentlig.</div>
+  <button class="btn" id="reset" style="margin:8px 4px">Tilbakestill eksempel</button>
+</aside>
+<main id="map">
+  <svg id="svg" aria-label="Kart over stadion"></svg>
+  <div id="hint"><span id="hintt"></span><button class="btn" id="finish">Ferdig</button></div>
+  <div id="zoom"><button class="btn" id="zin" aria-label="Zoom inn">+</button><button class="btn" id="zout" aria-label="Zoom ut">−</button><button class="btn" id="zfit" aria-label="Vis hele stadion">⤢</button></div>
+  <div id="scale"><span id="scalet"></span><i id="scalei"></i></div>
+  <div id="attr">Bakgrunn: Norgeskart © Kartverket</div>
+</main>
+<aside id="right"></aside>
+<section id="field"></section>
+<footer>
+  <div id="sum"></div>
+  <div id="detail"></div>
+</footer>
+</div>
+<div class="modal" id="modal"><div>
+  <h2>Del planen</h2>
+  <p style="margin:0 0 6px">Planen har to tilganger. Ingen trenger egen konto.</p>
+  <div class="box"><b>Visningslenke</b> – alle med lenken kan se planen:<br>stadionplan.no/p/geilo-k7f3q9xm2v</div>
+  <div class="box"><b>Admin-kode</b> – trengs for å redigere: ••••••<br><span class="note">Velges når planen opprettes, og kan byttes.</span></div>
+  <p class="note">Dette er bare en skisse. Deling og redigering i sanntid kommer i fase 5.</p>
+  <button class="btn pri" id="mclose">Lukk</button>
+</div></div>
+<script>
+{
+const S=50/237, IW=2000*S, IH=1397*S;
+const ANCH={x:1000*S,y:700*S,E:128756.90,N:6730236.59};
+const SP={ASKO:'#d7263d',BAMA:'#1b998b',Meny:'#f08a24',Skarverennet:'#2e86ab',Lokal:'#7a5cc4'};
+const spCol=n=>SP[n]||('hsl('+([...String(n)].reduce((a,c)=>(a*31+c.charCodeAt(0))&0xffff,7)%360)+' 55% 45%)');
+const T={
+ fransk:{n:'Franskgjerde',g:'Gjerder',col:'#5b6470',key:'f'},
+ plast:{n:'Plastgjerde',g:'Gjerder',col:'#f28c28',key:'p'},
+ toy:{n:'Tøygjerde',g:'Gjerder',col:'#2e86ab',key:'t'},
+ reklame:{n:'Reklamerammer',g:'Reklame',col:'#d7263d',key:'r'},
+ mone:{n:'Mønepanner',g:'Mønepanner',col:'#1f6feb',key:'m'},
+ ring:{n:'Mønepanne-ring',g:'Mønepanner',col:'#1f6feb',key:'o'},
+ omrade:{n:'Område',g:'Områder',col:'#d62828',key:'a'},
+ mal:{n:'Mal',g:'Maler',col:'#111820'}
+};
+const GROUPS=['Maler','Gjerder','Reklame','Mønepanner','Områder'];
+const MALER={skytebane:'Skytebane',mal:'Målområde',start:'Startområde',straff:'Strafferunde'};
+const STRAFF={'1':[43,20],'2':[40,22],'3':[37,24],'4':[34,26],'5':[31,28],'para':[28,30]};
+const GAPS=[[0,'Inntil hverandre'],[1,'Én mellom (1 m)'],[2,'To mellom (2 m)']];
+const AREAK=['Våpendepot','Visitasjon','Smøreplass','Publikum','Oppvarming','Annet'];
+const ICON={
+ velg:'<path d="M6 2l12 8-6 1 3 6-2 1-3-6-4 4z" fill="currentColor"/>',
+ fransk:'<path d="M2 9h24" stroke="#5b6470" stroke-width="3"/><path d="M8 5v8M14 5v8M20 5v8" stroke="#5b6470" stroke-width="1.5"/>',
+ plast:'<path d="M2 9h24" stroke="#f28c28" stroke-width="3" stroke-dasharray="5 3"/>',
+ toy:'<path d="M2 9h24" stroke="#2e86ab" stroke-width="6"/>',
+ reklame:'<path d="M2 9h7M11 9h7M20 9h6" stroke="#d7263d" stroke-width="6"/>',
+ mone:'<path d="M2 9h4M9 9h4M16 9h4M23 9h3" stroke="#1f6feb" stroke-width="3"/>',
+ ring:'<ellipse cx="14" cy="9" rx="11" ry="6.5" fill="none" stroke="#1f6feb" stroke-width="2.5" stroke-dasharray="3 2"/>',
+ omrade:'<path d="M4 3l18 2 3 10-20 1z" fill="#d6282833" stroke="#5b6470" stroke-width="2"/>',
+ skytebane:'<path d="M3 14h22" stroke="#3b2a1a" stroke-width="3"/><circle cx="7" cy="4" r="2"/><circle cx="14" cy="4" r="2"/><circle cx="21" cy="4" r="2"/>',
+ mal:'<path d="M4 2v14M24 2v14" stroke="#5b6470" stroke-width="2.5"/><path d="M4 9h20" stroke="#d62828" stroke-width="3"/>',
+ start:'<path d="M4 2v14M24 2v14" stroke="#5b6470" stroke-width="2.5"/><circle cx="10" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="12" r="2"/>',
+ straff:'<rect x="3" y="2" width="22" height="14" rx="7" fill="#8fd3f755" stroke="#d62828" stroke-width="2"/>'
+};
+const TOOLS=[['velg','Velg / flytt','v'],['fransk','Franskgjerde','f'],['plast','Plastgjerde','p'],['toy','Tøygjerde','t'],['reklame','Reklamerammer','r'],['mone','Mønepanner','m'],['ring','Mønepanne-ring','o'],['omrade','Område','a'],
+ ['tpl:skytebane','Mal: skytebane'],['tpl:mal','Mal: målområde'],['tpl:start','Mal: start'],['tpl:straff','Mal: strafferunde']];
+
+/* ---------- geometri ---------- */
+const d2=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const cum=p=>{const c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+d2(p[i-1],p[i]));return c};
+const plen=p=>p.length<2?0:cum(p).at(-1);
+function at(p,c,s){
+  if(p.length<2)return{p:p[0]||[0,0],t:[1,0]};
+  s=Math.max(0,Math.min(s,c.at(-1)));
+  let i=1;while(i<c.length-1&&c[i]<s)i++;
+  const a=p[i-1],b=p[i],L=(c[i]-c[i-1])||1,f=(s-c[i-1])/L;
+  return{p:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],t:[(b[0]-a[0])/L,(b[1]-a[1])/L]};
+}
+function slice(p,c,s0,s1){const r=[at(p,c,s0).p];for(let i=1;i<p.length-1;i++)if(c[i]>s0&&c[i]<s1)r.push(p[i]);r.push(at(p,c,s1).p);return r}
+function cr(p,closed,n=10){
+  if(p.length<3)return closed?[...p,p[0]]:p.slice();
+  const m=p.length,out=[],g=j=>p[((j%m)+m)%m],P=closed?null:[p[0],...p,p[m-1]];
+  const segs=closed?m:m-1;
+  for(let i=0;i<segs;i++){
+    const [p0,p1,p2,p3]=closed?[g(i-1),g(i),g(i+1),g(i+2)]:[P[i],P[i+1],P[i+2],P[i+3]];
+    for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;
+      out.push([0,1].map(d=>0.5*(2*p1[d]+(-p0[d]+p2[d])*t+(2*p0[d]-5*p1[d]+4*p2[d]-p3[d])*t2+(-p0[d]+3*p1[d]-3*p2[d]+p3[d])*t3)));}
+  }
+  out.push(closed?out[0]:p[m-1]);
+  return out;
+}
+const areaOf=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1]}return Math.abs(a/2)};
+const cen=p=>[p.reduce((a,q)=>a+q[0],0)/p.length,p.reduce((a,q)=>a+q[1],0)/p.length];
+const tf=(o,a)=>{const r=a*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return(u,v)=>[o[0]+u*c-v*s,o[1]+u*s+v*c]};
+const inPoly=(pt,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>pt[1])!==(b[1]>pt[1])&&pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+const fmt=n=>(Math.round(n*10)/10).toLocaleString('nb-NO');
+const fmtI=n=>Math.round(n).toLocaleString('nb-NO');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const utm=p=>[ANCH.E+(p[0]-ANCH.x),ANCH.N-(p[1]-ANCH.y)];
+
+/* ---------- beregninger ---------- */
+const moneN=(L,gap,closed)=>{const p=1+gap;return closed?Math.floor(L/p+1e-6):(L<1?0:Math.floor((L-1)/p+1e-6)+1)};
+function parsePat(s){const r=[];for(const x of String(s).split(',')){const m=x.match(/^\s*(.+?)\s*(?:[×x*]\s*(\d+))?\s*$/i);if(m&&m[1])r.push([m[1],Math.max(1,+(m[2]||1))])}return r.length?r:[['Ukjent',1]]}
+function frames(o){
+  const L=plen(o.pts),fl=Math.max(.5,+o.props.fl||4),n=Math.floor(L/fl+1e-6),pat=parsePat(o.props.pat),seq=[];
+  pat.forEach(([s,k])=>{for(let i=0;i<k;i++)seq.push(s)});
+  const list=[...Array(n)].map((_,i)=>seq[i%seq.length]);
+  const runs=[];list.forEach(s=>{if(runs.length&&runs.at(-1)[0]===s)runs.at(-1)[1]++;else runs.push([s,1])});
+  return{L,fl,n,rest:L-n*fl,list,runs};
+}
+const linePts=o=>o.type==='mone'&&o.props.smooth?cr(o.pts,false):o.type==='ring'?cr(o.pts,true):o.pts;
+function areaFence(o){const ring=[...o.pts,o.pts[0]],P=plen(ring),op=o.props.fence?Math.min(+o.props.open||0,P):0;return{ring,P,L:o.props.fence?P-op:0,op}}
+
+let objs=[],sel=null,tool='velg',draft=null,rules='klubb',hidden=new Set(),field=false,gps=[820*S,560*S],hist=[],redo=[],nid=100;
+const view={x:0,y:0,k:2};
+
+/* ---------- maler ---------- */
+function build(o){
+  const q=o.props,P=tf(q.o,q.a),L=a=>a.map(x=>P(x[0],x[1])),parts=[],chk=[];
+  const add=(k,x)=>parts.push(Object.assign({k},x));
+  let box=[[-5,-5],[5,-5],[5,5],[-5,5]];
+  if(q.kind==='skytebane'){
+    const n=Math.max(1,Math.round(q.n)),w=+q.w,d=+q.d,h=n*w/2;
+    add('poly',{pts:L([[-h,-2],[h,-2],[h,0],[-h,0]]),c:'mat'});
+    for(let i=1;i<n;i++)add('line',{pts:L([[-h+i*w,-2],[-h+i*w,0]]),c:'lane'});
+    add('line',{pts:L([[-h-4,0],[h+4,0]]),c:'stokk'});
+    for(let i=0;i<n;i++){const u=-h+i*w+w/2;add('poly',{pts:L([[u-w*.35,d],[u+w*.35,d],[u+w*.35,d+.8],[u-w*.35,d+.8]]),c:'skive'})}
+    for(const s of[-1,1])add('red',{pts:L([[s*(h+14),-1.5],[s*(h+14),1.5]])});
+    add('poly',{pts:L([[-h-4,-12],[h+4,-12],[h+4,-14],[-h-4,-14]]),c:'zone'});
+    add('fence',{f:'fransk',pts:L([[-h-4,-14],[h+4,-14]])});
+    add('poly',{pts:L([[-h-4,-14.2],[h+4,-14.2],[h+4,-17],[-h-4,-17]]),c:'zone2'});
+    add('text',{p:P(0,d/2),s:`Skytebane · ${n} skiver · ${fmt(d)} m`,big:1});
+    add('text',{p:P(0,-13),s:'Laglederboks',sm:1});
+    add('text',{p:P(0,-15.6),s:'Publikum',sm:1});
+    box=[[-h-15,-18],[h+15,-18],[h+15,d+2],[-h-15,d+2]];
+    if(d<49||d>51)chk.push('Avstand standplass–skiver skal være 50 m ± 1 m.');
+    if(w<2.75||w>3)chk.push('Banebredden skal være 2,75–3,00 m.');
+  }
+  if(q.kind==='mal'){
+    const inn=+q.inn,ut=+q.ut,w=+q.w,h=w/2,end=ut+20;
+    for(const s of[-1,1])add('fence',{f:'fransk',pts:L([[-inn,s*h],[end,s*h]])});
+    for(let i=1;i<3;i++)add('line',{pts:L([[-inn,-h+i*w/3],[0,-h+i*w/3]]),c:'corr'});
+    add('red',{pts:L([[0,-h],[0,h]])});
+    add('poly',{pts:L([[ut,-h],[ut+3,-h],[ut+3,-.5],[ut,-.5]]),c:'zone'});
+    add('poly',{pts:L([[ut+5,-h+.5],[ut+17,-h+.5],[ut+17,h-.5],[ut+5,h-.5]]),c:'zone2'});
+    add('text',{p:P(-inn/2,0),s:`Mål · innkomst ${fmt(inn)} m · ${fmt(w)} m bredt`,big:1});
+    add('text',{p:P(0,h+3),s:'Mållinje',sm:1});
+    add('text',{p:P(ut+11,0),s:'Mixed zone',sm:1});
+    add('text',{p:P(ut+1.5,-h-3),s:'TV / foto',sm:1});
+    box=[[-inn,-h-1],[end,-h-1],[end,h+1],[-inn,h+1]];
+    if(w<9)chk.push('Målområdet skal være 9 m bredt (3 korridorer à 3 m).');
+    if(rules!=='klubb'&&inn<50)chk.push('Innkomsten før mål skal være 50 m.');
+    if(rules!=='klubb'&&ut<30)chk.push('Det skal være 30 m fra mål til TV/foto.');
+  }
+  if(q.kind==='start'){
+    if(q.v==='sprint'){
+      const len=+q.len,w=+q.w,h=w/2;
+      for(const s of[-1,1])add('fence',{f:'fransk',pts:L([[-len,s*h],[0,s*h]])});
+      add('fence',{f:'fransk',pts:L([[-len,-h],[-len,-h*.2]])});
+      add('red',{pts:L([[0,-h],[0,h]])});
+      add('poly',{pts:L([[-len-14,-7],[-len,-7],[-len,7],[-len-14,7]]),c:'zone2'});
+      add('text',{p:P(-len/2,-h-3),s:`Start sprint/normal · ${fmt(len)} × ${fmt(w)} m`,big:1});
+      add('text',{p:P(-len-7,0),s:'Oppvarming',sm:1});
+      box=[[-len-14,-7],[2,-7],[2,7],[-len-14,7]];
+      if(len<5||len>8)chk.push('Startområdet skal være ca. 5–8 m langt.');
+      if(w<1.5)chk.push('Startområdet skal være minst 1,5 m bredt.');
+    }
+    if(q.v==='jakt'){
+      const b=Math.max(1,Math.round(q.baner)),bw=+q.bw,len=+q.jl,h=(b+1)*bw/2;
+      for(let i=1;i<=b;i++){const v=-h+i*bw;add('mone',{pts:L([[-len,v],[0,v]]),gap:0})}
+      for(const s of[-1,1]){add('fence',{f:'fransk',pts:L([[-len-5,s*h],[0,s*h]])});add('fence',{f:'fransk',pts:L([[1.5,s*4],[50,s*4]])})}
+      add('red',{pts:L([[0,-h],[0,h]])});
+      add('text',{p:P(-len/2,-h-3),s:`Jaktstart · ${b} baner + reserve · ${fmt(len)} m`,big:1});
+      add('text',{p:P(-len-2.5,0),s:'Oppstilling',sm:1});add('text',{p:P(27,0),s:'Løype 8 m',sm:1});
+      box=[[-len-5,-h-1],[50,-h-1],[50,h+1],[-len-5,h+1]];
+      if(b<4)chk.push('Jaktstart skal ha minst 4 baner pluss reservebane.');
+      if(bw<1.5||bw>2)chk.push('Banebredden skal være 1,5–2,0 m.');
+      if(len<18)chk.push('Startbanene skal være minst 18 m lange.');
+    }
+    if(q.v==='felles'){
+      const N=Math.max(1,Math.round(q.N)),rows=Math.ceil(N/3),len=rows*3;
+      for(const s of[-1,1])add('fence',{f:'fransk',pts:L([[-len-2,s*4.5],[50,s*4.5],[60,s*3]])});
+      for(let i=1;i<3;i++)add('line',{pts:L([[-len,-4.5+i*3],[0,-4.5+i*3]]),c:'corr'});
+      for(let r=0;r<rows;r++)for(let c=0;c<3;c++)if(r*3+c<N)add('dot',{p:P(-1.5-r*3,(1-c)*3)});
+      add('red',{pts:L([[0,-4.5],[0,4.5]])});
+      add('text',{p:P(-len/2,-7),s:`Fellesstart · ${N} løpere · ${rows} rader`,big:1});
+      add('text',{p:P(54,0),s:'9 m → 6 m',sm:1});
+      box=[[-len-2,-5.5],[60,-5.5],[60,5.5],[-len-2,5.5]];
+    }
+  }
+  if(q.kind==='straff'){
+    const [Ls,D]=q.m==='egen'?[+q.L,+q.D]:STRAFF[q.m],R=D/2,P0=2*Ls+Math.PI*D,tgt=q.u16?100:150;
+    const ring=r=>{const p=[];for(let i=0;i<=16;i++){const t=-Math.PI/2+Math.PI*i/16;p.push([Ls/2+r*Math.cos(t),r*Math.sin(t)])}for(let i=0;i<=16;i++){const t=Math.PI/2+Math.PI*i/16;p.push([-Ls/2+r*Math.cos(t),r*Math.sin(t)])}p.push(p[0]);return L(p)};
+    const inner=ring(R),outer=ring(R+6);
+    add('ring2',{a:outer,b:inner});
+    add('line',{pts:outer,c:'redl'});add('line',{pts:inner,c:'redl'});
+    add('mone',{pts:inner,gap:0,closed:1});
+    add('mone',{pts:L([[-Ls/2,R+6],[Ls/2,R+6]]),gap:1});
+    add('text',{p:P(0,0),dy:-9,s:`Strafferunde ${q.m==='egen'?'':'mal '+q.m.toUpperCase()}`,big:1});
+    add('text',{p:P(0,0),dy:9,s:`Innerside ${fmt(P0)} m · 6 m bred`,sm:1});
+    add('text',{p:P(0,0),dy:24,s:'Inngang/utgang min. 15 m mot løypa',sm:1});
+    box=[[-Ls/2-R-6,-R-6],[Ls/2+R+6,-R-6],[Ls/2+R+6,R+11],[-Ls/2-R-6,R+11]];
+    if(Math.abs(P0-tgt)>5)chk.push(`Innersiden skal være ${tgt} m ± 5 m (nå ${fmt(P0)} m).`);
+    const sb=objs.find(x=>x.type==='mal'&&x.props.kind==='skytebane');
+    if(sb){const g=tf(sb.props.o,sb.props.a),hh=sb.props.n*sb.props.w/2,e=P(0,R+6),dist=Math.min(d2(e,g(-hh,0)),d2(e,g(hh,0)));q._dist=dist;if(dist>60)chk.push(`Strafferunden ligger ${fmt(dist)} m fra skytebanen. Maks er 60 m.`)}
+  }
+  return{parts,box:L(box),chk};
+}
+
+/* ---------- uttrekk og regler ---------- */
+function compute(){
+  const t={fransk:{m:0,n:0},plast:{m:0,r:0},toy:{},rek:{},mone:{m:0,n:0}},W=[],B={};
+  const addMone=(L,gap,closed)=>{const n=moneN(L,gap,closed);t.mone.n+=n;t.mone.m+=n;};
+  const malBox=objs.filter(o=>o.type==='mal'&&o.props.kind==='mal').map(o=>(B[o.id]||(B[o.id]=build(o))).box);
+  for(const o of objs){
+    if(o.type==='fransk'){const L=plen(o.pts);t.fransk.m+=L;t.fransk.n+=Math.ceil(L/2.3-1e-6)}
+    if(o.type==='plast'){const L=plen(o.pts);t.plast.m+=L;t.plast.r+=L/(+o.props.roll||50)}
+    if(o.type==='toy'){const L=plen(o.pts),k=o.props.msg||'Uten budskap';t.toy[k]=t.toy[k]||{m:0,r:0};t.toy[k].m+=L;t.toy[k].r+=L/(+o.props.roll||25)}
+    if(o.type==='reklame'){const f=frames(o);f.list.forEach(s=>{t.rek[s]=t.rek[s]||{n:0,m:0};t.rek[s].n++;t.rek[s].m+=f.fl});
+      f.runs.forEach(([s,k])=>{if(k<3)W.push({id:o.id,m:`${s} har bare ${k} ramme${k>1?'r':''} på rad. Anbefalt er minst 3 ved siden av hverandre.`})});
+      if(rules==='nm'){let bad=0;f.list.forEach((s,i)=>{const p=at(o.pts,cum(o.pts),(i+.5)*f.fl).p;if(s!=='BAMA'&&malBox.some(b=>inPoly(p,b)))bad++});if(bad)W.push({id:o.id,m:`NM: ${bad} rammer i målgården er ikke BAMA, som har eksklusivitet der.`})}}
+    if(o.type==='mone'||o.type==='ring')addMone(plen(linePts(o)),+o.props.gap,o.type==='ring');
+    if(o.type==='omrade'){const a=areaFence(o);if(a.L){t.fransk.m+=a.L;t.fransk.n+=Math.ceil(a.L/2.3-1e-6)}}
+    if(o.type==='mal'){const b=B[o.id]||(B[o.id]=build(o));
+      for(const p of b.parts){if(p.k==='fence'){const L=plen(p.pts);t.fransk.m+=L;t.fransk.n+=Math.ceil(L/2.3-1e-6)}if(p.k==='mone')addMone(plen(p.pts),p.gap,p.closed)}
+      b.chk.forEach(m=>W.push({id:o.id,m}))}
+  }
+  t.plast.r=Math.ceil(t.plast.r-1e-6);for(const k in t.toy)t.toy[k].r=Math.ceil(t.toy[k].r-1e-6);
+  const info=[];
+  if(rules==='asko'){for(const [s,k] of [['ASKO',20],['BAMA',20],['Meny',10]]){const n=(t.rek[s]||{n:0}).n;if(n<k)W.push({id:null,m:`ASKO Cup: ${s} skal ha ${k} rammer. Planen har ${n}.`})}
+    info.push('ASKO Cup: ASKO skal dekke 75 % og BAMA 25 % av målgården. Meny plasseres fritt.')}
+  if(rules==='nm')info.push('NM: BAMA har eksklusivitet i målgården. ASKO settes opp andre steder på stadion.');
+  return{t,W,B,info};
+}
+
+/* ---------- tegning ---------- */
+const svg=document.getElementById('svg');
+const scr=p=>[(p[0]-view.x)*view.k,(p[1]-view.y)*view.k];
+const wld=(sx,sy)=>[sx/view.k+view.x,sy/view.k+view.y];
+const pth=(p,close)=>p.length?'M'+p.map(q=>{const s=scr(q);return s[0].toFixed(1)+' '+s[1].toFixed(1)}).join('L')+(close?'Z':''):'';
+const txt=(p,s,cls='lbl',dy=0)=>{const q=scr(p);return`<text class="${cls}" x="${q[0].toFixed(1)}" y="${(q[1]+dy).toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${esc(s)}</text>`};
+function fenceSvg(pts,f,col){
+  const c=cum(pts),L=c.at(-1)||0;let s='';
+  if(f==='fransk'){s+=`<path d="${pth(pts)}" fill="none" stroke="#4b535d" stroke-width="3"/>`;
+    if(view.k>=3.2){let tk='';for(let x=0;x<=L+1e-6;x+=2.3){const a=at(pts,c,x),q=scr(a.p),n=[-a.t[1]*5,a.t[0]*5];tk+=`M${(q[0]+n[0]).toFixed(1)} ${(q[1]+n[1]).toFixed(1)}L${(q[0]-n[0]).toFixed(1)} ${(q[1]-n[1]).toFixed(1)}`}s+=`<path d="${tk}" stroke="#4b535d" stroke-width="1.5"/>`}}
+  if(f==='plast')s+=`<path d="${pth(pts)}" fill="none" stroke="#f28c28" stroke-width="3.5" stroke-dasharray="9 5"/>`;
+  if(f==='toy'){s+=`<path d="${pth(pts)}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" opacity=".9"/><path d="${pth(pts)}" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="2 6"/>`}
+  return s;
+}
+function moneSvg(pts,gap,closed){
+  const c=cum(pts),L=c.at(-1)||0,n=moneN(L,gap,closed),p=1+gap;let d='';
+  for(let i=0;i<n;i++){const a=at(pts,c,i*p).p,b=at(pts,c,Math.min(L,i*p+1)).p,A=scr(a),Bq=scr(b);d+=`M${A[0].toFixed(1)} ${A[1].toFixed(1)}L${Bq[0].toFixed(1)} ${Bq[1].toFixed(1)}`}
+  return`<path d="${d}" stroke="#1f6feb" stroke-width="${Math.max(2.5,Math.min(6,.25*view.k*1.6))}" stroke-linecap="butt"/>`;
+}
+function rekSvg(o){
+  const f=frames(o),c=cum(o.pts),gap=Math.min(.15,f.fl*.05);let s='';
+  f.list.forEach((sp,i)=>{s+=`<path d="${pth(slice(o.pts,c,i*f.fl+gap,(i+1)*f.fl-gap))}" fill="none" stroke="${spCol(sp)}" stroke-width="7"/>`});
+  if(f.rest>.05)s+=`<path d="${pth(slice(o.pts,c,f.n*f.fl,f.L))}" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="2 3"/>`;
+  if(view.k>=3){let x=0;f.runs.forEach(([sp,k])=>{const m=at(o.pts,c,(x+k/2)*f.fl),q=m.p,nn=[-m.t[1]*3.2,m.t[0]*3.2];s+=txt([q[0]+nn[0],q[1]+nn[1]],`${sp} ×${k}`,'lbl sm');x+=k})}
+  return s;
+}
+function labelPt(o){
+  if(o.type==='mal')return o.props.o;
+  if(o.type==='omrade'||o.type==='ring')return cen(o.pts);
+  const p=linePts(o),c=cum(p);return at(p,c,c.at(-1)/2).p;
+}
+function objSvg(o,B){
+  let s='';
+  if(o.type==='mal'){const b=B[o.id]||build(o);
+    for(const p of b.parts){
+      if(p.k==='poly')s+=`<path d="${pth(p.pts,1)}" class="${p.c}"/>`;
+      if(p.k==='ring2')s+=`<path d="${pth(p.a,1)}${pth(p.b,1)}" class="track"/>`;
+      if(p.k==='line')s+=p.c==='redl'?`<path d="${pth(p.pts)}" fill="none" stroke="#d62828" stroke-width="2"/>`:`<path d="${pth(p.pts)}" fill="none" class="${p.c}"/>`;
+      if(p.k==='red')s+=`<path d="${pth(p.pts)}" class="red"/>`;
+      if(p.k==='fence')s+=fenceSvg(p.pts,p.f);
+      if(p.k==='mone')s+=moneSvg(p.pts,p.gap,p.closed);
+      if(p.k==='dot'){const q=scr(p.p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${Math.max(2.5,Math.min(7,.45*view.k))}" class="dot"/>`}
+    }
+    if(view.k>=1.6)for(const p of b.parts)if(p.k==='text'&&(!p.sm||view.k>=3.5))s+=txt(p.p,p.s,p.big?'lbl big':'lbl sm',p.dy||0);
+    return s;
+  }
+  if(o.type==='fransk'||o.type==='plast'||o.type==='toy')s+=fenceSvg(o.pts,o.type,spCol(o.props.msg||''));
+  if(o.type==='reklame')s+=rekSvg(o);
+  if(o.type==='mone'||o.type==='ring')s+=moneSvg(linePts(o),+o.props.gap,o.type==='ring');
+  if(o.type==='omrade'){const a=areaFence(o);s+=`<path d="${pth(o.pts,1)}" class="area"/>`;
+    if(a.L)s+=fenceSvg(slice(a.ring,cum(a.ring),a.op,a.P),'fransk');
+    else s+=`<path d="${pth(o.pts,1)}" fill="none" stroke="#d62828" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    if(view.k>=1.6)s+=txt(cen(o.pts),o.name,'lbl')}
+  return s;
+}
+function hitSvg(o,B){
+  if(o.type==='mal')return`<path d="${pth((B[o.id]||build(o)).box,1)}" class="hitA" data-id="${o.id}"/>`;
+  if(o.type==='omrade')return`<path d="${pth(o.pts,1)}" class="hitA" data-id="${o.id}"/>`;
+  return`<path d="${pth(linePts(o))}" class="hit" data-id="${o.id}"/>`;
+}
+function grp(o){return T[o.type].g}
+let lastC=null;
+function render(){
+  const C=compute();lastC=C;const B=C.B;
+  const W=svg.clientWidth,H=svg.clientHeight;
+  const i0=scr([0,0]);
+  let s=`<image href="geilo.jpg" x="${i0[0].toFixed(1)}" y="${i0[1].toFixed(1)}" width="${(IW*view.k).toFixed(1)}" height="${(IH*view.k).toFixed(1)}" preserveAspectRatio="none" opacity="${field?1:.92}"/>`;
+  const vis=objs.filter(o=>!hidden.has(grp(o)));
+  const order=o=>o.type==='mal'?0:o.type==='omrade'?1:2;
+  const sorted=[...vis].sort((a,b)=>order(a)-order(b));
+  for(const o of sorted)s+=`<g opacity="${field&&o.done?.45:1}">${objSvg(o,B)}</g>`;
+  for(const o of sorted)s+=hitSvg(o,B);
+  // advarsler
+  const wid=new Set(C.W.map(w=>w.id).filter(Boolean));
+  for(const o of vis){const q=scr(labelPt(o));
+    if(wid.has(o.id)&&!field)s+=`<g transform="translate(${(q[0]+14).toFixed(1)} ${(q[1]-16).toFixed(1)})" pointer-events="none"><circle r="9" class="wb"/><text x="0" y="1" text-anchor="middle" dominant-baseline="middle" style="font-size:13px;font-weight:700;stroke:none">!</text></g>`;
+    if(field&&o.done)s+=`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})" pointer-events="none"><circle r="10" class="done"/><path d="M-4 0l3 3 5-6" stroke="#fff" stroke-width="2.5" fill="none"/></g>`;
+    if(view.k>=3.5&&o.type!=='mal'&&o.type!=='omrade'&&o.id!==sel)s+=txt([labelPt(o)[0],labelPt(o)[1]-2.5],o.name,'lbl sm');
+  }
+  // valgt
+  const o=objs.find(x=>x.id===sel);
+  if(o&&!hidden.has(grp(o))){
+    if(o.type==='mal')s+=`<path d="${pth((B[o.id]||build(o)).box,1)}" class="selo"/>`;
+    else{const lp=labelPt(o);s+=txt([lp[0],lp[1]-3],selLabel(o,C),'lbl big')}
+    if(!o.locked&&o.type!=='mal'&&!field){
+      const closed=o.type==='ring'||o.type==='omrade',n=o.pts.length;
+      for(let i=0;i<(closed?n:n-1);i++){const a=o.pts[i],b=o.pts[(i+1)%n],q=scr([(a[0]+b[0])/2,(a[1]+b[1])/2]);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5" class="hm" data-m="${i}"/>`}
+      o.pts.forEach((p,i)=>{const q=scr(p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="7" class="h" data-h="${i}"/>`});
+    }
+  }
+  // kladd
+  if(draft&&draft.pts.length){const pts=draft.cur?[...draft.pts,draft.cur]:draft.pts;
+    s+=`<path d="${pth(pts,draft.type==='omrade')}" class="draft"/>`;
+    if(draft.type==='mone')s+=moneSvg(pts,1,false);else if(draft.type!=='omrade')s+=fenceSvg(pts,draft.type==='reklame'?'plast':draft.type,'#2e86ab');
+    pts.forEach(p=>{const q=scr(p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" fill="#1f6feb"/>`});
+    if(draft.cur){const L=draft.type==='omrade'?plen([...pts,pts[0]]):plen(pts);s+=txt([draft.cur[0],draft.cur[1]-12/view.k],draftLabel(draft.type,L),'lbl big')}}
+  // GPS
+  if(field){const q=scr(gps);const so=objs.find(x=>x.id===sel);
+    if(so){const t=scr(nearPt(so));s+=`<path d="M${q[0]} ${q[1]}L${t[0]} ${t[1]}" stroke="#1f6feb" stroke-width="2.5" stroke-dasharray="6 5"/>`}
+    s+=`<circle cx="${q[0]}" cy="${q[1]}" r="${Math.max(14,4*view.k)}" class="gpsr"/><circle cx="${q[0]}" cy="${q[1]}" r="9" class="gps" data-gps="1"/>`}
+  svg.innerHTML=s;
+  svg.classList.toggle('draw',tool!=='velg');
+  scaleBar();sumbar(C);layers(C);
+  if(field)fieldList();
+}
+function draftLabel(type,L){
+  if(type==='fransk')return`${fmt(L)} m · ${Math.ceil(L/2.3-1e-6)} elementer`;
+  if(type==='plast')return`${fmt(L)} m · ${Math.ceil(L/50-1e-6)} rull`;
+  if(type==='toy')return`${fmt(L)} m · ${Math.ceil(L/25-1e-6)} ruller`;
+  if(type==='reklame')return`${fmt(L)} m · ${Math.floor(L/4+1e-6)} rammer`;
+  if(type==='mone')return`${fmt(L)} m · ${moneN(L,1,false)} mønepanner`;
+  if(type==='omrade')return`Omkrets ${fmt(L)} m`;
+  return fmt(L)+' m';
+}
+function selLabel(o){
+  if(o.type==='reklame'){const f=frames(o);return`${fmt(f.L)} m · ${f.n} rammer`}
+  if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o));return`${fmt(L)} m · ${moneN(L,+o.props.gap,o.type==='ring')} stk`}
+  if(o.type==='omrade'){const a=areaFence(o);return`${fmt(areaOf(o.pts))} m²${a.L?' · '+Math.ceil(a.L/2.3-1e-6)+' gjerder':''}`}
+  const L=plen(o.pts);
+  if(o.type==='fransk')return`${fmt(L)} m · ${Math.ceil(L/2.3-1e-6)} elementer`;
+  return`${fmt(L)} m · ${Math.ceil(L/(+o.props.roll||50)-1e-6)} rull${Math.ceil(L/(+o.props.roll||50)-1e-6)>1?'er':''}`;
+}
+function scaleBar(){
+  const tgt=110/view.k,steps=[1,2,5,10,20,25,50,100,200],m=steps.find(x=>x>=tgt)||200;
+  document.getElementById('scalet').textContent=m+' m';document.getElementById('scalei').style.width=(m*view.k)+'px';
+}
+
+/* ---------- uttrekk ---------- */
+function rowsOf(C){
+  const t=C.t,r=[];
+  r.push(['Franskgjerder',fmt(t.fransk.m)+' m',t.fransk.n+' elementer','2,30 m per element']);
+  r.push(['Plastgjerder',fmt(t.plast.m)+' m',t.plast.r+' ruller','50 m per rull']);
+  for(const k in t.toy)r.push(['Tøygjerde – '+k,fmt(t.toy[k].m)+' m',t.toy[k].r+' ruller','ca. 25 m per rull']);
+  for(const k of Object.keys(t.rek).sort())r.push(['Reklame – '+k,fmt(t.rek[k].m)+' m',t.rek[k].n+' rammer','4 × 1 m']);
+  r.push(['Mønepanner',fmt(t.mone.m)+' m',t.mone.n+' stk',fmtI(t.mone.n)+' kg']);
+  return r;
+}
+function sumbar(C){
+  const t=C.t,rekN=Object.values(t.rek).reduce((a,x)=>a+x.n,0);
+  const chips=[['#5b6470',`<b>${t.fransk.n}</b> franskgjerder`],['#f28c28',`<b>${t.plast.r}</b> ruller plast`],['#2e86ab',`<b>${Object.values(t.toy).reduce((a,x)=>a+x.r,0)}</b> ruller tøy`],['#d7263d',`<b>${rekN}</b> reklamerammer`],['#1f6feb',`<b>${t.mone.n}</b> mønepanner · ${fmtI(t.mone.n)} kg`]];
+  document.getElementById('sum').innerHTML=`<button class="btn" id="dbtn" aria-expanded="${detailOn}">${detailOn?'Skjul':'Uttrekk'}</button>`+chips.map(c=>`<span class="chip"><span class="sw" style="background:${c[0]}"></span>${c[1]}</span>`).join('')+(C.W.length?`<span class="chip w">⚠ <b>${C.W.length}</b> varsler</span>`:'<span class="chip">Ingen varsler</span>');
+  const d=document.getElementById('detail');d.classList.toggle('on',detailOn);
+  if(detailOn)d.innerHTML=`<div><table class="stack"><thead><tr><th>Utstyr</th><th>Meter</th><th>Antall</th><th>Merknad</th></tr></thead><tbody>${rowsOf(C).map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table>
+  <div class="acts"><button class="btn" id="copycsv">Kopier som CSV</button><span class="note" id="copied"></span></div></div>
+  <div><h3 style="font-size:16px;margin-bottom:6px">Varsler (${C.W.length})</h3>${C.W.length?'<ul>'+C.W.map(w=>`<li>${w.id?`<a href="#" data-sel="${w.id}">${esc(objs.find(o=>o.id===w.id)?.name||'')}</a>: `:''}${esc(w.m)}</li>`).join('')+'</ul>':'<p class="note">Planen følger reglene for valgt regelsett.</p>'}${C.info.map(i=>`<div class="info">${esc(i)}</div>`).join('')}</div>`;
+}
+let detailOn=false;
+
+/* ---------- lag ---------- */
+function layers(C){
+  const wid=new Set(C.W.map(w=>w.id));
+  document.getElementById('layers').innerHTML=GROUPS.map(g=>{const items=objs.filter(o=>grp(o)===g);if(!items.length)return'';const off=hidden.has(g);
+    return`<div class="g"><span style="flex:1">${g} <span class="sub">(${items.length})</span></span><button data-vis="${g}" aria-label="${off?'Vis':'Skjul'} ${g}" title="${off?'Vis':'Skjul'}">${off?'◌':'◉'}</button></div>`+
+    (off?'':items.map(o=>`<div class="it${o.id===sel?' on':''}" data-sel="${o.id}"><span class="sw" style="background:${o.type==='toy'?spCol(o.props.msg):T[o.type].col}"></span>${esc(o.name)}${o.locked?' 🔒':''}<small>${wid.has(o.id)?'⚠ ':''}${short(o)}</small></div>`).join(''))}).join('');
+}
+function short(o){
+  if(o.type==='mal')return'';
+  if(o.type==='reklame')return frames(o).n+' stk';
+  if(o.type==='mone'||o.type==='ring')return moneN(plen(linePts(o)),+o.props.gap,o.type==='ring')+' stk';
+  if(o.type==='omrade')return fmtI(areaOf(o.pts))+' m²';
+  return fmtI(plen(o.pts))+' m';
+}
+
+/* ---------- egenskaper ---------- */
+const right=document.getElementById('right');
+function num(k,label,v,step,min,unit){return`<label class="f"><span>${label}${unit?' ('+unit+')':''}</span><input type="number" data-k="${k}" value="${v}" step="${step}" ${min!=null?'min="'+min+'"':''} inputmode="decimal"></label>`}
+function panel(){
+  const o=objs.find(x=>x.id===sel);document.body.classList.toggle('hassel',!!o);
+  if(!o){right.innerHTML=`<div class="empty"><h2>Ingenting valgt</h2><p>Velg et objekt i kartet eller i laglisten, eller tegn noe nytt med verktøyene.</p><ul><li>Gjerder og mønepanner: klikk punkter, og dobbeltklikk eller trykk Ferdig for å avslutte.</li><li>Maler legges ut i riktig størrelse etter håndboken, og er låst.</li><li>Dra i de hvite håndtakene for å endre form, og i de blå for å legge til punkter.</li></ul></div>`;return}
+  const q=o.props;let f='';
+  if(o.type==='plast'||o.type==='toy')f+=num('roll','Rull-lengde',q.roll,1,1,'m');
+  if(o.type==='toy')f+=`<label class="f"><span>Budskap / sponsor</span><input type="text" data-k="msg" value="${esc(q.msg||'')}"></label>`;
+  if(o.type==='reklame')f+=`<div class="row2">${num('fl','Rammelengde',q.fl,.5,.5,'m')}</div><label class="f"><span>Sponsorrekkefølge (gjentas)</span><input type="text" data-k="pat" value="${esc(q.pat)}"></label><div class="note">Skriv f.eks. «ASKO×3, BAMA×3». Sponsorer: ${Object.keys(SP).map(s=>`<span style="color:${SP[s]};font-weight:600">${s}</span>`).join(', ')}.</div>`;
+  if(o.type==='mone'||o.type==='ring')f+=`<label class="f"><span>Avstand mellom mønepanner</span><select data-k="gap">${GAPS.map(([v,t])=>`<option value="${v}"${+q.gap===v?' selected':''}>${t}</option>`).join('')}${GAPS.some(g=>g[0]===+q.gap)?'':`<option selected value="${q.gap}">${fmt(q.gap)} m</option>`}</select></label>`+num('gap','Eller egen avstand',q.gap,.5,0,'m');
+  if(o.type==='mone')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label>`;
+  if(o.type==='omrade')f+=`<label class="f"><span>Type område</span><select data-k="kind">${AREAK.map(k=>`<option${q.kind===k?' selected':''}>${k}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" data-k="fence"${q.fence?' checked':''}> Inngjerdet med franskgjerde</label>${q.fence?num('open','Åpning / inngang',q.open,.5,0,'m'):''}${q.kind==='Våpendepot'?num('cap','Kapasitet',q.cap,10,0,'våpen'):''}`;
+  if(o.type==='mal'){
+    if(q.kind==='skytebane')f+=`<div class="row2">${num('n','Antall skiver',q.n,1,1)}${num('w','Banebredde',q.w,.05,2,'m')}</div>${num('d','Avstand til skiver',q.d,.5,40,'m')}`;
+    if(q.kind==='mal')f+=`<div class="row2">${num('inn','Innkomst før mål',q.inn,1,10,'m')}${num('ut','Mål til TV/foto',q.ut,1,5,'m')}</div>${num('w','Bredde',q.w,.5,3,'m')}`;
+    if(q.kind==='start'){f+=`<label class="f"><span>Startform</span><select data-k="v"><option value="sprint"${q.v==='sprint'?' selected':''}>Sprint / normal</option><option value="jakt"${q.v==='jakt'?' selected':''}>Jaktstart</option><option value="felles"${q.v==='felles'?' selected':''}>Fellesstart</option></select></label>`;
+      if(q.v==='sprint')f+=`<div class="row2">${num('len','Lengde',q.len,.5,1,'m')}${num('w','Bredde',q.w,.5,.5,'m')}</div>`;
+      if(q.v==='jakt')f+=`<div class="row2">${num('baner','Baner (+ reserve)',q.baner,1,1)}${num('bw','Banebredde',q.bw,.05,1,'m')}</div>${num('jl','Banelengde',q.jl,1,5,'m')}`;
+      if(q.v==='felles')f+=num('N','Antall løpere',q.N,1,1);}
+    if(q.kind==='straff'){f+=`<label class="f"><span>NSSF-mal</span><select data-k="m">${Object.keys(STRAFF).map(k=>`<option value="${k}"${q.m===k?' selected':''}>${k==='para'?'Para':'Mal '+k} – ${STRAFF[k][0]} × ${STRAFF[k][1]} m</option>`).join('')}<option value="egen"${q.m==='egen'?' selected':''}>Egen</option></select></label>`;
+      if(q.m==='egen')f+=`<div class="row2">${num('L','Langside',q.L,1,5,'m')}${num('D','Bredde',q.D,1,5,'m')}</div>`;
+      f+=`<label class="chk"><input type="checkbox" data-k="u16"${q.u16?' checked':''}> 16 år og yngre (100 m)</label>`;}
+    f+=`<label class="f"><span>Rotasjon ${o.locked?'(låst)':''}</span><input type="range" data-k="a" min="-180" max="180" step="1" value="${q.a}"${o.locked?' disabled':''}></label>`;
+  }
+  const lp=labelPt(o),u=utm(o.type==='mal'?q.o:o.pts[0]);
+  right.innerHTML=`<button class="btn" id="pclose" style="float:right;min-height:34px" aria-label="Lukk">✕</button><div class="kind">${'<svg viewBox="0 0 28 18" width="28" height="18">'+(ICON[o.type==='mal'?q.kind:o.type]||'')+'</svg>'}${o.type==='mal'?'Mal · '+MALER[q.kind]:T[o.type].n}</div>
+  <label class="f" style="margin-top:6px"><span class="sr" style="position:absolute;left:-9999px">Navn</span><input type="text" data-k="name" value="${esc(o.name)}" style="font:700 20px 'Barlow Semi Condensed',sans-serif"></label>
+  <div id="pread"></div>
+  ${o.type==='mal'?'<h3>Utvid ved behov</h3>':''}<div class="fs">${f}</div>
+  <label class="chk"><input type="checkbox" data-k="locked"${o.locked?' checked':''}> Låst ${o.type==='mal'?'(kan ikke flyttes eller roteres)':'(kan ikke flyttes eller endres i kartet)'}</label>
+  <div class="coord">Startpunkt: Ø ${fmtI(u[0])} · N ${fmtI(u[1])} <span class="note">(UTM 33, omtrentlig)</span></div>
+  <div class="acts"><button class="btn" id="dup">Dupliser</button><button class="btn" id="del" style="color:var(--acc)">Slett</button></div>`;
+  pread();
+}
+function pread(){
+  const o=objs.find(x=>x.id===sel),el=document.getElementById('pread');if(!o||!el)return;
+  const q=o.props,C=compute(),W=C.W.filter(w=>w.id===o.id);let r=[];
+  if(o.type==='fransk'){const L=plen(o.pts);r=[[fmt(L),'meter'],[Math.ceil(L/2.3-1e-6),'elementer à 2,30 m']]}
+  if(o.type==='plast'||o.type==='toy'){const L=plen(o.pts),n=Math.ceil(L/(+q.roll||1)-1e-6);r=[[fmt(L),'meter'],[n,`ruller à ${fmt(q.roll)} m`]];r.push([fmt(n*q.roll-L),'m til overs'])}
+  if(o.type==='reklame'){const f=frames(o);r=[[f.n,'rammer'],[fmt(f.L),'meter'],[f.runs.length,'sponsorblokker'],[fmt(f.rest),'m ledig på slutten']]}
+  if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o)),n=moneN(L,+q.gap,o.type==='ring');r=[[n,'mønepanner'],[fmt(L),o.type==='ring'?'meter omkrets':'meter'],[fmtI(n),'kg'],[fmt(+q.gap),'m mellomrom']]}
+  if(o.type==='omrade'){const a=areaFence(o);r=[[fmtI(areaOf(o.pts)),'m²'],[fmt(a.P),'m omkrets']];if(a.L)r.push([Math.ceil(a.L/2.3-1e-6),'franskgjerder'],[fmt(a.op),'m åpning'])}
+  if(o.type==='mal'){const b=C.B[o.id]||build(o);let fn=0,mn=0;b.parts.forEach(p=>{if(p.k==='fence')fn+=Math.ceil(plen(p.pts)/2.3-1e-6);if(p.k==='mone')mn+=moneN(plen(p.pts),p.gap,p.closed)});r=[[fn,'franskgjerder'],[mn,'mønepanner']];
+    if(q.kind==='straff'){const [Ls,D]=q.m==='egen'?[+q.L,+q.D]:STRAFF[q.m];r.push([fmt(2*Ls+Math.PI*D),'m innerside']);if(q._dist!=null)r.push([fmt(q._dist),'m til skytebanen'])}
+    if(q.kind==='skytebane')r.push([fmt(q.n*q.w),'m standplass'],[fmt(q.d),'m til skivene'])}
+  el.innerHTML=`<div class="read">${r.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`+W.map(w=>`<div class="warn">⚠ ${esc(w.m)}</div>`).join('');
+}
+let editKey=null;
+right.addEventListener('input',e=>{
+  const k=e.target.dataset.k,o=objs.find(x=>x.id===sel);if(!k||!o)return;
+  if(editKey!==o.id+k){commit();editKey=o.id+k}
+  const el=e.target;let v=el.type==='checkbox'?el.checked:el.type==='number'||el.type==='range'?parseFloat(el.value):el.value;
+  if(el.type==='number'&&!isFinite(v))return;
+  if(k==='gap')v=Math.max(0,+v);
+  if(k==='name')o.name=v;else if(k==='locked')o.locked=v;else o.props[k]=v;
+  if(k==='m'&&v!=='egen'){o.props.L=STRAFF[v][0];o.props.D=STRAFF[v][1]}
+  render();
+  if(el.tagName==='SELECT'||el.type==='checkbox'){panel();editKey=null}else pread();
+  save();
+});
+right.addEventListener('change',()=>{editKey=null});
+right.addEventListener('click',e=>{
+  if(e.target.id==='del')delSel();
+  if(e.target.id==='pclose'){sel=null;panel();render()}
+  if(e.target.id==='dup'){const o=objs.find(x=>x.id===sel);if(!o)return;commit();const c=JSON.parse(JSON.stringify(o));c.id='o'+(++nid);c.name=o.name+' (kopi)';c.locked=false;
+    if(c.pts)c.pts=c.pts.map(p=>[p[0]+5,p[1]+5]);if(c.type==='mal')c.props.o=[c.props.o[0]+10,c.props.o[1]+10];objs.push(c);select(c.id)}
+});
+
+/* ---------- feltmodus ---------- */
+function nearPt(o){
+  if(o.type==='mal')return o.props.o;
+  const p=o.type==='omrade'?o.pts:linePts(o);let best=p[0],bd=1e9;for(const q of p){const d=d2(q,gps);if(d<bd){bd=d;best=q}}return best;
+}
+const DIRS=['N','NØ','Ø','SØ','S','SV','V','NV'];
+function fieldList(){
+  const items=objs.filter(o=>!hidden.has(grp(o))).map(o=>{const p=nearPt(o),dx=p[0]-gps[0],dy=p[1]-gps[1],d=Math.hypot(dx,dy),b=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;return{o,d,b}}).sort((a,b)=>(a.o.done-b.o.done)||a.d-b.d);
+  const left=objs.filter(o=>!o.done).length,u=utm(gps);
+  document.getElementById('field').innerHTML=`<h2>Utsetting</h2><p class="note" style="margin:4px 0 8px">${left} av ${objs.length} gjenstår. Din posisjon: Ø ${fmtI(u[0])} · N ${fmtI(u[1])}.<br>Posisjonen er simulert i skissen: dra den blå prikken. Appen bruker telefonens GPS.</p>`+
+   items.map(({o,d,b})=>`<div class="fi${o.id===sel?' on':''}${o.done?' dn':''}" data-fsel="${o.id}"><div class="dir"><svg viewBox="-12 -12 24 24"><path d="M0 -9l6 14-6-4-6 4z" fill="#1f6feb" transform="rotate(${b.toFixed(0)})"/></svg></div><div><b>${esc(o.name)}</b><small>${fmtI(d)} m ${DIRS[Math.round(b/45)%8]} · ${o.type==='mal'?MALER[o.props.kind]:T[o.type].n}${short(o)?' · '+short(o):''}</small></div><label class="chk" onclick="event.stopPropagation()"><input type="checkbox" data-done="${o.id}"${o.done?' checked':''} aria-label="Satt ut"></label></div>`).join('');
+}
+document.getElementById('field').addEventListener('click',e=>{const d=e.target.closest('[data-fsel]');if(d){sel=d.dataset.fsel;const o=objs.find(x=>x.id===sel);center(labelPt(o));render()}});
+document.getElementById('field').addEventListener('change',e=>{const id=e.target.dataset.done;if(!id)return;commit();objs.find(x=>x.id===id).done=e.target.checked;render();save()});
+
+/* ---------- verktøy og lag-UI ---------- */
+function toolsUI(){
+  const h=TOOLS.map(([k,n,kb])=>`<button class="tool${tool===k?' on':''}" data-tool="${k}" title="${n}${kb?' ('+kb.toUpperCase()+')':''}"><svg viewBox="0 0 28 18">${ICON[k.replace('tpl:','')]}</svg>${n}${kb?`<kbd>${kb.toUpperCase()}</kbd>`:''}</button>`);
+  document.getElementById('tools').innerHTML=h.slice(0,8).join('')+'<h3>Maler</h3>'+h.slice(8).join('');
+  document.getElementById('mtools').innerHTML=h.join('');
+  const hint={velg:'',ring:'Klikk der ringen skal ligge. Dra i håndtakene etterpå for å forme den.',omrade:'Klikk hjørnene i området. Dobbeltklikk eller trykk Ferdig.'}[tool];
+  const H=document.getElementById('hint');
+  const t=tool.startsWith('tpl:')?`Klikk der ${MALER[tool.slice(4)].toLowerCase()} skal ligge.`:hint!=null?hint:`Klikk punkter for ${T[tool].n.toLowerCase()}. Dobbeltklikk eller trykk Ferdig. Esc avbryter.`;
+  document.getElementById('hintt').textContent=t;H.classList.toggle('on',!!t);
+  document.getElementById('finish').style.display=(tool in T&&tool!=='ring')?'':'none';
+}
+function setTool(t){if(draft&&draft.pts.length>1)finish();draft=null;tool=t;toolsUI();render()}
+document.addEventListener('click',e=>{
+  const tb=e.target.closest('[data-tool]');if(tb){setTool(tb.dataset.tool);return}
+  const v=e.target.closest('[data-vis]');if(v){const g=v.dataset.vis;hidden.has(g)?hidden.delete(g):hidden.add(g);render();return}
+  const s=e.target.closest('[data-sel]');if(s){e.preventDefault();select(s.dataset.sel);center(labelPt(objs.find(o=>o.id===s.dataset.sel)));render();return}
+  if(e.target.id==='dbtn'){detailOn=!detailOn;render();return}
+  if(e.target.id==='copycsv'){const csv=[['Utstyr','Meter','Antall','Merknad'],...rowsOf(lastC)].map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');
+    try{navigator.clipboard.writeText(csv).then(()=>{document.getElementById('copied').textContent='Kopiert.'},()=>{document.getElementById('copied').textContent='Kopiering ble ikke tillatt.'})}catch(x){document.getElementById('copied').textContent='Kopiering ble ikke tillatt.'}}
+});
+function select(id){sel=id;panel();render()}
+function delSel(){if(!sel)return;commit();objs=objs.filter(o=>o.id!==sel);sel=null;panel();render();save()}
+
+/* ---------- historikk og lagring ---------- */
+function commit(){hist.push(JSON.stringify(objs));if(hist.length>100)hist.shift();redo=[]}
+function undo(){if(!hist.length)return;redo.push(JSON.stringify(objs));objs=JSON.parse(hist.pop());if(!objs.find(o=>o.id===sel))sel=null;panel();render();save()}
+function redoF(){if(!redo.length)return;hist.push(JSON.stringify(objs));objs=JSON.parse(redo.pop());panel();render();save()}
+const KEY='stadionplan-skisse-geilo-v1';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({objs,rules}))}catch(x){}}
+document.getElementById('undo').onclick=undo;document.getElementById('redo').onclick=redoF;
+document.getElementById('rules').onchange=e=>{rules=e.target.value;render();panel();save()};
+document.getElementById('reset').onclick=()=>{commit();objs=seed();sel=null;panel();render();save()};
+document.getElementById('share').onclick=()=>document.getElementById('modal').classList.add('on');
+document.getElementById('mclose').onclick=()=>document.getElementById('modal').classList.remove('on');
+document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')e.target.classList.remove('on')};
+document.getElementById('fieldb').onclick=()=>{field=!field;document.body.classList.toggle('fieldm',field);document.getElementById('fieldb').classList.toggle('on',field);setTool('velg');requestAnimationFrame(()=>{render();if(field)center(gps)})};
+
+/* ---------- opprett ---------- */
+function defProps(t){return{fransk:{},plast:{roll:50},toy:{roll:25,msg:'Skarverennet'},reklame:{fl:4,pat:'ASKO×3, BAMA×3'},mone:{gap:1,smooth:true},ring:{gap:0},omrade:{kind:'Våpendepot',fence:true,open:3,cap:120}}[t]}
+function nameFor(t){const n=objs.filter(o=>o.type===t).length+1;return t==='omrade'?'Område '+n:T[t].n+' '+n}
+function finish(){
+  if(!draft)return;const need=draft.type==='omrade'?3:2;
+  if(draft.pts.length>=need){commit();const o={id:'o'+(++nid),type:draft.type,name:draft.type==='omrade'?'Våpendepot':nameFor(draft.type),pts:draft.pts,props:defProps(draft.type),locked:false};objs.push(o);sel=o.id}
+  draft=null;tool='velg';toolsUI();panel();render();save();
+}
+function addTpl(kind,p){
+  commit();const base={skytebane:{n:30,w:2.875,d:50,a:-39},mal:{inn:50,ut:30,w:9,a:-42},start:{v:'sprint',len:6.5,w:2,baner:4,bw:1.75,jl:18,N:30,a:-42},straff:{m:'3',L:37,D:24,u16:false,a:-90}}[kind];
+  const o={id:'o'+(++nid),type:'mal',name:MALER[kind],locked:true,props:Object.assign({kind,o:p},base)};objs.push(o);sel=o.id;tool='velg';toolsUI();panel();render();save();
+}
+function addRing(p){commit();const pts=[...Array(8)].map((_,i)=>[p[0]+12*Math.cos(i*Math.PI/4),p[1]+8*Math.sin(i*Math.PI/4)]);const o={id:'o'+(++nid),type:'ring',name:nameFor('ring'),pts,props:{gap:0},locked:false};objs.push(o);sel=o.id;tool='velg';toolsUI();panel();render();save()}
+document.getElementById('finish').onclick=finish;
+
+/* ---------- peker ---------- */
+const ptrs=new Map();let drag=null,pinch=null,downAt=null;
+const loc=e=>{const r=svg.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+svg.addEventListener('pointerdown',e=>{
+  svg.setPointerCapture(e.pointerId);const s=loc(e);ptrs.set(e.pointerId,s);
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:d2(a,b),k:view.k,c:wld((a[0]+b[0])/2,(a[1]+b[1])/2)};drag=null;return}
+  const w=wld(...s),t=e.target;downAt=s;
+  if(field&&t.dataset.gps){drag={m:'gps'};return}
+  if(tool in T&&tool!=='ring'){if(!draft)draft={type:tool,pts:[]};const last=draft.pts.at(-1);if(!last||d2(last,w)*view.k>4)draft.pts.push(w);render();return}
+  if(tool==='ring'){addRing(w);return}
+  if(tool.startsWith('tpl:')){addTpl(tool.slice(4),w);return}
+  const o=objs.find(x=>x.id===sel);
+  if(t.dataset.h!=null&&o){commit();drag={m:'v',i:+t.dataset.h};return}
+  if(t.dataset.m!=null&&o){commit();const i=+t.dataset.m;o.pts.splice(i+1,0,w);drag={m:'v',i:i+1};render();return}
+  if(t.dataset.id){
+    if(t.dataset.id!==sel){select(t.dataset.id);drag={m:'pan',s,v:{...view},moved:false};return}
+    if(o&&!o.locked&&!field){drag={m:'move',w,orig:JSON.parse(JSON.stringify(o.type==='mal'?o.props.o:o.pts)),c:false};return}
+  }
+  drag={m:'pan',s,v:{...view},moved:false,bg:!t.dataset.id};
+});
+svg.addEventListener('pointermove',e=>{
+  const s=loc(e);if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,s);
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],k=Math.max(.6,Math.min(40,pinch.k*d2(a,b)/pinch.d)),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];view.k=k;view.x=pinch.c[0]-m[0]/k;view.y=pinch.c[1]-m[1]/k;render();return}
+  const w=wld(...s);
+  if(draft&&!drag){draft.cur=w;render();return}
+  if(!drag)return;const o=objs.find(x=>x.id===sel);
+  if(drag.m==='pan'){const dx=s[0]-drag.s[0],dy=s[1]-drag.s[1];if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;view.x=drag.v.x-dx/view.k;view.y=drag.v.y-dy/view.k;render()}
+  if(drag.m==='v'&&o){o.pts[drag.i]=w;render();pread()}
+  if(drag.m==='gps'){gps=w;render()}
+  if(drag.m==='move'&&o){if(!drag.c){commit();drag.c=true}const dx=w[0]-drag.w[0],dy=w[1]-drag.w[1];
+    if(o.type==='mal')o.props.o=[drag.orig[0]+dx,drag.orig[1]+dy];else o.pts=drag.orig.map(p=>[p[0]+dx,p[1]+dy]);render()}
+});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(drag&&drag.m==='pan'&&!drag.moved&&drag.bg&&sel&&!field){sel=null;panel();render()}
+  if(drag&&(drag.m==='v'||drag.m==='move'))save();drag=null};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('dblclick',e=>{if(draft){const p=draft.pts;if(p.length>2&&d2(p.at(-1),p.at(-2))*view.k<8)p.pop();finish()}});
+svg.addEventListener('wheel',e=>{e.preventDefault();const s=loc(e),w=wld(...s),k=Math.max(.6,Math.min(40,view.k*Math.exp(-e.deltaY*.0015)));view.k=k;view.x=w[0]-s[0]/k;view.y=w[1]-s[1]/k;render()},{passive:false});
+function zoomBy(f){const W=svg.clientWidth/2,H=svg.clientHeight/2,w=wld(W,H);view.k=Math.max(.6,Math.min(40,view.k*f));view.x=w[0]-W/view.k;view.y=w[1]-H/view.k;render()}
+function center(p){view.x=p[0]-svg.clientWidth/2/view.k;view.y=p[1]-svg.clientHeight/2/view.k}
+function fit(){const b=[500*S,240*S,1420*S,1100*S],W=svg.clientWidth||800,H=svg.clientHeight||600;view.k=Math.min(W/(b[2]-b[0]),H/(b[3]-b[1]));view.x=(b[0]+b[2])/2-W/2/view.k;view.y=(b[1]+b[3])/2-H/2/view.k}
+document.getElementById('zin').onclick=()=>zoomBy(1.4);document.getElementById('zout').onclick=()=>zoomBy(1/1.4);document.getElementById('zfit').onclick=()=>{fit();render()};
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redoF():undo();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redoF();return}
+  if(e.key==='Escape'){draft=null;tool='velg';toolsUI();render();return}
+  if(e.key==='Enter'&&draft){finish();return}
+  if((e.key==='Delete'||e.key==='Backspace')&&sel){delSel();return}
+  const t=TOOLS.find(x=>x[2]===e.key.toLowerCase());if(t&&!e.ctrlKey&&!e.metaKey)setTool(t[0]);
+});
+new ResizeObserver(()=>render()).observe(svg);
+
+/* ---------- eksempeldata (Geilo) ---------- */
+function seed(){
+  let i=0;const id=()=>'o'+(++i),W=a=>a.map(([x,y])=>[x*S,y*S]),P=(x,y)=>[x*S,y*S];
+  const ring=[...Array(8)].map((_,k)=>[1300*S+14*Math.cos(k*Math.PI/4),350*S+9*Math.sin(k*Math.PI/4)]);
+  return[
+    {id:id(),type:'mal',name:'Skytebane',locked:true,props:{kind:'skytebane',o:P(975,675),a:-39,n:30,w:2.875,d:50}},
+    {id:id(),type:'mal',name:'Målområde',locked:true,props:{kind:'mal',o:P(870,490),a:-42,inn:50,ut:30,w:9}},
+    {id:id(),type:'mal',name:'Startområde',locked:true,props:{kind:'start',o:P(1010,500),a:-42,v:'sprint',len:6.5,w:2,baner:4,bw:1.75,jl:18,N:30}},
+    {id:id(),type:'mal',name:'Strafferunde',locked:true,props:{kind:'straff',o:P(688,905),a:-90,m:'3',L:37,D:24,u16:false}},
+    {id:id(),type:'omrade',name:'Våpendepot',locked:false,pts:W([[690,470],[745,420],[790,468],[735,518]]),props:{kind:'Våpendepot',fence:true,open:3,cap:120}},
+    {id:id(),type:'reklame',name:'Reklame publikum',locked:false,pts:W([[735,757],[895,627]]),props:{fl:4,pat:'ASKO×4, BAMA×3, Meny×3'}},
+    {id:id(),type:'reklame',name:'Reklame oppløp',locked:false,pts:W([[1130,470],[1250,370]]),props:{fl:4,pat:'ASKO×5, BAMA×2'}},
+    {id:id(),type:'plast',name:'Plastgjerde løype',locked:false,pts:W([[540,935],[610,958],[700,990],[770,1070]]),props:{roll:50}},
+    {id:id(),type:'toy',name:'Tøygjerde Skarverennet',locked:false,pts:W([[1170,330],[1250,300],[1340,292]]),props:{roll:25,msg:'Skarverennet'}},
+    {id:id(),type:'mone',name:'Løypeskille',locked:false,pts:W([[1180,470],[1255,535],[1330,620]]),props:{gap:1,smooth:true}},
+    {id:id(),type:'ring',name:'Ring oppvarming',locked:false,pts:ring,props:{gap:2}}
+  ];
+}
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.objs)){objs=d.objs;rules=d.rules||'klubb'}}catch(x){}
+if(!objs.length)objs=seed();
+nid=Math.max(100,...objs.map(o=>+String(o.id).slice(1)||0));
+document.getElementById('rules').value=rules;
+if(innerWidth>860&&objs.find(o=>o.id==='o6'))sel='o6';
+toolsUI();fit();panel();render();
+}
+</script>
+</body>
+</html>
