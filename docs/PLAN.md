@@ -1,130 +1,177 @@
 # Plan: Kartbasert planleggingsmodul for skiskyting
 
-Status: **Utkast til godkjenning.** Ingenting bygges før planen er godkjent.
+Status: **Utkast 2, til godkjenning.** Ingenting bygges før planen er godkjent.
+Grunnlag: dine svar (14.12) og arrangørhåndboken (se [KRAV-ARRANGORHANDBOK.md](KRAV-ARRANGORHANDBOK.md)).
 
 ---
 
 ## 1. Mål
 
-Et verktøy der arrangøren kan tegne opp et skiskytterstadion på et kart, og få en oversikt over alt utstyret som må på plass.
+Arrangøren skal kunne tegne opp hele skiskytterstadion på flyfoto, i riktig målestokk etter NSSF-kravene. Ut av planen skal det komme:
 
-Planen skal kunne:
-- vise stadion på et godt bakgrunnskart (topografisk kart og flyfoto)
-- ta imot objekter som tegnes inn: gjerder, områder og punkter
-- regne ut lengder, arealer og antall enheter, for eksempel antall gjerdeseksjoner
-- lagres, åpnes igjen, eksporteres og deles
+1. **Uttrekk:** hvor mye utstyr som trengs, hvor det står og hvilken sponsor som henger hvor.
+2. **Plan for utsetting på stedet:** mobil eller nettbrett med GPS som viser hvor hvert objekt skal stå.
+3. **En felles plan** som flere kan se og redigere samtidig.
 
-## 2. Objekttyper (første versjon)
+## 2. Brukere og bruksmåter
 
-| Objekt | Geometri | Egenskaper | Automatisk utregning |
+| Situasjon | Enhet | Hva brukeren gjør |
+|---|---|---|
+| Planlegging | PC | Tegner, bruker maler, kobler reklame til sponsorer, tar ut lister |
+| Utførelse (rigg) | Mobil/nettbrett | Ser egen GPS-posisjon på planen, finner punkter, krysser av for «satt ut» |
+| Deling | Alle | Flere redigerer samme plan, og andre kan få lese-tilgang |
+
+## 3. Objekttyper
+
+Objektene er delt i fire grupper. Hver type er en konfigurasjon med geometri, utseende, egenskaper og utregninger. Nye typer legges til uten ny kode i kartmotoren.
+
+### A. Gjerder (linjer delt i elementer)
+Linjen deles i faste elementlengder. Hvert element vises som et eget segment med små skillemerker, slik at du ser hvor gjerdeelementene møtes.
+
+| Type | Elementlengde | Utseende (forslag) | Uttrekk |
 |---|---|---|---|
-| Franske gjerder (sperregjerder) | Linje | Seksjonslengde (standard 2,5 m), farge, notat | Lengde (m), antall seksjoner |
-| Reklamegjerder | Linje | Seksjonslengde, sponsor/eier, høyde, notat | Lengde, antall seksjoner, fordeling per sponsor |
-| Startområde | Område (polygon) | Navn, notat | Areal (m²) |
-| Målområde | Område (polygon) | Navn, notat | Areal |
-| Våpendepot | Punkt | Kapasitet (antall våpen), ansvarlig, notat | Antall |
-| Mønepanner | Punkt | Antall, notat | Antall i alt |
+| Franske gjerder | **2,30 m** | Grå heltrukket linje med skillemerker | Meter, antall elementer |
+| Plastgjerder | *avklares* | Oransje stiplet linje | Meter, antall elementer/ruller |
+| Reklameplakater | Standard **4 m** (1 m høy), kan endres per plakat | Tykk linje i sponsorens farge, med navn eller logo-etikett | Antall per sponsor, per område |
 
-Aktuelle objekter for versjon 2 (må bekreftes): standplass/skytebane med skiver, strafferunde, vekslingssone, smørebuer, publikumsområder, speaker/TV, løypetraseer med retning, strøm og nettverk.
+- **Hvilken type gjerde det er, skal synes i kartet:** egen farge og strek per type, forklaring i lagpanelet og etikett ved valg.
+- **Reklame:** hver plakat kobles til en sponsor fra et sponsorregister (navn, farge, logo).
+  - Du kan fylle en hel gjerderekke med et mønster, f.eks. «3× ASKO, 3× BAMA, gjenta».
+  - Regelsjekk etter håndboken: varsel hvis det henger færre enn 3 like plakater ved siden av hverandre.
 
-Datamodellen bygges slik at det skal være lett å legge til en ny objekttype: hver type er en konfigurasjon med geometri, ikon/farge, egenskapsfelt og utregninger.
+### B. Mønepanner (v-boards)
+- **Tegnes som linje eller kurve.** Hver mønepanne vises som en kort **blå strek** på riktig plass langs linjen.
+- **Avstand:** du velger *inntil hverandre*, *én mellom* eller *to mellom*. Antallet regnes ut fra lengden på én mønepanne og valgt avstand.
+- **Ring- og oval-verktøy:**
+  - Lag en sirkel, oval eller stadionform. Viser omkrets i meter og antall mønepanner.
+  - Formen kan tilpasses med håndtak: dra i et punkt for å «strekke litt her og der». Kurven forblir myk, og omkretsen oppdateres mens du drar.
+  - En lukket ring kan få en åpning, f.eks. inngang og utgang til strafferunden.
+- **Ulik avstand i ulike deler:** én linje eller ring kan deles i soner med hver sin avstand. Det dekker «tett i innersving, glissent i yttersving».
+- **Uttrekk:** antall mønepanner og meter per objekt, per område og totalt.
 
-## 3. Designretning
+### C. Maler (låste standardområder)
+Malene legges ut i riktig størrelse etter skissene i håndboken, og står **låst** som standard. Du flytter og roterer hele malen.
 
-### Om Mobbin
-Jeg fikk ikke tilgang til Mobbin fra dette miljøet. Domenet er blokkert av nettverket, og Mobbin krever i tillegg innlogging. Mønstrene nedenfor er derfor hentet fra kjente kartredigeringsverktøy, ikke fra Mobbin. Den beste veien videre er at du lagrer 5–10 skjermbilder fra Mobbin i `docs/inspirasjon/`. Da kan jeg analysere dem og justere denne seksjonen.
+Den kan **utvides** ved behov, f.eks. lengre korridor eller flere rader. Den kan ikke krympes under minstemålene uten at du får varsel.
 
-Forslag til søk på Mobbin: *Map*, *Drawing tools*, *Layers panel*, *Inspector / Properties panel*, *Toolbar*. Relevante apper å se på: Felt, Mapbox Studio, Google My Maps, Strava (rutebygger), Komoot, Figma (verktøylinje og egenskapspanel), Miro.
+| Mal | Parametre | Viktigste mål |
+|---|---|---|
+| Målområde | Lengde inn/ut | 9 m bredt, 3 × 3 m korridorer, 50 m før mål, 30 m til TV/foto, mixed zone |
+| Start sprint/normal | — | 5–8 m × min. 1,5 m, kontroll, våpensjekk, startgrind |
+| Start fellesstart | Antall løpere | 3 baner à 3 m, rader à 3 m, 50 m videre, 9 m → 6 m over 10 m |
+| Start jaktstart | Antall baner (min. 4 + reserve), lengde | Baner 1,5–2,0 m, min. 18 m, oppstilling min. 5 m, 8 m løype |
+| Strafferunde | NSSF-mal 1–5/Para eller egen | Innerside 150 ± 5 m (100 m ≤16 år), 6 m bred, inn/ut 15 m, maks. 60 m fra skytebane |
+| Skytebane | Antall skiver (standard 30) | 50 m ± 1 m, baner 2,75–3,0 m, 12 m til lagleder, publikum min. 3 m bak |
 
-### Foreslått layout (desktop først)
+En mal er en **gruppe vanlige objekter** (gjerder, mønepanner, områder og punkter). Det den inneholder, kommer derfor automatisk med i uttrekket. Strafferunden gir for eksempel mønepanner i innersvingen.
+
+### D. Punkter og områder
+
+| Objekt | Geometri | Merknad |
+|---|---|---|
+| Våpendepot | Område | Innrammet, med vakt. Nær start og mål. Kapasitet (antall våpen) |
+| Visitasjon | Område | Ved utgangen av standplass |
+| Smørevogner/-boder | Punkt/område | Navn og lag, strøm, parkering |
+| Portaler (start/mål/mellomtid) | Punkt | |
+| Øvrige (fase 2+) | | Speaker, TV, tastebuer, publikum, oppvarming, løyper med 6 m bredde |
+
+## 4. GPS og bruk ute på stadion
+
+- Alle objekter lagres med **ekte koordinater** (WGS84). Gjerder og mønepanner har koordinater for start, slutt og knekkpunkter.
+- **Feltmodus på mobil og nettbrett:**
+  - Kartet følger din GPS-posisjon.
+  - Trykk på et objekt for å se avstand og retning dit.
+  - Liste over hva som skal settes ut, med avkrysning for «satt ut».
+- **Eksport av punkter:** GPX/KML til GPS-enheter og CSV med koordinater (lat/lon og UTM 32/33).
+- **Nøyaktighet:** en vanlig mobil har ca. 3–5 m nøyaktighet. Det er godt nok til å finne plassen, men mål med målebånd ut fra faste punkter. Trengs det mer presis plassering, kan dere bruke RTK-utstyr med eksporten.
+- **Offline (anbefales):** flyfoto og plan for stadionområdet lagres på enheten før dere drar ut. Dekningen kan være dårlig.
+
+## 5. Kart
+
+- **Bakgrunn:** flyfoto fra Kartverket (Norge i bilder). Topografisk kart kan velges i tillegg. Tilgang og vilkår for flyfoto verifiseres i Fase 1.
+- **Eget kart eller flyfoto:**
+  - Last opp et bilde (f.eks. dronefoto eller stadiontegning) og plasser det med fire hjørner på kartet, med justerbar gjennomsiktighet.
+  - Georefererte filer (GeoTIFF) støttes senere.
+
+## 6. Design
+
+### Mobbin
+Mobbin var ikke tilgjengelig herfra (krever innlogging, og domenet er blokkert). Designet bygger derfor på kjente mønstre fra kartredigeringsverktøy som Felt, Mapbox Studio, Google My Maps, Strava og Komoot. Hvis du legger 5–10 skjermbilder fra Mobbin i `docs/inspirasjon/`, justerer jeg designet før Fase 1.
+
+### Layout på PC
 
 ```
-┌──────────────────────────────────────────────────────────────────┐
-│ Toppfelt: Plannavn ▾ · Lagret ✓ · Angre/Gjør om · Eksporter · Del│
-├────────────┬───────────────────────────────────────┬─────────────┤
-│ LAG/OBJEKT │                                       │ EGENSKAPER  │
-│ ▸ Gjerder  │              KART                     │ (valgt obj.)│
-│   Fransk(4)│   ┌──┐ flytende verktøylinje          │ Type        │
-│   Reklame  │   │↖ │ Velg                           │ Navn        │
-│ ▸ Områder  │   │╱ │ Gjerde (linje)                 │ Lengde 42 m │
-│ ▸ Punkter  │   │▭ │ Område                         │ = 17 seksj. │
-│            │   │● │ Punkt                          │ Sponsor ▾   │
-│ 👁 🔒 per lag│   │📏│ Mål avstand                    │ Notat       │
-│            │   └──┘                                │             │
-│            │              [Kart|Flyfoto]  [+/-]    │             │
-├────────────┴───────────────────────────────────────┴─────────────┤
-│ Bunnfelt: Utstyrsliste — 186 m fransk gjerde (75 stk) · 120 m … │
-└──────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│ Plan: NC Lygna 2027 ▾ · Lagret ✓ · 3 redigerer nå · Angre · Del · Ut │
+├────────────┬───────────────────────────────────────────┬─────────────┤
+│ LAG        │                                           │ EGENSKAPER  │
+│ ▾ Maler    │   ┌───┐                                   │ Reklame     │
+│   Mål 🔒   │   │ ↖ │ Velg                              │ Sponsor ASKO│
+│   Strafferu│   │ ▭ │ Maler ▸                           │ Lengde 4 m  │
+│ ▾ Gjerder  │   │ ┃ │ Gjerde ▸ (fransk/plast/reklame)   │ ─────────── │
+│   Fransk   │   │ ┅ │ Mønepanner ▸ (linje/ring/oval)    │ Rekke: 12 m │
+│   Reklame  │   │ ● │ Punkt/område ▸                    │ 3 plakater  │
+│ ▾ Mønepann.│   │ 📏│ Mål avstand                       │             │
+│ ▾ Punkter  │   └───┘                                   │             │
+│ 👁 🔒 per lag│                [Flyfoto|Kart|Eget]  [⌖ GPS]│             │
+├────────────┴───────────────────────────────────────────┴─────────────┤
+│ Uttrekk: 186 m fransk (81 stk) · 412 mønepanner · ASKO 20 · BAMA 20 ▸│
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
-Prinsipper:
-- **Kartet er hovedsaken.** Sidepanelene kan felles inn, og kartet tar ca. 70 % av skjermen.
-- **Verktøy velges ut fra objekttype, ikke geometri.** Brukeren velger «Reklamegjerde», ikke «linje». Da får objektet riktig stil og egenskaper med en gang.
-- **Tydelig fargekode per type** med kontrastsikre farger, og ikoner på punkter. Fargelegende i lagpanelet.
-- **Tall vises direkte i kartet.** Lengden står ved linjen mens du tegner (som i Strava og Komoot).
-- **Utstyrslisten er alltid synlig.** Det er det arrangøren faktisk trenger, og den kan eksporteres.
-- **Hurtigtaster:** V (velg), G (gjerde), A (område), P (punkt), Esc, Delete, Ctrl+Z.
-- **Rolig og nøytral visuell stil:** lyse paneler, 8 px rutenett, én aksentfarge og systemfont eller Inter.
-- **Nettbrett:** Verktøylinjen flyttes nederst, og panelene blir skuffer («bottom sheets»). Dette gjør vi i en senere fase.
+### Layout på mobil (feltmodus)
+Fullskjermkart med GPS-knapp og en skuff nederst som viser «Neste å sette ut» og avstanden dit. Redigeringen er forenklet: flytte, krysse av og legge til notat.
 
-## 4. Teknisk forslag
+### Prinsipper
+- **Kartet er hovedsaken.** Panelene kan felles inn.
+- **Du velger hva du tegner** («Franskgjerde»), ikke hvilken form det har («linje»).
+- **Mål vises direkte i kartet:** meter og antall står ved objektet mens du tegner og drar.
+- **Tydelig visuelt språk:** én farge og strek per gjerdetype, blå streker for mønepanner, sponsorfarge på reklame. Forklaringen ligger alltid i lagpanelet.
+- **Låste maler** har et hengelåsikon og en egen «Utvid»-modus med håndtak bare der utvidelse er lov.
+- **Regelsjekk vises stille,** som et gult varsel ved objektet og en liste i bunnfeltet. Den hindrer deg aldri i å tegne.
+- **Hurtigtaster på PC.** Store trykkflater på mobil.
+
+## 7. Teknisk forslag
 
 | Del | Valg | Hvorfor |
 |---|---|---|
-| Rammeverk | React + TypeScript + Vite | Utbredt, raskt å utvikle i, god typesikkerhet |
-| Kartmotor | MapLibre GL JS | Åpen kildekode, ingen lisenskostnad, rask vektorrendering |
-| Tegning/redigering | Terra Draw | Moderne, støtter MapLibre, redigering av punkter, linjer og polygoner |
-| Bakgrunnskart | Kartverket topografisk kart (WMTS, gratis), flyfoto fra Norge i bilder | Best kvalitet for norske stadioner. Vilkårene for flyfoto må sjekkes. |
-| Geoberegninger | Turf.js | Lengde, areal og oppdeling av linjer |
-| Datamodell | GeoJSON FeatureCollection + plan-metadata | Standardformat, lett å eksportere og importere |
-| Lagring, fase 1 | Nettleseren (IndexedDB) + eksport/import av fil | Ingen server trengs for å komme i gang |
-| Lagring, fase 2 | Backend (f.eks. Supabase/PostGIS) | Deling, flere brukere, flere planer |
-| UI-komponenter | Radix UI / shadcn + Tailwind | Tilgjengelig og ryddig, passer stilen over |
-| Test | Vitest (logikk) + Playwright (ende-til-ende) | |
+| Frontend | React + TypeScript + Vite, PWA | Én kodebase for PC, nettbrett og mobil. PWA gir offline og «legg til på hjemskjerm» |
+| Kart | MapLibre GL JS | Åpen kildekode, rask, støtter bildeoverlegg og egne lag |
+| Tegning | Terra Draw + egne verktøy | Standard tegning. Gjerdeelementer, mønepanne-ringer og maler lages som egne verktøy |
+| Geometri | Turf.js + egen modul | Lengder, oppdeling i elementer, glatte kurver (spline), mal-generering i meter |
+| Backend | Supabase (Postgres + PostGIS, innlogging, sanntid) | Deling og samtidig redigering uten egen server å drifte |
+| Samtidig redigering | Endringer per objekt via Supabase Realtime | Enkelt og robust. Konflikter løses per objekt (siste endring vinner) |
+| Eksport | CSV, GPX/KML, GeoJSON, senere PDF | |
+| Test | Vitest (beregninger) + Playwright (brukerflyt) | Beregningene er kritiske og testes grundig |
 
-## 5. Gjennomføring i faser
+**Viktig arkitekturvalg:** Alle beregninger skjer i én egen, testet modul: elementlengder, antall mønepanner, omkrets og maldimensjoner. Kart, uttrekk og feltmodus bruker alle den samme modulen. Da stemmer tallene overalt.
 
-Hver fase avsluttes med en demo og godkjenning før neste starter.
+## 8. Gjennomføring i faser
 
-**Fase 0 – Avklaring og design (nå)**
-- Svare på de åpne spørsmålene (seksjon 6)
-- Samle inspirasjon fra Mobbin og legge den i `docs/inspirasjon/`
-- Lage en klikkbar skisse av layouten (statisk HTML) for tilbakemelding
-- *Ferdig når:* planen og skissen er godkjent
+Hver fase avsluttes med en demo og din godkjenning.
 
-**Fase 1 – Kartgrunnlag**
-- Prosjektoppsett (Vite, TS, lint, test, CI)
-- Kart med Kartverket topo og flyfoto, bytte mellom dem, søk eller hopp til stadion
-- Skall for layouten (toppfelt, sidepaneler, bunnfelt)
-- *Ferdig når:* du kan åpne appen og navigere til et stadion
+| Fase | Innhold | Ferdig når |
+|---|---|---|
+| **0 Avklaring og design** | Svar på åpne spørsmål, Mobbin-inspirasjon, klikkbar skisse (PC og mobil) | Planen og skissen er godkjent |
+| **1 Fundament** | Prosjektoppsett, CI, flyfoto fra Kartverket, layout, datamodell, beregningsmodul med tester | Du kan åpne appen, finne stadion og se tom plan |
+| **2 Gjerder og mønepanner** | Franske gjerder, plastgjerder, reklame (uten sponsor), mønepanner med avstandsvalg og soner, ring/oval med håndtak, uttrekk i bunnfeltet | Alle typer kan tegnes, og tallene stemmer med testede regnestykker |
+| **3 Maler** | Mål, start (sprint, jakt, felles), strafferunde (NSSF-maler), skytebane. Låsing, utvidelse og regelsjekk | Malene legges ut i riktig målestokk og kontrolleres mot skissene |
+| **4 Sponsorer og uttrekk** | Sponsorregister, kobling av plakater, mønsterfyll, 3-på-rad-sjekk, uttrekk som CSV per type, sponsor og område | Et komplett uttrekk kan brukes i riggplanen |
+| **5 Deling og samarbeid** | Innlogging, planer i skyen, roller (eier, redigerer, leser), delingslenke, sanntidsoppdatering | To personer redigerer samme plan samtidig |
+| **6 Feltmodus** | Mobil-layout, GPS-posisjon, «naviger til», avkrysning, GPX/KML/CSV med koordinater, offline | Testet ute: finne og krysse av objekter på et ekte stadion |
+| **7 Utskrift og egne kart** | A3/PDF med tegnforklaring og uttrekk, opplasting av eget bilde eller kart | Utskrift og eget flyfoto fungerer |
 
-**Fase 2 – Tegning av objekter**
-- Objekttypekonfigurasjon for de seks typene i seksjon 2
-- Verktøylinje, tegne/flytte/redigere/slette, angre/gjør om
-- Stil per type, og mål vist mens du tegner
-- *Ferdig når:* alle seks typene kan tegnes og redigeres
+Rekkefølgen gir tidlig nytte: etter fase 2 kan verktøyet allerede brukes til mengdeberegning.
 
-**Fase 3 – Egenskaper og utstyrsliste**
-- Egenskapspanel per type
-- Lag- og objektliste (vis/skjul, lås, velg fra listen)
-- Utstyrsliste med summer (meter, seksjoner, antall)
-- *Ferdig når:* utstyrslisten stemmer med det som er tegnet (testet)
+Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slipper vi å bygge om når fase 5 og 6 kommer.
 
-**Fase 4 – Lagring og eksport**
-- Autolagring lokalt, flere planer, dupliser plan
-- Eksport og import av GeoJSON, utstyrsliste som CSV, kartbilde/PDF for utskrift
-- *Ferdig når:* en plan overlever omstart og kan deles som fil
+## 9. Åpne spørsmål
 
-**Fase 5 – Videre (etter behov)**
-- Flere objekttyper, deling og samarbeid via backend, nettbrett/mobil, maler per stadion
-
-## 6. Åpne spørsmål (må besvares før Fase 1)
-
-1. **«Mønepanner»** – hva menes her? (Bålpanner til publikum? Noe annet?) Skal de være punkter med antall?
-2. **Franske gjerder / reklamegjerder** – hvilke seksjonslengder bruker dere? Trenger dere å skille mellom ulike gjerdetyper eller sponsorer?
-3. **Brukere** – er dette for én arrangør, eller skal flere klubber eller personer dele og redigere samme plan?
-4. **Enhet** – brukes verktøyet mest på PC før arrangementet, eller også på nettbrett eller mobil ute på stadion?
-5. **Kart** – holder Kartverket topo og flyfoto, eller trenger dere egne stadionkart eller tegninger som overlegg?
-6. **Utskrift** – trengs det en utskrivbar plan (A3/PDF) med tegnforklaring?
-7. **Språk** – bare norsk, eller også engelsk (internasjonale renn)?
-8. **Hosting** – har dere et ønske om hvor appen skal kjøres (f.eks. GitHub Pages, Vercel)?
+1. **Mønepanne:** Hvor lang er én mønepanne? Betyr «én mellom» et mellomrom på lengden til én mønepanne?
+2. **Plastgjerder:** Selges de i ruller eller elementer, og hvilken lengde?
+3. **Reklameplakater:** Henger de *på* franske gjerder (gjerdet får reklame), eller står de i egne rammer? Dette avgjør om reklame er en egenskap på gjerdet eller et eget objekt.
+4. **Renntyper:** Skal regelsjekkene følge et bestemt nivå (klubbrenn, ASKO Cup, NM, HL)? Skal sponsorkravene for ASKO Cup være med som ferdig sjekkliste?
+5. **GPS:** Holder mobil-GPS (ca. 3–5 m), eller har dere RTK-utstyr som eksporten bør tilpasses?
+6. **Offline:** Er det dårlig dekning på stadionene dere bruker, så offline må med i første versjon av feltmodus?
+7. **Innlogging og deling:** Holder e-post-lenke eller Google-innlogging? Hvem skal kunne opprette planer?
+8. **Hosting og kostnad:** Er Supabase (gratisnivå i starten) og f.eks. Vercel eller GitHub Pages greit?
