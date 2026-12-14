@@ -217,3 +217,12 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 | «Én mellom» / «to mellom» | Tomrom på 1 m og 2 m. Bekreftet |
 | Innlogging | Ingen personlig innlogging. Admin-kode for redigering, åpen visningslenke |
 | Teststadion | Geilo |
+
+## 11. Teststadion: Geilo
+
+- **Posisjon:** UTM 33 (EUREF89) Ø 128 756,90 / N 6 730 236,59. Det tilsvarer ca. **60,5359° N, 8,2264° Ø**. Kartet åpner her.
+- **Oppsett (fra arrangørens skisse på Norgeskart):**
+  - **Skytebanen** går i retning nordøst–sørvest, og det skytes mot sørøst.
+  - **Mål** og **start** ligger ved siden av hverandre nordvest for standplass og går parallelt med den. Start ligger nærmest den nordøstre enden.
+  - **Strafferunden** ligger sørvest for skytebanen, ved løypa inn mot stadion.
+- Eksempeldataene i skissen i Fase 0 plasseres etter dette, i riktig målestokk.
