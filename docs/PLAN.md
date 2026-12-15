@@ -278,6 +278,10 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - **Adgangssone:** et område i kartet knyttet til én sone. Det vises med sonefarge, skravur og kodemerke.
 - **Kontrollpunkt:** et punkt som kontrollerer inngangen til en sone. Det kan merkes som bemannet med vakt.
 - **Adgangstabell:** viser hvilke akkrediteringer (utøver, lagleder, smører, TD/jury, funksjonær, presse, foto, TV, VIP, Biathlon Family …) som gir adgang til hvilke soner. Tabellen lagres per plan.
+- **Kategorier:** hver kategori (utøver, lagleder, smører, TD/jury, funksjonær, presse, fotograf, TV, VIP, Biathlon Family …) har *faste* soner som alle i kategorien får, og *valgfrie* soner som kan trykkes inn for enkeltpersoner.
+- **Personer:** hver person (eller rolle, f.eks. «Skiveansvarlig») får en kategori. Deretter trykker man inn de valgfrie sonene personen skal ha i tillegg.
+- **Stenge av soner:** en adgangssone kan gjerdes inn med franskgjerder eller plastgjerde. Kontrollpunkter som står på gjerdet, blir åpninger (standard 3 m). Gjerdene tas med i materialuttrekket. Et vanlig område, f.eks. et våpendepot, kan også knyttes til en sone.
+- **Veisjekk:** verktøyet går fra fritt område gjennom kontrollpunkter og åpne soner. Det viser om en kategori eller person må gjennom en sone de ikke har adgang til for å komme til sitt sted, f.eks. «Smører må gjennom 2 for å nå 1». Det varsler også om inngjerdede soner uten kontrollpunkt og om åpninger uten kontroll. Problemer for kategorier vises som varsler i bunnfeltet.
 - **Fase 8 (senere):** utskrift av sonekart med tegnforklaring og adgangstabell, liste over kontrollpunkter og vaktbehov, og ulike oppsett per konkurranse.
 
 **Kartlag**

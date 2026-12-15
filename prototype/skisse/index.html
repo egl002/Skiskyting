@@ -61,6 +61,9 @@ label.f>span{color:var(--mute)}
 .hitA{fill:transparent;stroke:transparent;stroke-width:10;pointer-events:all;cursor:pointer}
 .selo{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
 .h{fill:#fff;stroke:var(--blue);stroke-width:2.5;cursor:move}.hm{fill:var(--blue);opacity:.55;cursor:copy}
+.atabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 10px;flex-wrap:wrap}.atab{border:0;background:none;padding:8px 12px;font:inherit;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;cursor:pointer}.atab.on{color:var(--ink);border-bottom-color:var(--acc)}
+.zc{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 5px;border-radius:11px;font-size:12px;font-weight:800;margin:1px 2px 1px 0;border:2px solid;cursor:default}
+button.zc{cursor:pointer;font-family:inherit}.ok{color:#1b7f3b}.bad{color:#b3261e}.acell{width:30px;height:26px;border-radius:13px;border:2px solid #c8ced6;background:#fff;cursor:pointer;font-weight:800;font-size:13px;padding:0}
 .oph{fill:#d7263d;stroke:#fff;stroke-width:2.5;cursor:grab}.hint{font-size:12px;color:#667;margin:4px 0 8px}
 .draft{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:5 4}
 .gps{fill:var(--blue);stroke:#fff;stroke-width:3;cursor:move}.gpsr{fill:var(--blue);opacity:.15}
@@ -184,13 +187,10 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
   <div id="detail"></div>
 </footer>
 </div>
-<div class="modal" id="amodal"><div style="max-width:820px;max-height:92vh;overflow:auto">
-  <h2>Akkreditering: soner og adgang</h2>
-  <p class="note" style="margin:0 0 8px">Tegn soner med verktøyet «Adgangssone» og sett ut kontrollpunkter. Her bestemmer du hvilke soner som finnes, og hvilke akkrediteringer som gir adgang til hvilke soner.</p>
-  <div class="row2" style="grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px"><label class="f"><span>Mal for soner og akkrediteringer</span><select id="atpl"></select></label><button class="btn" id="atplb">Bruk mal</button></div>
-  <p class="note" id="atplmsg" style="margin:2px 0 6px">Malen erstatter sonene og adgangstabellen. Soner som allerede er tegnet i kartet, beholder koden sin hvis den finnes i den nye malen.</p>
-  <h3>Soner</h3><div id="azones"></div><button class="btn" id="azadd">Legg til sone</button>
-  <h3 style="margin-top:14px">Adgang per akkreditering</h3><div id="amatrix" style="overflow:auto"></div><button class="btn" id="akadd">Legg til akkreditering</button>
+<div class="modal" id="amodal"><div style="max-width:880px;max-height:92vh;overflow:auto">
+  <h2>Akkreditering</h2>
+  <div class="atabs" role="tablist"><button class="atab" data-atab="kat" role="tab">Kategorier</button><button class="atab" data-atab="pers" role="tab">Personer</button><button class="atab" data-atab="sjekk" role="tab">Veisjekk</button><button class="atab" data-atab="soner" role="tab">Soner</button></div>
+  <div id="abody"></div>
   <div class="acts"><button class="btn pri" id="aclose">Ferdig</button></div>
 </div></div>
 <div class="modal" id="cmodal"><div>
@@ -248,15 +248,56 @@ const ACC_TPL={
   ['4A','Oppvarming ved start','#b5651d'],['4B','Utgang fra mål','#a0522d'],['5','Start- og målområde','#c2185b'],['6','Konkurransekontor','#8e244d'],['7','Tekniske områder: tidtaking / skiver','#6d4c41'],['8','Dopingkontroll','#5d4037'],
   ['9A','Mediesenter','#1565c0'],['9B','Mixed zone','#1e88e5'],['9C','Skytebane: medieområde','#039be5'],['9D','Fotografområder','#00838f'],['9E','TV-compound / kommentatorplasser','#00695c'],['9F','Mediehospitality','#3949ab'],
   ['Z','OC VIP','#212121'],['ZR','OC VIP (reserverte bord)','#424242'],['Y','Biathlon Family Club','#6a1b9a'],['X','OC-områder','#37474f']],
-  cards:[['Utøver',['1','2','3A','4A','4B','5','8']],['Lagleder / trener',['1','2','3A','3B','4A','4B','5','6']],['Smører / service',['1','2','4A']],['TD / jury',['1','2','3A','3B','4A','4B','5','6','7','8','9B']],
-   ['Funksjonær (OC)',['2','5','6','7','X']],['Presse',['9A','9B','9C','9F']],['Fotograf',['9A','9B','9C','9D','9F']],['TV / rettighetshaver',['9B','9C','9D','9E']],['VIP',['3C','Z']],['VIP med bord',['3C','Z','ZR']],['Biathlon Family',['3C','Y']]]},
+  cards:[['Utøver',['1','2','3A','4A','4B','5'],['8']],['Lagleder / trener',['1','2','3A','4A','4B'],['3B','5','6']],['Smører / service',['1','2'],['4A']],['TD / jury',['1','2','3A','3B','4A','4B','5','6','7','8'],['9B']],
+   ['Funksjonær (OC)',['X'],['2','3A','4A','4B','5','6','7']],['Presse',['9A','9B'],['9C','9F']],['Fotograf',['9A','9D'],['9B','9C','9F']],['TV / rettighetshaver',['9E'],['9B','9C','9D']],['VIP',['Z'],['3C','ZR']],['Biathlon Family',['Y'],['3C']]],
+  people:[['Skiveansvarlig','Funksjonær (OC)',['7','3A']],['Startleder','Funksjonær (OC)',['5','4A']],['Løypevakt Kari','Funksjonær (OC)',['2']],['Fotograf lokalavis','Fotograf',['9C']]]},
  enkel:{n:'Enkel modell (klubbrenn og cup)',zones:[['A','Utøvere og lagledere','#e63946'],['B','Presse og foto','#f4a261'],['T','TV-produksjon','#2a9d8f'],['F','Funksjonærer','#3a5a9b'],['V','VIP og sponsor','#9b5de5'],['P','Publikum','#e9b400']],
-  cards:[['Utøver',['A','P']],['Lagleder / trener',['A','P']],['Presse / foto',['B','P']],['TV',['B','T','P']],['Funksjonær',['F','P']],['Jury / TD',['A','B','T','F','V','P']],['VIP / sponsor',['V','P']],['Publikum',['P']]]}
+  cards:[['Utøver',['A','P'],[]],['Lagleder / trener',['A','P'],[]],['Presse / foto',['B','P'],['T']],['TV',['T','P'],['B']],['Funksjonær',['F','P'],['A','B','T']],['Jury / TD',['A','B','T','F','V','P'],[]],['VIP / sponsor',['V','P'],[]],['Publikum',['P'],[]]],people:[]}
 };
-function defAcc(k='ibu'){const t=ACC_TPL[k],id=c=>'z_'+c;return{tpl:k,zones:t.zones.map(([c,n,col])=>({id:id(c),code:c,name:n,col})),cards:t.cards.map(([n,z],i)=>({id:'k'+(i+1),name:n,z:z.map(id)}))}}
+function defAcc(k='ibu'){const t=ACC_TPL[k],id=c=>'z_'+c,cards=t.cards.map(([n,z,o],i)=>({id:'k'+(i+1),name:n,z:z.map(id),opt:(o||[]).map(id)}));
+  return{tpl:k,zones:t.zones.map(([c,n,col])=>({id:id(c),code:c,name:n,col})),cards,people:(t.people||[]).map(([n,cn,o],i)=>({id:'q'+(i+1),name:n,cat:(cards.find(c=>c.name===cn)||cards[0]).id,opt:o.map(id)}))}}
+function fixAcc(a){a.cards.forEach(c=>{c.z=c.z||[];c.opt=(c.opt||[]).filter(x=>!c.z.includes(x))});a.people=a.people||[];return a}
 let acc=defAcc();
 const zoneOf=id=>acc.zones.find(z=>z.id===id)||{id,code:'?',name:'Ukjent sone',col:'#888'};
 const cardsFor=zid=>acc.cards.filter(c=>c.z.includes(zid));
+const cardsOpt=zid=>acc.cards.filter(c=>c.opt.includes(zid));
+const zc=(zid,filled,extra='')=>{const z=zoneOf(zid);return`<span class="zc" style="border-color:${z.col};${filled?`background:${z.col};color:#fff`:`color:${z.col};background:#fff`}" title="${esc(z.name)}${filled?'':' (valgfri)'}"${extra}>${esc(z.code)}</span>`};
+/* ---------- akkreditering: gjerder, porter og veisjekk ---------- */
+const PORT_SNAP=6;
+const zoneNodes=()=>objs.filter(o=>(o.type==='sone'||(o.type==='omrade'&&o.props.zone))&&o.pts.length>=3);
+function projRing(ring,c,pt){let b={s:0,d:1e9};for(let i=1;i<ring.length;i++){const a=ring[i-1],q=ring[i],dx=q[0]-a[0],dy=q[1]-a[1],l2=dx*dx+dy*dy||1,f=Math.max(0,Math.min(1,((pt[0]-a[0])*dx+(pt[1]-a[1])*dy)/l2)),d=Math.hypot(a[0]+dx*f-pt[0],a[1]+dy*f-pt[1]);if(d<b.d)b={s:c[i-1]+f*(c[i]-c[i-1]),d}}return b}
+function portsOn(o){const ring=[...o.pts,o.pts[0]],c=cum(ring);return objs.filter(p=>p.type==='port').map(p=>Object.assign({p},projRing(ring,c,p.pts[0]))).filter(x=>x.d<=PORT_SNAP)}
+const zoneFenced=o=>o.type==='sone'?(o.props.fence||'ingen')!=='ingen':!!o.props.fence;
+function zoneFenceSegs(o){const ring=[...o.pts,o.pts[0]],c=cum(ring),P=c.at(-1),iv=[];
+  for(const x of portsOn(o)){const h=Math.max(.5,+(x.p.props.gw??3))/2,a=x.s-h,b=x.s+h;if(a<0){iv.push([a+P,P],[0,b])}else if(b>P){iv.push([a,P],[0,b-P])}else iv.push([a,b])}
+  iv.sort((x,y)=>x[0]-y[0]);const m=[];for(const v of iv){if(m.length&&v[0]<=m.at(-1)[1])m.at(-1)[1]=Math.max(m.at(-1)[1],v[1]);else m.push([...v])}
+  if(!m.length)return[ring];const segs=[];
+  for(let i=0;i<m.length;i++){const s0=m[i][1],s1=i+1<m.length?m[i+1][0]:m[0][0]+P;if(s1-s0<.05)continue;segs.push(s1<=P?slice(ring,c,s0,s1):[...slice(ring,c,s0,P),...slice(ring,c,0,s1-P).slice(1)])}
+  return segs}
+function accGraph(){
+  const N=zoneNodes(),parentOf=(pt,ex)=>{let best=null,ba=1e18;for(const o of N){if(o===ex)continue;if(inPoly(pt,o.pts)){const a=areaOf(o.pts);if(a<ba){ba=a;best=o}}}return best};
+  const E=new Map(N.map(o=>[o.id,[]]));E.set('ute',[]);const ports={},warn=[],par={};
+  const link=(a,b,via)=>{E.get(a).push({to:b,via});E.get(b).push({to:a,via})};
+  for(const o of N){const pa=parentOf(cen(o.pts),o),pid=pa?pa.id:'ute';par[o.id]=pid;const ps=portsOn(o);
+    if(!zoneFenced(o))link(o.id,pid,null);
+    else if(o.type==='omrade'&&areaFence(o).op>0){link(o.id,pid,null);if(!ps.length)warn.push({id:o.id,m:`${o.name}: åpningen i gjerdet har ikke kontrollpunkt.`})}
+    else if(!ps.length)warn.push({id:o.id,m:`${o.name} er gjerdet inn uten kontrollpunkt. Ingen kommer inn.`});
+    const ring=[...o.pts,o.pts[0]],cc=cum(ring);
+    for(const x of ps){if(ports[x.p.id]&&ports[x.p.id].d<=x.d)continue;const a=at(ring,cc,x.s),n=[-a.t[1],a.t[0]];let q=[a.p[0]+n[0]*1.2,a.p[1]+n[1]*1.2];if(inPoly(q,o.pts))q=[a.p[0]-n[0]*1.2,a.p[1]-n[1]*1.2];
+      const out=parentOf(q,o);ports[x.p.id]={inn:o.id,ut:out?out.id:'ute',d:x.d}}}
+  for(const pid in ports){const x=ports[pid];link(x.inn,x.ut,pid)}
+  return{N,E,ports,warn,par}}
+const nodeZone=id=>id==='ute'?null:(objs.find(o=>o.id===id)||{props:{}}).props.zone;
+const nodeName=id=>id==='ute'?'fritt område':(objs.find(o=>o.id===id)||{}).name;
+function accCheck(G,A){
+  const dist=new Map([['ute',0]]),prev=new Map(),dq=['ute'];
+  while(dq.length){const u=dq.shift();for(const e of G.E.get(u)||[]){const z=nodeZone(e.to),w=z&&!A.has(z)?1:0,nd=dist.get(u)+w;if(!dist.has(e.to)||nd<dist.get(e.to)){dist.set(e.to,nd);prev.set(e.to,u);w?dq.push(e.to):dq.unshift(e.to)}}}
+  return G.N.filter(o=>A.has(o.props.zone)).map(o=>{if(!dist.has(o.id))return{o,ok:false,none:true};if(!dist.get(o.id))return{o,ok:true};
+    const miss=[];let u=o.id;while(u&&u!=='ute'){const z=nodeZone(u);if(z&&!A.has(z)&&!miss.includes(z))miss.push(z);u=prev.get(u)}return{o,ok:false,miss}})}
+const catSet=c=>new Set(c?c.z:[]);
+const personSet=pp=>{const c=acc.cards.find(x=>x.id===pp.cat);return new Set([...(c?c.z:[]),...pp.opt])};
+function problemText(r){return r.none?`når ikke ${esc(r.o.name)} (${esc(zoneOf(r.o.props.zone).code)}): ingen inngang`:`må gjennom ${r.miss.map(z=>zc(z,1)).join('')} for å nå ${esc(r.o.name)} (${esc(zoneOf(r.o.props.zone).code)})`}
+let lastG=null;
 const MALER={skytebane:'Skytebane',mal:'Målområde',start:'Startområde',straff:'Strafferunde'};
 const STRAFF={'1':[43,20],'2':[40,22],'3':[37,24],'4':[34,26],'5':[31,28],'para':[28,30]};
 const GAPS=[[0,'Inntil hverandre'],[1,'Én mellom (1 m)'],[2,'To mellom (2 m)']];
@@ -473,12 +514,15 @@ function compute(){
     if(['fransk','plast','toy','reklame'].includes(o.type))line(o.type,o.pts,o.props,o.id);
     if(o.type==='mone'||o.type==='ring')for(const p of monePaths(o))addMone(plen(p),+o.props.gap,o.type==='ring');
     if(o.type==='omrade'){const a=areaFence(o);if(a.L){t.fransk.m+=a.L;t.fransk.n+=Math.ceil(a.L/2.3-1e-6)}}
+    if(o.type==='sone'&&zoneFenced(o))for(const sg of zoneFenceSegs(o))line(o.props.fence,sg,{roll:50},o.id);
     if(o.type==='mal'){const b=B[o.id]||(B[o.id]=build(o));
       for(const p of b.parts){if(p.mv)continue;if(p.k==='fence')line('fransk',p.pts,{},o.id);if(p.k==='bar')line(p.mat,p.pts,p.pr,o.id);if(p.k==='mone')addMone(plen(p.pts),p.gap,p.closed)}
       if(o.props.kind==='start'&&o.props.inn){const mx={f:0,fm:0,m:0};for(const ty of startTypes()){const c=innerCount(o.props,ty);for(const k in mx)mx[k]=Math.max(mx[k],c[k])}
         t.fransk.m+=mx.fm;t.fransk.n+=mx.f;t.mone.n+=mx.m;t.mone.m+=mx.m;t.flytt.f+=mx.f;t.flytt.fm+=mx.fm;t.flytt.m+=mx.m}
       b.chk.forEach(m=>W.push({id:o.id,m}))}
   }
+  const G=accGraph();lastG=G;G.warn.forEach(w=>W.push(w));
+  for(const c of acc.cards)for(const r of accCheck(G,catSet(c)))if(!r.ok)W.push({id:r.o.id,m:`${c.name}: ${r.none?'har ingen vei inn til '+r.o.name:'må gjennom '+r.miss.map(z=>zoneOf(z).code).join(', ')+' for å nå '+r.o.name}.`});
   t.plast.r=Math.ceil(t.plast.r-1e-6);for(const k in t.toy)t.toy[k].r=Math.ceil(t.toy[k].r-1e-6);
   const info=[];
   if(rules==='asko'){for(const [s,k] of [['ASKO',20],['BAMA',20],['Meny',10]]){const n=(t.rek[s]||{n:0}).n;if(n<k)W.push({id:null,m:`ASKO Cup: ${s} skal ha ${k} rammer. Planen har ${n}.`})}
@@ -541,17 +585,19 @@ function objSvg(o,B){
   if(o.type==='reklame')s+=rekSvg(o);
   if(o.type==='mone'&&o.props.kor&&o.props.fill!==false&&!hidden.has('Løypefarge')){const [a,b]=monePaths(o);s+=`<path d="${pth([...a,...b.slice().reverse()],1)}" class="track"/>`}
   if(o.type==='flyt')s+=flytSvg(o);
-  if(o.type==='sone'){const z=zoneOf(o.props.zone),c=cen(o.pts);s+=`<path d="${pth(o.pts,1)}" fill="url(#hz_${z.id})" stroke="${z.col}" stroke-width="2.5" stroke-dasharray="8 4"/>`;
+  if(o.type==='sone'){const z=zoneOf(o.props.zone),c=cen(o.pts),fz=zoneFenced(o);s+=`<path d="${pth(o.pts,1)}" fill="url(#hz_${z.id})" stroke="${z.col}" stroke-width="${fz?1.5:2.5}" stroke-dasharray="${fz?'2 3':'8 4'}"/>`;
+    if(fz)for(const sg of zoneFenceSegs(o))s+=fenceSvg(sg,o.props.fence);
     const q=scr(c),r=Math.max(11,Math.min(22,1.4*view.k));s+=`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})" pointer-events="none"><circle r="${r}" fill="${z.col}" stroke="#fff" stroke-width="2"/><text text-anchor="middle" dominant-baseline="central" fill="#fff" style="font-size:${(r*(z.code.length>1?.8:1.1)).toFixed(0)}px;font-weight:800">${esc(z.code)}</text></g>`;
     if(view.k>=2.2)s+=txt([c[0],c[1]+r/view.k+2.5],o.name,'lbl sm')}
-  if(o.type==='port'){const z=zoneOf(o.props.zone),q=scr(o.pts[0]);
+  if(o.type==='port'){const pl=lastG&&lastG.ports[o.id],z=zoneOf(pl?nodeZone(pl.inn):o.props.zone),q=scr(o.pts[0]);
     s+=`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})" pointer-events="none"><rect x="-13" y="-13" width="26" height="26" rx="6" fill="#fff" stroke="${z.col}" stroke-width="3"/><text text-anchor="middle" dominant-baseline="central" fill="#1d3557" style="font-size:13px;font-weight:800">${esc(z.code)}</text>${o.props.vakt?'<circle cx="12" cy="-12" r="5" fill="#1d3557" stroke="#fff" stroke-width="1.5"/>':''}</g>`;
     if(view.k>=2.2)s+=txt([o.pts[0][0],o.pts[0][1]-22/view.k],o.name,'lbl sm')}
   if(o.type==='mone'||o.type==='ring'){if(o.props.kor)s+=`<path d="${pth(linePts(o))}" fill="none" stroke="#1f6feb" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="4 4"/>`;for(const p of monePaths(o))s+=moneSvg(p,+o.props.gap,o.type==='ring')}
   if(o.type==='omrade'){const a=areaFence(o);s+=`<path d="${pth(o.pts,1)}" class="area"/>`;
     if(a.L)s+=fenceSvg(slice(a.ring,cum(a.ring),a.op,a.P),'fransk');
     else s+=`<path d="${pth(o.pts,1)}" fill="none" stroke="#d62828" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-    if(view.k>=1.6)s+=txt(cen(o.pts),o.name,'lbl')}
+    if(view.k>=1.6)s+=txt(cen(o.pts),o.name,'lbl');
+    if(o.props.zone){const z=zoneOf(o.props.zone),q=scr(cen(o.pts));s+=`<g transform="translate(${(q[0]+0).toFixed(1)} ${(q[1]-24).toFixed(1)})" pointer-events="none"><circle r="11" fill="${z.col}" stroke="#fff" stroke-width="2"/><text text-anchor="middle" dominant-baseline="central" fill="#fff" style="font-size:${z.code.length>1?10:12}px;font-weight:800">${esc(z.code)}</text></g>`}}
   return s;
 }
 function flytSvg(o){
@@ -702,9 +748,17 @@ function panel(){
   if(o.type==='reklame')f+=`<div class="row2">${num('fl','Rammelengde',q.fl,.5,.5,'m')}</div><label class="f"><span>Sponsorrekkefølge (gjentas)</span><input type="text" data-k="pat" value="${esc(q.pat)}"></label><div class="note">Skriv f.eks. «ASKO×3, BAMA×3». Sponsorer: ${Object.keys(SP).map(s=>`<span style="color:${SP[s]};font-weight:600">${s}</span>`).join(', ')}.</div>`;
   if(o.type==='mone'||o.type==='ring')f+=`<label class="f"><span>Avstand mellom mønepanner</span><select data-k="gap">${GAPS.map(([v,t])=>`<option value="${v}"${+q.gap===v?' selected':''}>${t}</option>`).join('')}${GAPS.some(g=>g[0]===+q.gap)?'':`<option selected value="${q.gap}">${fmt(q.gap)} m</option>`}</select></label>`+num('gap','Eller egen avstand',q.gap,.5,0,'m');
   if(o.type==='mone')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="kor"${q.kor?' checked':''}> Korridor (mønepanner på begge sider)</label>`+(q.kor?num('w','Bredde på korridoren',q.w==null?6:q.w,.5,.5,'m')+`<label class="chk"><input type="checkbox" data-k="fill"${q.fill!==false?' checked':''}> Vis løypa med blå farge</label>`:'');
-  if(o.type==='sone'||o.type==='port'){f+=`<label class="f"><span>${o.type==='port'?'Kontrollerer inngang til':'Sone'}</span><select data-k="zone">${acc.zones.map(z=>`<option value="${z.id}"${q.zone===z.id?' selected':''}>${esc(z.code)} – ${esc(z.name)}</option>`).join('')}</select></label>`;
-    if(o.type==='port')f+=`<label class="chk"><input type="checkbox" data-k="vakt"${q.vakt?' checked':''}> Bemannet med vakt</label>`;
-    const c=cardsFor(q.zone);f+=`<div class="note" style="margin:4px 0 8px"><b>Adgang:</b> ${c.map(x=>esc(x.name)).join(', ')||'ingen'}</div><button class="btn" id="editacc" style="margin-bottom:8px">Soner og adgang …</button>`}
+  if(o.type==='sone'||o.type==='port'||o.type==='omrade'){const G=lastG||accGraph(),pl=o.type==='port'&&G.ports[o.id],zsel=(lab,none)=>`<label class="f"><span>${lab}</span><select data-k="zone">${none?`<option value=""${q.zone?'':' selected'}>Ingen</option>`:''}${acc.zones.map(z=>`<option value="${z.id}"${q.zone===z.id?' selected':''}>${esc(z.code)} – ${esc(z.name)}</option>`).join('')}</select></label>`;
+    if(o.type==='sone')f+=zsel('Sone')+`<label class="f"><span>Stengt av med</span><select data-k="fence">${[['ingen','Ikke gjerdet (bare markert)'],['fransk','Franskgjerder'],['plast','Plastgjerde']].map(([v,t])=>`<option value="${v}"${(q.fence||'ingen')===v?' selected':''}>${t}</option>`).join('')}</select></label>`+(zoneFenced(o)?`<div class="note" style="margin:-2px 0 8px">Kontrollpunkter som står på gjerdet, blir åpninger (${portsOn(o).length} nå).</div>`:'');
+    if(o.type==='omrade')f+=zsel('Akkrediteringssone',1);
+    if(o.type==='port'){if(pl)f+=`<div class="note" style="margin:0 0 8px">Står på grensen til <b>${esc(nodeName(pl.inn))}</b>${zc(nodeZone(pl.inn),1)} og slipper inn fra ${esc(nodeName(pl.ut))}.</div>`;else f+=zsel('Kontrollerer inngang til')+'<div class="note" style="margin:-2px 0 8px">Dra punktet inntil kanten av en sone for å koble det til sonen.</div>';
+      f+=num('gw','Åpning i gjerdet',q.gw??3,.5,.5,'m')+`<label class="chk"><input type="checkbox" data-k="vakt"${q.vakt?' checked':''}> Bemannet med vakt</label>`}
+    const zid=o.type==='port'?(pl?nodeZone(pl.inn):q.zone):q.zone;
+    if(zid){const fa=cardsFor(zid),op=cardsOpt(zid),node=o.type==='port'?(pl?pl.inn:null):o.id;
+      f+=`<div class="note" style="margin:4px 0 6px"><b>Fast adgang:</b> ${fa.map(x=>esc(x.name)).join(', ')||'ingen'}${op.length?`<br><b>Kan få adgang:</b> ${op.map(x=>esc(x.name)).join(', ')}`:''}</div>`;
+      if(node){const pr=[];for(const c of fa){const r=accCheck(G,catSet(c)).find(r=>r.o.id===node);if(r&&!r.ok)pr.push(`<b>${esc(c.name)}</b> ${problemText(r)}`)}
+        f+=pr.length?`<div class="note bad" style="margin:0 0 8px">${pr.join('<br>')}</div>`:fa.length?`<div class="note ok" style="margin:0 0 8px">✓ Alle med fast adgang når fram.</div>`:''}}
+    f+=`<button class="btn" id="editacc" style="margin-bottom:8px">Akkreditering …</button>`}
   if(o.type==='flyt')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="both"${q.both?' checked':''}> Begge veier</label><button class="btn" data-act="rev" style="margin:4px 0 8px">Snu retningen</button>`;
   if(o.type==='omrade')f+=`<label class="f"><span>Type område</span><select data-k="kind">${AREAK.map(k=>`<option${q.kind===k?' selected':''}>${k}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" data-k="fence"${q.fence?' checked':''}> Inngjerdet med franskgjerde</label>${q.fence?num('open','Åpning / inngang',q.open,.5,0,'m'):''}${q.kind==='Våpendepot'?num('cap','Kapasitet',q.cap,10,0,'våpen'):''}`;
   if(o.type==='mal'){
@@ -743,8 +797,8 @@ function pread(){
   if(o.type==='plast'||o.type==='toy'){const L=plen(o.pts),n=Math.ceil(L/(+q.roll||1)-1e-6);r=[[fmt(L),'meter'],[n,`ruller à ${fmt(q.roll)} m`]];r.push([fmt(n*q.roll-L),'m til overs'])}
   if(o.type==='reklame'){const f=frames(o);r=[[f.n,'rammer'],[fmt(f.L),'meter'],[f.runs.length,'sponsorblokker'],[fmt(f.rest),'m ledig på slutten']]}
   if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o)),n=moneCount(o);r=q.kor?[[n,'mønepanner'],[fmt(L),'m korridor (midtlinje)'],[fmt(moneLen(o)),'m mønepanner totalt'],[fmtI(n),'kg']]:[[n,'mønepanner'],[fmt(L),o.type==='ring'?'meter omkrets':'meter'],[fmtI(n),'kg'],[fmt(+q.gap),'m mellomrom']]}
-  if(o.type==='sone'){const z=zoneOf(q.zone),c=cardsFor(z.id);r=[[z.code,z.name],[fmtI(areaOf(o.pts)),'m²'],[c.length,'akkrediteringer har adgang']]}
-  if(o.type==='port'){const z=zoneOf(q.zone),c=cardsFor(z.id);r=[[z.code,'inn til '+z.name.toLowerCase()],[c.length,'akkrediteringer slipper inn']]}
+  if(o.type==='sone'){const z=zoneOf(q.zone);r=[[z.code,z.name],[fmtI(areaOf(o.pts)),'m²']];if(zoneFenced(o)){const L=zoneFenceSegs(o).reduce((a,p)=>a+plen(p),0);r.push(q.fence==='fransk'?[Math.ceil(L/2.3-1e-6),'franskgjerder']:[fmt(L),'m plastgjerde'])}}
+  if(o.type==='port'){const pl=(lastG||accGraph()).ports[o.id],z=zoneOf(pl?nodeZone(pl.inn):q.zone),c=cardsFor(z.id);r=[[z.code,'inn til '+z.name.toLowerCase()],[c.length+cardsOpt(z.id).length,'kategorier kan slippe inn'],[fmt(q.gw??3),'m åpning']]}
   if(o.type==='flyt')r=[[fmt(plen(linePts(o))),'meter'],[q.both?'Begge veier':'Én vei','retning']];
   if(o.type==='omrade'){const a=areaFence(o);r=[[fmtI(areaOf(o.pts)),'m²'],[fmt(a.P),'m omkrets']];if(a.L)r.push([Math.ceil(a.L/2.3-1e-6),'franskgjerder'],[fmt(a.op),'m åpning'])}
   if(o.type==='mal'&&(q.kind==='start'||q.kind==='mal')){
@@ -777,7 +831,7 @@ right.addEventListener('change',()=>{editKey=null});
 right.addEventListener('click',e=>{
   if(e.target.id==='del')delSel();
   if(e.target.id==='pclose'){sel=null;panel();render()}
-  if(e.target.id==='editacc'){openAcc();return}
+  if(e.target.id==='editacc'){openAcc('sjekk');return}
   if(e.target.dataset.act==='rev'){const o=objs.find(x=>x.id===sel);if(!o)return;commit();o.pts.reverse();render();save();return}
   if(e.target.id==='dup'){const o=objs.find(x=>x.id===sel);if(!o)return;commit();const c=JSON.parse(JSON.stringify(o));c.id='o'+(++nid);c.name=o.name+' (kopi)';c.locked=false;
     if(c.pts)c.pts=c.pts.map(p=>[p[0]+5,p[1]+5]);if(c.type==='mal')c.props.o=[c.props.o[0]+10,c.props.o[1]+10];objs.push(c);select(c.id)}
@@ -823,35 +877,65 @@ function select(id){sel=id;panel();render()}
 function delSel(){if(!sel)return;commit();objs=objs.filter(o=>o.id!==sel);sel=null;panel();render();save()}
 
 /* ---------- konkurranser ---------- */
+let atab='kat';
 function accUI(){
-  const ts=document.getElementById('atpl');ts.innerHTML=Object.keys(ACC_TPL).map(k=>`<option value="${k}"${acc.tpl===k?' selected':''}>${ACC_TPL[k].n}</option>`).join('');
-  document.getElementById('azones').innerHTML=acc.zones.map((z,zi)=>{const n=objs.filter(o=>o.type==='sone'&&o.props.zone===z.id).length;return`<div class="row2" style="grid-template-columns:44px 70px minmax(0,1fr) auto auto;margin:${zi?2:6}px 0;align-items:end;gap:8px">
-   <label class="f">${zi?'':'<span>Farge</span>'}<input type="color" data-z="${z.id}" data-zk="col" value="${z.col}" style="padding:0;height:38px"></label>
-   <label class="f">${zi?'':'<span>Kode</span>'}<input type="text" maxlength="3" data-z="${z.id}" data-zk="code" value="${esc(z.code)}"></label>
-   <label class="f"><span>Navn</span><input type="text" data-z="${z.id}" data-zk="name" value="${esc(z.name)}"></label>
-   <span class="note" style="padding-bottom:10px;white-space:nowrap">${n} i kartet</span>
-   <button class="btn" data-zrm="${z.id}" aria-label="Fjern sone ${esc(z.code)}"${n?' disabled title="Sonen er i bruk i kartet"':''}>✕</button></div>`}).join('');
-  document.getElementById('amatrix').innerHTML=`<table class="tbl" style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="text-align:left;padding:6px;position:sticky;left:0;background:var(--panel,#fff);z-index:1">Akkreditering</th>${acc.zones.map(z=>`<th style="padding:6px 4px;min-width:38px" title="${esc(z.name)}"><span style="display:inline-block;min-width:24px;padding:2px 4px;border-radius:12px;background:${z.col};color:#fff;font-weight:800">${esc(z.code)}</span></th>`).join('')}<th></th></tr></thead><tbody>${acc.cards.map(c=>`<tr style="border-top:1px solid var(--line)"><td style="padding:4px;position:sticky;left:0;background:var(--panel,#fff);z-index:1"><input type="text" data-k2="${c.id}" value="${esc(c.name)}" style="width:100%;min-width:140px" aria-label="Navn på akkreditering"></td>${acc.zones.map(z=>`<td style="text-align:center"><input type="checkbox" data-cz="${c.id}|${z.id}"${c.z.includes(z.id)?' checked':''} aria-label="${esc(c.name)} har adgang til ${esc(z.name)}" style="width:20px;height:20px"></td>`).join('')}<td><button class="btn" data-krm="${c.id}" aria-label="Fjern ${esc(c.name)}">✕</button></td></tr>`).join('')}</tbody></table>`;
+  document.querySelectorAll('.atab').forEach(b=>b.classList.toggle('on',b.dataset.atab===atab));
+  const el=document.getElementById('abody'),Z=acc.zones,G=accGraph();
+  if(atab==='soner'){
+    el.innerHTML=`<div class="row2" style="grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px"><label class="f"><span>Mal for soner og kategorier</span><select id="atpl">${Object.keys(ACC_TPL).map(k=>`<option value="${k}"${acc.tpl===k?' selected':''}>${ACC_TPL[k].n}</option>`).join('')}</select></label><button class="btn" id="atplb">Bruk mal</button></div>
+    <p class="note" id="atplmsg" style="margin:2px 0 6px">Malen erstatter soner, kategorier og personer. Soner som er tegnet i kartet, beholder koden sin hvis den finnes i den nye malen.</p>`+
+    Z.map((z,zi)=>{const n=objs.filter(o=>(o.type==='sone'||o.type==='omrade')&&o.props.zone===z.id).length;return`<div class="row2" style="grid-template-columns:44px 70px minmax(0,1fr) auto auto;margin:${zi?2:6}px 0;align-items:end;gap:8px">
+     <label class="f">${zi?'':'<span>Farge</span>'}<input type="color" data-z="${z.id}" data-zk="col" value="${z.col}" style="padding:0;height:38px"></label>
+     <label class="f">${zi?'':'<span>Kode</span>'}<input type="text" maxlength="3" data-z="${z.id}" data-zk="code" value="${esc(z.code)}"></label>
+     <label class="f">${zi?'':'<span>Navn</span>'}<input type="text" data-z="${z.id}" data-zk="name" value="${esc(z.name)}"></label>
+     <span class="note" style="padding-bottom:10px;white-space:nowrap">${n} i kartet</span>
+     <button class="btn" data-zrm="${z.id}" aria-label="Fjern sone ${esc(z.code)}"${n?' disabled title="Sonen er i bruk i kartet"':''}>✕</button></div>`}).join('')+`<button class="btn" id="azadd" style="margin-top:6px">Legg til sone</button>`}
+  if(atab==='kat'){
+    const sty=(c,z)=>c.z.includes(z.id)?`background:${z.col};border-color:${z.col};color:#fff`:c.opt.includes(z.id)?`border-color:${z.col};color:${z.col}`:'';
+    el.innerHTML=`<p class="note" style="margin:0 0 8px">Klikk i en rute for å bytte mellom <b>ingen</b>, <span class="zc" style="border-color:#555;color:#555">○</span> <b>valgfri</b> (kan trykkes inn for enkeltpersoner) og <span class="zc" style="background:#555;border-color:#555;color:#fff">●</span> <b>fast</b> (alle i kategorien har den).</p>
+    <div style="overflow:auto"><table style="border-collapse:collapse;font-size:14px"><thead><tr><th style="text-align:left;padding:6px;position:sticky;left:0;background:var(--panel,#fff);z-index:1">Kategori</th>${Z.map(z=>`<th style="padding:4px 2px" title="${esc(z.name)}">${zc(z.id,1)}</th>`).join('')}<th></th></tr></thead><tbody>${acc.cards.map(c=>`<tr style="border-top:1px solid var(--line)"><td style="padding:4px;position:sticky;left:0;background:var(--panel,#fff);z-index:1"><input type="text" data-k2="${c.id}" value="${esc(c.name)}" style="width:100%;min-width:150px" aria-label="Navn på kategori"></td>${Z.map(z=>{const st=c.z.includes(z.id)?2:c.opt.includes(z.id)?1:0;return`<td style="text-align:center;padding:2px"><button class="acell" data-cz="${c.id}|${z.id}" style="${sty(c,z)}" aria-label="${esc(c.name)} – ${esc(z.name)}: ${['ingen','valgfri','fast'][st]}">${['','○','●'][st]}</button></td>`}).join('')}<td><button class="btn" data-krm="${c.id}" aria-label="Fjern ${esc(c.name)}">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn" id="akadd" style="margin-top:8px">Legg til kategori</button>`}
+  if(atab==='pers'){
+    el.innerHTML=`<p class="note" style="margin:0 0 8px">Hver person får kategoriens faste soner. Trykk inn de valgfrie sonene personen skal ha i tillegg.</p>`+
+    (acc.people.length?acc.people.map(pp=>{const c=acc.cards.find(x=>x.id===pp.cat)||{z:[],opt:[]},res=accCheck(G,personSet(pp)).filter(r=>!r.ok);
+      return`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end">
+      <label class="f"><span>Navn / rolle</span><input type="text" data-pn="${pp.id}" value="${esc(pp.name)}"></label>
+      <label class="f"><span>Kategori</span><select data-pc="${pp.id}">${acc.cards.map(k=>`<option value="${k.id}"${k.id===pp.cat?' selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
+      <button class="btn" data-prm="${pp.id}" aria-label="Fjern ${esc(pp.name)}">✕</button></div>
+      <div style="margin-top:4px;font-size:13px">Fast: ${c.z.map(z=>zc(z,1)).join('')||'–'} ${c.opt.length?`&nbsp; Valgfri: ${c.opt.map(z=>`<button class="zc" data-po="${pp.id}|${z}" style="border-color:${zoneOf(z).col};${pp.opt.includes(z)?`background:${zoneOf(z).col};color:#fff`:`color:${zoneOf(z).col};background:#fff`}" aria-pressed="${pp.opt.includes(z)}" title="${esc(zoneOf(z).name)}">${esc(zoneOf(z).code)}</button>`).join('')}`:''}</div>
+      <div class="note ${res.length?'bad':'ok'}" style="margin-top:4px">${res.length?res.map(problemText).join('<br>'):'✓ Når fram til alle sine soner i kartet.'}</div></div>`}).join(''):'<p class="note">Ingen personer ennå.</p>')+`<button class="btn" id="apadd" style="margin-top:8px">Legg til person</button>`}
+  if(atab==='sjekk'){
+    const rows=acc.cards.map(c=>{const res=accCheck(G,catSet(c)),bad=res.filter(r=>!r.ok);return`<tr style="border-top:1px solid var(--line)"><td style="padding:6px;vertical-align:top;font-weight:600">${esc(c.name)}</td><td style="padding:6px">${!res.length?'<span class="note">Ingen av kategoriens soner er tegnet i kartet.</span>':bad.length?`<span class="bad">${bad.map(problemText).join('<br>')}</span>`:`<span class="ok">✓ Når fram til ${res.length} sone${res.length>1?'r':''}</span>`}</td></tr>`}).join('');
+    el.innerHTML=`<p class="note" style="margin:0 0 8px">Sjekken går fra fritt område inn gjennom kontrollpunkter og åpne soner. Inngjerdede soner har bare inngang der det står et kontrollpunkt på gjerdet. Den viser hvem som må gjennom en sone de ikke har adgang til for å komme til sitt sted. Bare faste soner er tatt med her. Personer sjekkes under «Personer».</p>
+    ${G.warn.length?`<div class="note bad" style="margin:0 0 8px">${G.warn.map(w=>esc(w.m)).join('<br>')}</div>`:''}
+    <table style="width:100%;border-collapse:collapse;font-size:14px">${rows}</table>
+    <p class="note" style="margin-top:10px">Soner i kartet: ${G.N.length}. Kontrollpunkter koblet til en sone: ${Object.keys(G.ports).length} av ${objs.filter(o=>o.type==='port').length}.</p>`}
 }
-function openAcc(){accUI();document.getElementById('amodal').classList.add('on')}
+function openAcc(tab){if(tab)atab=tab;accUI();document.getElementById('amodal').classList.add('on')}
 function closeAcc(){document.getElementById('amodal').classList.remove('on');save();panel();render()}
-document.getElementById('accb').onclick=openAcc;
+document.getElementById('accb').onclick=()=>openAcc();
 document.getElementById('aclose').onclick=closeAcc;
-document.getElementById('amodal').addEventListener('click',e=>{const t=e.target;
-  if(t.id==='amodal'){closeAcc();return}
-  if(t.dataset.zrm){acc.zones=acc.zones.filter(z=>z.id!==t.dataset.zrm);acc.cards.forEach(c=>c.z=c.z.filter(x=>x!==t.dataset.zrm));accUI();save();render()}
-  if(t.dataset.krm){acc.cards=acc.cards.filter(c=>c.id!==t.dataset.krm);accUI();save()}
+document.getElementById('amodal').addEventListener('click',e=>{const t=e.target.closest('button')||e.target;
+  if(e.target.id==='amodal'){closeAcc();return}
+  if(t.dataset.atab){atab=t.dataset.atab;accUI();return}
+  if(t.dataset.zrm){acc.zones=acc.zones.filter(z=>z.id!==t.dataset.zrm);acc.cards.forEach(c=>{c.z=c.z.filter(x=>x!==t.dataset.zrm);c.opt=c.opt.filter(x=>x!==t.dataset.zrm)});acc.people.forEach(p=>p.opt=p.opt.filter(x=>x!==t.dataset.zrm));accUI();save();render()}
+  if(t.dataset.krm){acc.cards=acc.cards.filter(c=>c.id!==t.dataset.krm);acc.people=acc.people.filter(p=>p.cat!==t.dataset.krm);accUI();save();render()}
+  if(t.dataset.cz){const [cid,zid]=t.dataset.cz.split('|'),c=acc.cards.find(x=>x.id===cid);if(c){const st=c.z.includes(zid)?2:c.opt.includes(zid)?1:0;c.z=c.z.filter(x=>x!==zid);c.opt=c.opt.filter(x=>x!==zid);if(st===0)c.opt.push(zid);if(st===1)c.z.push(zid);
+    acc.people.filter(p=>p.cat===cid).forEach(p=>{if(!c.opt.includes(zid))p.opt=p.opt.filter(x=>x!==zid)});accUI();save();render()}}
+  if(t.dataset.po){const [pid,zid]=t.dataset.po.split('|'),pp=acc.people.find(x=>x.id===pid);if(pp){pp.opt.includes(zid)?pp.opt=pp.opt.filter(x=>x!==zid):pp.opt.push(zid);accUI();save()}}
+  if(t.dataset.prm){acc.people=acc.people.filter(p=>p.id!==t.dataset.prm);accUI();save()}
+  if(t.id==='apadd'){acc.people.push({id:'q'+Date.now().toString(36),name:'Ny person',cat:(acc.cards[0]||{}).id,opt:[]});accUI();save()}
   if(t.id==='atplb'){const k=document.getElementById('atpl').value,old=acc.zones,nw=defAcc(k);commit();
-    objs.forEach(o=>{if(o.type==='sone'||o.type==='port'){const oz=old.find(z=>z.id===o.props.zone),m=oz&&nw.zones.find(z=>z.code===oz.code);o.props.zone=m?m.id:nw.zones[0].id}});
-    acc=nw;accUI();save();render();panel();document.getElementById('atplmsg').textContent='Malen «'+ACC_TPL[k].n+'» er tatt i bruk.';return}
+    objs.forEach(o=>{if((o.type==='sone'||o.type==='port'||o.type==='omrade')&&o.props.zone){const oz=old.find(z=>z.id===o.props.zone),m=oz&&nw.zones.find(z=>z.code===oz.code);o.props.zone=m?m.id:(o.type==='omrade'?'':nw.zones[0].id)}});
+    acc=fixAcc(nw);accUI();save();render();panel();document.getElementById('atplmsg').textContent='Malen «'+ACC_TPL[k].n+'» er tatt i bruk.';return}
   if(t.id==='azadd'){const used=new Set(acc.zones.map(z=>z.code));const code=[...Array(30)].map((_,i)=>String(i+10)).concat('CDEGHIJKLMNOQRSUW'.split('')).find(c=>!used.has(c))||'?';acc.zones.push({id:'z'+Date.now().toString(36),code,name:'Ny sone',col:'#607d8b'});accUI();save();render()}
-  if(t.id==='akadd'){acc.cards.push({id:'k'+Date.now().toString(36),name:'Ny akkreditering',z:[]});accUI();save()}
+  if(t.id==='akadd'){acc.cards.push({id:'k'+Date.now().toString(36),name:'Ny kategori',z:[],opt:[]});accUI();save()}
 });
 document.getElementById('amodal').addEventListener('change',e=>{const t=e.target;
   if(t.id==='atpl')return;
   if(t.dataset.z){const z=acc.zones.find(x=>x.id===t.dataset.z);if(z){z[t.dataset.zk]=t.dataset.zk==='code'?t.value.toUpperCase().slice(0,3):t.value;render();save()}}
   if(t.dataset.k2){const c=acc.cards.find(x=>x.id===t.dataset.k2);if(c){c.name=t.value;save()}}
-  if(t.dataset.cz){const [cid,zid]=t.dataset.cz.split('|'),c=acc.cards.find(x=>x.id===cid);if(c){c.z=c.z.filter(x=>x!==zid);if(t.checked)c.z.push(zid);save()}}
+  if(t.dataset.pn){const pp=acc.people.find(x=>x.id===t.dataset.pn);if(pp){pp.name=t.value;save()}}
+  if(t.dataset.pc){const pp=acc.people.find(x=>x.id===t.dataset.pc);if(pp){pp.cat=t.value;pp.opt=[];save()}}
   accUI();
 });
 function compUI(){
@@ -883,7 +967,7 @@ function save(){const pl=store.plans[store.cur];if(!pl)return;Object.assign(pl,{
 function newPlan(name,example){const id='p'+Date.now().toString(36);
   store.plans[id]={name:name||'Ny plan',created:Date.now(),updated:Date.now(),objs:example?seed():[],rules:'klubb',comps:example?seedComps():[],ac:'all'};return id}
 function loadPlan(id){const pl=store.plans[id];if(!pl)return;store.cur=id;
-  objs=JSON.parse(JSON.stringify(pl.objs||[]));rules=pl.rules||'klubb';comps=JSON.parse(JSON.stringify(pl.comps||[]));acc=pl.acc?JSON.parse(JSON.stringify(pl.acc)):defAcc();hidden=new Set(pl.hidden||[]);ac=pl.ac||'all';if(ac!=='all'&&!comps.some(c=>c.id===ac))ac='all';
+  objs=JSON.parse(JSON.stringify(pl.objs||[]));rules=pl.rules||'klubb';comps=JSON.parse(JSON.stringify(pl.comps||[]));acc=fixAcc(pl.acc?JSON.parse(JSON.stringify(pl.acc)):defAcc());hidden=new Set(pl.hidden||[]);ac=pl.ac||'all';if(ac!=='all'&&!comps.some(c=>c.id===ac))ac='all';
   hist=[];redo=[];sel=null;draft=null;nid=Math.max(100,...objs.map(o=>+String(o.id).slice(1)||0));
   document.getElementById('rules').value=rules;document.getElementById('pname').textContent=pl.name;
   try{localStorage.setItem(PKEY,JSON.stringify(store))}catch(x){}
@@ -921,7 +1005,7 @@ document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')e.target.c
 document.getElementById('fieldb').onclick=()=>{field=!field;document.body.classList.toggle('fieldm',field);document.getElementById('fieldb').classList.toggle('on',field);setTool('velg');requestAnimationFrame(()=>{render();if(field)center(gps)})};
 
 /* ---------- opprett ---------- */
-function defProps(t){const z0=(acc.zones[0]||{}).id;return{fransk:{},plast:{roll:50},toy:{roll:25,msg:'Skarverennet'},reklame:{fl:4,pat:'ASKO×3, BAMA×3'},mone:{gap:1,smooth:true},ring:{gap:0},flyt:{smooth:true,both:false},sone:{zone:z0},port:{zone:z0,vakt:true},omrade:{kind:'Våpendepot',fence:true,open:3,cap:120}}[t]}
+function defProps(t){const z0=(acc.zones[0]||{}).id;return{fransk:{},plast:{roll:50},toy:{roll:25,msg:'Skarverennet'},reklame:{fl:4,pat:'ASKO×3, BAMA×3'},mone:{gap:1,smooth:true},ring:{gap:0},flyt:{smooth:true,both:false},sone:{zone:z0,fence:'ingen'},port:{zone:z0,vakt:true,gw:3},omrade:{kind:'Våpendepot',fence:true,open:3,cap:120}}[t]}
 function nameFor(t){const n=objs.filter(o=>o.type===t).length+1;return t==='omrade'?'Område '+n:T[t].n+' '+n}
 function finish(){
   if(!draft)return;const need=draft.type==='omrade'||draft.type==='sone'?3:2;
@@ -1013,8 +1097,8 @@ function seed(){
     {id:id(),type:'toy',name:'Tøygjerde Skarverennet',locked:false,pts:W([[1170,330],[1250,300],[1340,292]]),props:{roll:25,msg:'Skarverennet'}},
     {id:id(),type:'mone',name:'Løypeskille',locked:false,pts:W([[1180,470],[1255,535],[1330,620]]),props:{gap:1,smooth:true}},
     {id:id(),type:'ring',name:'Ring oppvarming',locked:false,pts:ring,props:{gap:2}},
-    {id:id(),type:'sone',name:'Smøre- og lagområde',locked:false,pts:W([[660,440],[740,385],[825,465],[745,545]]),props:{zone:'z_1'}},
-    {id:id(),type:'port',name:'Port smøreområde',locked:false,pts:W([[700,412]]),props:{zone:'z_1',vakt:true}},
+    {id:id(),type:'sone',name:'Smøre- og lagområde',locked:false,pts:W([[660,440],[740,385],[825,465],[745,545]]),props:{zone:'z_1',fence:'fransk'}},
+    {id:id(),type:'port',name:'Port smøreområde',locked:false,pts:W([[700,412]]),props:{zone:'z_1',vakt:true,gw:3}},
     {id:id(),type:'flyt',name:'Publikum fra parkering',locked:false,pts:W([[1180,1060],[1100,960],[1020,880]]),props:{smooth:true,both:false}}
   ];
 }
