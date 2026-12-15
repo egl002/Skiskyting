@@ -348,6 +348,15 @@ Mål: planlegge mannskapet som trengs for å gjennomføre rennet, og knytte hver
 - Navn, telefon og e-post er personopplysninger. De lagres bare i den lukkede delen som krever admin-kode, og aldri i visningslenken eller i en offentlig skisse.
 - Kontaktinfo kan slettes etter rennet. Vi legger opp til at planen kan kopieres til neste år uten personopplysninger.
 
+**Prøves i skissen nå (15.12)**
+- Knappen «Mannskapsplan» åpner fordelingen med fanene Fordeling, Mannskap, Økter og Kopier liste.
+- **Poster:** alt personell i kartet (egne punkter og skytebanemalen) blir poster automatisk. Poster uten plass i kartet, f.eks. sekretariat, ledelse og kiosk, legges til i fordelingen.
+- **Fordeling:** én rad per post, gruppert per område, og én kolonne per økt. Navn velges fra en nedtrekksliste. Ledige personer vises først, og de som står på noe i samme tidsrom merkes «opptatt». «Trengs ikke» tar en post ut av en økt.
+- **Mannskap:** personer med navn, telefon, e-post og klubb, legges inn én og én eller limes inn fra Excel. «Tidligere» viser hvor personen har stått i andre planer.
+- **Kartet:** hver post får en ring som viser status for valgt økt: grønn er fylt, gul delvis, rød tom og grå trengs ikke. Når du holder musepekeren over en person, vises rolle og navn. Trykker du på en person, vises rollen som etikett.
+- **Kopier liste:** tabell med økt, tid, område, post, navn, telefon og e-post, filtrert på økt og område, som kan limes rett inn i Excel.
+- Eksempelplanen har 84 oppdiktede personer, 12 poster rundt arenaen, 5 poster uten kartplassering og én dobbeltbooking som viser varselet.
+
 **Avklart med arrangøren (15.12)**
 
 | Spørsmål | Svar | Betyr for løsningen |
