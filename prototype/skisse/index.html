@@ -61,6 +61,7 @@ label.f>span{color:var(--mute)}
 .hitA{fill:transparent;stroke:transparent;stroke-width:10;pointer-events:all;cursor:pointer}
 .selo{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
 .h{fill:#fff;stroke:var(--blue);stroke-width:2.5;cursor:move}.hm{fill:var(--blue);opacity:.55;cursor:copy}
+.oph{fill:#d7263d;stroke:#fff;stroke-width:2.5;cursor:grab}.hint{font-size:12px;color:#667;margin:4px 0 8px}
 .draft{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:5 4}
 .gps{fill:var(--blue);stroke:#fff;stroke-width:3;cursor:move}.gpsr{fill:var(--blue);opacity:.15}
 .wb{fill:var(--warn);stroke:#111;stroke-width:1}
@@ -335,10 +336,11 @@ function startChk(q,t,chk){
 function innerCount(q,t){const c={f:0,fm:0,m:0};startInner(q,t,(k,x)=>{if(k==='fence'){const L=plen(x.pts);c.fm+=L;c.f+=Math.ceil(L/2.3-1e-6)}if(k==='mone')c.m+=moneN(plen(x.pts),x.gap,x.closed)},a=>a,(u,v)=>[u,v]);return c}
 
 /* ---------- maler ---------- */
+function opcVal(q){if(q.opc!=null)return q.opc;const [Ls,D]=q.m==='egen'?[+q.L,+q.D]:STRAFF[q.m],R=D/2+6;return +((Math.PI*R+Ls/2)/(2*Ls+2*Math.PI*R)*100).toFixed(1)}
 function build(o){
   const q=o.props,P=tf(q.o,q.a),L=a=>a.map(x=>P(x[0],x[1])),parts=[],chk=[];
   const add=(k,x)=>parts.push(Object.assign({k},x));
-  let box=[[-5,-5],[5,-5],[5,5],[-5,5]];
+  let box=[[-5,-5],[5,-5],[5,5],[-5,5]],oph=null;
   if(q.kind==='skytebane'){
     const n=Math.max(1,Math.round(q.n)),w=+q.w,d=+q.d,h=n*w/2;
     add('poly',{pts:L([[-h,-2],[h,-2],[h,0],[-h,0]]),c:'mat'});
@@ -391,19 +393,26 @@ function build(o){
     add('ring2',{a:outer,b:inner});
     add('mone',{pts:inner,gap:q.gi==null?0:+q.gi,closed:1});
     const op=Math.max(0,Math.min(Ls,q.op==null?15:+q.op)),oc=cum(outer),Po=oc.at(-1),sbm=Math.PI*(R+6)+Ls/2;
-    if(op>0){const a=slice(outer,oc,sbm+op/2,Po),b=slice(outer,oc,0,sbm-op/2);add('mone',{pts:[...a,...b.slice(1)],gap:q.go==null?1:+q.go});
-      for(const u of[-op/2,op/2])add('red',{pts:L([[u,R+4.5],[u,R+7.5]])})}
+    const mid=((q.opc==null?sbm/Po*100:+q.opc)%100+100)%100*Po/100,mp=at(outer,oc,mid).p;
+    // normal ut fra ringen: fra sentrum mot midtpunktet av åpningen (projisert på aksen)
+    const ctr=P(0,0),ax=P(1,0),ux=[ax[0]-ctr[0],ax[1]-ctr[1]],rel=[mp[0]-ctr[0],mp[1]-ctr[1]],pr=Math.max(-Ls/2,Math.min(Ls/2,rel[0]*ux[0]+rel[1]*ux[1])),
+      base=[ctr[0]+ux[0]*pr,ctr[1]+ux[1]*pr],nl=Math.hypot(mp[0]-base[0],mp[1]-base[1])||1,nv=[(mp[0]-base[0])/nl,(mp[1]-base[1])/nl],
+      off=(pt,k)=>[pt[0]+nv[0]*k,pt[1]+nv[1]*k];
+    oph={outer,oc,p:mp};
+    if(op>0){const s0=mid+op/2,s1=mid-op/2+Po,a0=((s0%Po)+Po)%Po,a1=a0+(s1-s0),seg=a1<=Po?slice(outer,oc,a0,a1):[...slice(outer,oc,a0,Po),...slice(outer,oc,0,a1-Po).slice(1)];
+      add('mone',{pts:seg,gap:q.go==null?1:+q.go});
+      for(const sg of[-1,1]){const e=at(outer,oc,((mid+sg*op/2)%Po+Po)%Po).p;add('red',{pts:[off(e,-1.5),off(e,1.5)]})}}
     else add('mone',{pts:outer,gap:q.go==null?1:+q.go,closed:1});
     if(op<15)chk.push(`Inngang/utgang skal være minst 15 m (nå ${fmt(op)} m).`);
     add('text',{p:P(0,0),dy:-9,s:`Strafferunde ${q.m==='egen'?'':'mal '+q.m.toUpperCase()}`,big:1});
     add('text',{p:P(0,0),dy:9,s:`Innerside ${fmt(P0)} m · 6 m bred`,sm:1});
-    add('text',{p:P(0,R+10),s:`Inngang/utgang ${fmt(Math.max(0,Math.min(Ls,q.op==null?15:+q.op)))} m`,sm:1});
-    box=[[-Ls/2-R-6,-R-6],[Ls/2+R+6,-R-6],[Ls/2+R+6,R+11],[-Ls/2-R-6,R+11]];
+    add('text',{p:mp,dy:17,s:`Inngang/utgang ${fmt(op)} m`,sm:1});
+    box=[[-Ls/2-R-11,-R-11],[Ls/2+R+11,-R-11],[Ls/2+R+11,R+11],[-Ls/2-R-11,R+11]];
     if(Math.abs(P0-tgt)>5)chk.push(`Innersiden skal være ${tgt} m ± 5 m (nå ${fmt(P0)} m).`);
     const sb=objs.find(x=>x.type==='mal'&&x.props.kind==='skytebane');
     if(sb){const g=tf(sb.props.o,sb.props.a),hh=sb.props.n*sb.props.w/2,e=P(0,R+6),dist=Math.min(d2(e,g(-hh,0)),d2(e,g(hh,0)));q._dist=dist;if(dist>60)chk.push(`Strafferunden ligger ${fmt(dist)} m fra skytebanen. Maks er 60 m.`)}
   }
-  return{parts,box:L(box),chk};
+  return{parts,box:L(box),chk,oph};
 }
 
 /* ---------- uttrekk og regler ---------- */
@@ -521,7 +530,8 @@ function render(){
   // valgt
   const o=objs.find(x=>x.id===sel);
   if(o&&!hidden.has(grp(o))){
-    if(o.type==='mal')s+=`<path d="${pth((B[o.id]||build(o)).box,1)}" class="selo"/>`;
+    if(o.type==='mal'){const b=B[o.id]||build(o);s+=`<path d="${pth(b.box,1)}" class="selo"/>`;
+      if(b.oph&&!field){const q=scr(b.oph.p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="8" class="h oph" data-oph="1"><title>Dra for å flytte åpningen</title></circle>`}}
     else{const lp=labelPt(o);s+=txt([lp[0],lp[1]-3],selLabel(o,C),'lbl big')}
     if(!o.locked&&o.type!=='mal'&&!field){
       const closed=o.type==='ring'||o.type==='omrade',n=o.pts.length;
@@ -636,7 +646,7 @@ function panel(){
       if(q.m==='egen')f+=`<div class="row2">${num('L','Langside',q.L,1,5,'m')}${num('D','Bredde',q.D,1,5,'m')}</div>`;
       f+=`<label class="chk"><input type="checkbox" data-k="u16"${q.u16?' checked':''}> 16 år og yngre (100 m)</label>`;
       const gs=(k,lab,d)=>`<label class="f"><span>${lab}</span><select data-k="${k}">${GAPS.map(([v,t])=>`<option value="${v}"${(q[k]==null?d:+q[k])===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
-      f+=`<h3>Mønepanner</h3><div class="row2">${gs('gi','Indre ring',0)}${gs('go','Ytre ring',1)}</div>${num('op','Åpning i ytre ring (inngang/utgang)',q.op==null?15:q.op,1,0,'m')}`;}
+      f+=`<h3>Mønepanner</h3><div class="row2">${gs('gi','Indre ring',0)}${gs('go','Ytre ring',1)}</div>${num('op','Åpning i ytre ring (inngang/utgang)',q.op==null?15:q.op,1,0,'m')}<label class="f"><span>Plassering av åpningen rundt ringen</span><input type="range" data-k="opc" min="0" max="100" step="0.5" value="${opcVal(q)}"></label><p class="hint">Tips: dra den røde prikken i kartet for å flytte åpningen.</p>`;}
     f+=`<label class="f"><span>Rotasjon ${o.locked?'(låst)':''}</span><input type="range" data-k="a" min="-180" max="180" step="1" value="${q.a}"${o.locked?' disabled':''}></label>`;
   }
   const lp=labelPt(o),u=utm(o.type==='mal'?q.o:o.pts[0]);
@@ -822,6 +832,7 @@ svg.addEventListener('pointerdown',e=>{
   if(tool==='ring'){addRing(w);return}
   if(tool.startsWith('tpl:')){addTpl(tool.slice(4),w);return}
   const o=objs.find(x=>x.id===sel);
+  if(t.dataset.oph&&o){commit();drag={m:'oph'};return}
   if(t.dataset.h!=null&&o){commit();drag={m:'v',i:+t.dataset.h};return}
   if(t.dataset.m!=null&&o){commit();const i=+t.dataset.m;o.pts.splice(i+1,0,w);drag={m:'v',i:i+1};render();return}
   if(t.dataset.id){
@@ -839,12 +850,15 @@ svg.addEventListener('pointermove',e=>{
   if(drag.m==='pan'){const dx=s[0]-drag.s[0],dy=s[1]-drag.s[1];if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;view.x=drag.v.x-dx/view.k;view.y=drag.v.y-dy/view.k;render()}
   if(drag.m==='v'&&o){o.pts[drag.i]=w;render();pread()}
   if(drag.m==='gps'){gps=w;render()}
+  if(drag.m==='oph'&&o){const {outer,oc}=build(o).oph,Po=oc.at(-1);let best=0,bd=1e9;
+    for(let i=1;i<outer.length;i++){const a=outer[i-1],b=outer[i],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy||1,f=Math.max(0,Math.min(1,((w[0]-a[0])*dx+(w[1]-a[1])*dy)/l2)),d=Math.hypot(a[0]+dx*f-w[0],a[1]+dy*f-w[1]);if(d<bd){bd=d;best=oc[i-1]+f*(oc[i]-oc[i-1])}}
+    o.props.opc=+(best/Po*100).toFixed(1);render();const r=document.querySelector('[data-k="opc"]');if(r)r.value=o.props.opc}
   if(drag.m==='move'&&o){if(!drag.c){commit();drag.c=true}const dx=w[0]-drag.w[0],dy=w[1]-drag.w[1];
     if(o.type==='mal')o.props.o=[drag.orig[0]+dx,drag.orig[1]+dy];else o.pts=drag.orig.map(p=>[p[0]+dx,p[1]+dy]);render()}
 });
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
   if(drag&&drag.m==='pan'&&!drag.moved&&drag.bg&&sel&&!field){sel=null;panel();render()}
-  if(drag&&(drag.m==='v'||drag.m==='move'))save();drag=null};
+  if(drag&&(drag.m==='v'||drag.m==='move'||drag.m==='oph')){save();if(drag.m==='oph')panel()}drag=null};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 svg.addEventListener('dblclick',e=>{if(draft){const p=draft.pts;if(p.length>2&&d2(p.at(-1),p.at(-2))*view.k<8)p.pop();finish()}});
 svg.addEventListener('wheel',e=>{e.preventDefault();const s=loc(e),w=wld(...s),k=Math.max(.6,Math.min(40,view.k*Math.exp(-e.deltaY*.0015)));view.k=k;view.x=w[0]-s[0]/k;view.y=w[1]-s[1]/k;render()},{passive:false});
