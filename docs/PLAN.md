@@ -238,3 +238,11 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - Feltet kan utvides med ekstra lengde og bredde. Kravene for alle startformene i helgen sjekkes.
 - **Innredning er valgfri:** baner med mønepanner og startplasser kan vises for valgt konkurranse. Er den slått på, regnes utstyret som flyttes mellom konkurransene med i uttrekket, ut fra den største konkurransen.
 
+## 13. Planer: starte fra bunnen og lagre (avklart 15.12)
+
+- **Ny plan:** man kan starte en **tom plan** fra bunnen, eller ta utgangspunkt i et eksempel eller en eksisterende plan (dupliser).
+- **Lagring:** planer lagres automatisk og kan åpnes igjen senere. Det finnes en planliste med navn, sist endret og antall objekter, og planer kan gis nytt navn, dupliseres og slettes.
+- **Sikkerhetskopi:** planen kan eksporteres og importeres som fil (i skissen: kopier og lim inn som tekst).
+- **I skissen** lagres planene bare i nettleseren. I appen lagres de i Supabase (fase 4–5), slik at de kan åpnes fra flere enheter og deles.
+- **I appen** velges stedet for en ny plan med søk eller koordinater på kartet. Skissen har bare Geilo som bakgrunn.
+

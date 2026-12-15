@@ -121,8 +121,9 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
 .fi .dir{width:38px;height:38px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
 .fi .dir svg{width:22px;height:22px}
 .fi b{display:block}.fi small{color:var(--mute)}
-.fi input{width:24px;height:24px}
+.fi input[type=checkbox]{width:24px;height:24px}
 .fi.dn{opacity:.55}
+@media (max-width:1450px){header label.hidem{display:none}}
 @media (max-width:860px){
  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "mt" "map" "foot"}
  #left{display:none}
@@ -143,7 +144,7 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
 <body>
 <div id="app">
 <header>
-  <h1><span class="tgt"></span>Stadionplan <span class="sub">Geilo · skisse</span></h1>
+  <h1><span class="tgt"></span>Stadionplan</h1><button class="btn" id="planb" title="Planer" style="max-width:260px;overflow:hidden;text-overflow:ellipsis"><span id="pname">Plan</span> ▾</button><span class="sub hidem" id="saved"></span>
   <span class="sp"></span>
   <label class="hidem" for="comp" style="font-size:13px;color:var(--mute)">Konkurranse</label>
   <select id="comp" style="width:auto;max-width:220px"></select>
@@ -161,8 +162,7 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
   <div id="tools"></div>
   <h3>Lag</h3>
   <div id="layers"></div>
-  <div class="note" style="margin:14px 4px 0">Eksempeldata for Geilo. Plasseringen er omtrentlig.</div>
-  <button class="btn" id="reset" style="margin:8px 4px">Tilbakestill eksempel</button>
+  <div class="note" style="margin:14px 4px 0">Bakgrunnskart: Geilo. Plasseringen er omtrentlig.</div>
 </aside>
 <main id="map">
   <svg id="svg" aria-label="Kart over stadion"></svg>
@@ -183,6 +183,21 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
   <p class="note" style="margin:0 0 8px">Startfeltet gjerdes inn én gang, stort nok for den største konkurransen i helgen, og ser likt ut alle dagene.</p>
   <div id="clist"></div>
   <div class="acts"><button class="btn" id="cadd">Legg til konkurranse</button><button class="btn pri" id="cclose">Ferdig</button></div>
+</div></div>
+<div class="modal" id="pmodal"><div style="max-width:580px;max-height:90vh;overflow:auto">
+  <h2>Planer</h2>
+  <p class="note" style="margin:0 0 6px">Planene lagres automatisk i denne nettleseren mens du jobber. I appen lagres de i skyen og kan deles.</p>
+  <div id="plist"></div>
+  <h3 style="font-size:16px;margin:16px 0 6px">Ny plan</h3>
+  <div class="row2" style="grid-template-columns:minmax(0,1fr) auto auto;align-items:end">
+    <label class="f"><span>Navn</span><input type="text" id="pnew" placeholder="F.eks. Norgescup Geilo 2027"></label>
+    <button class="btn pri" id="pempty">Tom plan</button><button class="btn" id="pex">Fra eksempel</button>
+  </div>
+  <h3 style="font-size:16px;margin:16px 0 6px">Sikkerhetskopi</h3>
+  <p class="note" style="margin:0 0 6px">Kopier planen som tekst og lagre den, f.eks. i en e-post eller et dokument. Lim den inn igjen her for å hente den tilbake.</p>
+  <div class="acts" style="margin-top:0"><button class="btn" id="pcopy">Kopier åpen plan</button><button class="btn" id="ppaste">Lim inn plan</button><span class="note" id="pmsg"></span></div>
+  <div id="pimp" style="display:none;margin-top:8px"><textarea id="ptext" rows="5" style="width:100%;font:14px monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel)" aria-label="Plan som tekst"></textarea><button class="btn pri" id="pimpb">Importer som ny plan</button></div>
+  <div class="acts"><button class="btn" id="pclose">Lukk</button></div>
 </div></div>
 <div class="modal" id="modal"><div>
   <h2>Del planen</h2>
@@ -715,11 +730,46 @@ document.getElementById('clist').addEventListener('click',e=>{const id=e.target.
 function commit(){hist.push(JSON.stringify(objs));if(hist.length>100)hist.shift();redo=[]}
 function undo(){if(!hist.length)return;redo.push(JSON.stringify(objs));objs=JSON.parse(hist.pop());if(!objs.find(o=>o.id===sel))sel=null;panel();render();save()}
 function redoF(){if(!redo.length)return;hist.push(JSON.stringify(objs));objs=JSON.parse(redo.pop());panel();render();save()}
-const KEY='stadionplan-skisse-geilo-v2';
-function save(){try{localStorage.setItem(KEY,JSON.stringify({objs,rules,comps,ac}))}catch(x){}}
+const KEY='stadionplan-skisse-geilo-v2',PKEY='stadionplan-skisse-planer-v1';
+let store={cur:null,plans:{}};
+const tstr=t=>new Date(t).toLocaleString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function save(){const pl=store.plans[store.cur];if(!pl)return;Object.assign(pl,{objs,rules,comps,ac,updated:Date.now()});
+  try{localStorage.setItem(PKEY,JSON.stringify(store));document.getElementById('saved').textContent='Lagret '+new Date().toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}catch(x){document.getElementById('saved').textContent='Kunne ikke lagre i nettleseren'}}
+function newPlan(name,example){const id='p'+Date.now().toString(36);
+  store.plans[id]={name:name||'Ny plan',created:Date.now(),updated:Date.now(),objs:example?seed():[],rules:'klubb',comps:example?seedComps():[],ac:'all'};return id}
+function loadPlan(id){const pl=store.plans[id];if(!pl)return;store.cur=id;
+  objs=JSON.parse(JSON.stringify(pl.objs||[]));rules=pl.rules||'klubb';comps=JSON.parse(JSON.stringify(pl.comps||[]));ac=pl.ac||'all';if(ac!=='all'&&!comps.some(c=>c.id===ac))ac='all';
+  hist=[];redo=[];sel=null;draft=null;nid=Math.max(100,...objs.map(o=>+String(o.id).slice(1)||0));
+  document.getElementById('rules').value=rules;document.getElementById('pname').textContent=pl.name;
+  try{localStorage.setItem(PKEY,JSON.stringify(store))}catch(x){}
+  compUI();panel();render()}
+function planUI(){
+  const ids=Object.keys(store.plans).sort((a,b)=>store.plans[b].updated-store.plans[a].updated);
+  document.getElementById('plist').innerHTML=ids.map(id=>{const pl=store.plans[id],cur=id===store.cur;
+    return`<div class="fi" style="cursor:default;grid-template-columns:minmax(0,1fr) auto">
+      <div>${cur?`<input type="text" data-pren="${esc(id)}" value="${esc(pl.name)}" aria-label="Navn på planen" style="font-weight:600">`:`<b>${esc(pl.name)}</b>`}
+      <small>${cur?'Åpen nå · ':''}Sist endret ${tstr(pl.updated)} · ${(cur?objs:pl.objs||[]).length} objekter</small></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${cur?'':`<button class="btn pri" data-popen="${esc(id)}">Åpne</button>`}<button class="btn" data-pdup="${esc(id)}">Dupliser</button>${ids.length>1?`<button class="btn" data-pdel="${esc(id)}" style="color:var(--acc)">Slett</button>`:''}</div></div>`}).join('');
+}
+const pm=document.getElementById('pmodal');
+document.getElementById('planb').onclick=()=>{save();planUI();document.getElementById('pmsg').textContent='';pm.classList.add('on')};
+document.getElementById('pclose').onclick=()=>pm.classList.remove('on');
+pm.addEventListener('click',e=>{const t=e.target;
+  if(t.id==='pmodal'){pm.classList.remove('on');return}
+  if(t.dataset.popen){save();loadPlan(t.dataset.popen);pm.classList.remove('on');requestAnimationFrame(()=>{fit();render()})}
+  if(t.dataset.pdup){save();const src=store.plans[t.dataset.pdup],id='p'+Date.now().toString(36);store.plans[id]=Object.assign(JSON.parse(JSON.stringify(src)),{name:src.name+' (kopi)',created:Date.now(),updated:Date.now()});try{localStorage.setItem(PKEY,JSON.stringify(store))}catch(x){}planUI()}
+  if(t.dataset.pdel){if(t.dataset.sure){const id=t.dataset.pdel;delete store.plans[id];if(id===store.cur){const nx=Object.keys(store.plans)[0];loadPlan(nx);fit();render()}try{localStorage.setItem(PKEY,JSON.stringify(store))}catch(x){}planUI()}else{t.dataset.sure='1';t.textContent='Bekreft sletting'}}
+  if(t.id==='pempty'||t.id==='pex'){save();const nm=document.getElementById('pnew').value.trim()||(t.id==='pex'?'Geilo – eksempel':'Ny plan');const id=newPlan(nm,t.id==='pex');document.getElementById('pnew').value='';loadPlan(id);save();pm.classList.remove('on');requestAnimationFrame(()=>{fit();render()})}
+  if(t.id==='pcopy'){save();const txt=JSON.stringify(Object.assign({format:'stadionplan-skisse',versjon:1},store.plans[store.cur]));
+    try{navigator.clipboard.writeText(txt).then(()=>{document.getElementById('pmsg').textContent='Planen er kopiert.'},()=>{document.getElementById('pmsg').textContent='Kopiering ble ikke tillatt.'})}catch(x){document.getElementById('pmsg').textContent='Kopiering ble ikke tillatt.'}}
+  if(t.id==='ppaste'){document.getElementById('pimp').style.display='block';document.getElementById('ptext').focus()}
+  if(t.id==='pimpb'){try{const d=JSON.parse(document.getElementById('ptext').value);if(!Array.isArray(d.objs))throw 0;save();const id=newPlan(String(d.name||'Importert plan'),false);
+      Object.assign(store.plans[id],{objs:d.objs,rules:d.rules||'klubb',comps:Array.isArray(d.comps)?d.comps:[],ac:'all'});loadPlan(id);save();document.getElementById('ptext').value='';document.getElementById('pimp').style.display='none';pm.classList.remove('on');requestAnimationFrame(()=>{fit();render()})}
+    catch(x){document.getElementById('pmsg').textContent='Teksten er ikke en gyldig plan.'}}
+});
+pm.addEventListener('input',e=>{const id=e.target.dataset.pren;if(!id)return;store.plans[id].name=e.target.value||'Uten navn';document.getElementById('pname').textContent=store.plans[id].name;save()});
 document.getElementById('undo').onclick=undo;document.getElementById('redo').onclick=redoF;
 document.getElementById('rules').onchange=e=>{rules=e.target.value;render();panel();save()};
-document.getElementById('reset').onclick=()=>{commit();objs=seed();comps=seedComps();ac='all';compUI();sel=null;panel();render();save()};
 document.getElementById('share').onclick=()=>document.getElementById('modal').classList.add('on');
 document.getElementById('mclose').onclick=()=>document.getElementById('modal').classList.remove('on');
 document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')e.target.classList.remove('on')};
@@ -748,7 +798,7 @@ svg.addEventListener('pointerdown',e=>{
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:d2(a,b),k:view.k,c:wld((a[0]+b[0])/2,(a[1]+b[1])/2)};drag=null;return}
   const w=wld(...s),t=e.target;downAt=s;
   if(field&&t.dataset.gps){drag={m:'gps'};return}
-  if(tool in T&&tool!=='ring'){if(!draft)draft={type:tool,pts:[]};const last=draft.pts.at(-1);if(!last||d2(last,w)*view.k>4)draft.pts.push(w);render();return}
+  if(tool in T&&tool!=='ring'){const now=Date.now();if(draft&&draft.pts.length&&now-(draft.t||0)<400&&d2(draft.pts.at(-1),w)*view.k<10){finish();return}if(!draft)draft={type:tool,pts:[]};const last=draft.pts.at(-1);if(!last||d2(last,w)*view.k>4)draft.pts.push(w);draft.t=now;render();return}
   if(tool==='ring'){addRing(w);return}
   if(tool.startsWith('tpl:')){addTpl(tool.slice(4),w);return}
   const o=objs.find(x=>x.id===sel);
@@ -812,11 +862,12 @@ function seed(){
     {id:id(),type:'ring',name:'Ring oppvarming',locked:false,pts:ring,props:{gap:2}}
   ];
 }
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.objs)){objs=d.objs;rules=d.rules||'klubb';if(Array.isArray(d.comps))comps=d.comps;ac=d.ac||'all'}}catch(x){}
-if(!comps.length)comps=seedComps();if(ac!=='all'&&!comps.some(c=>c.id===ac))ac='all';
-if(!objs.length)objs=seed();
-nid=Math.max(100,...objs.map(o=>+String(o.id).slice(1)||0));
-document.getElementById('rules').value=rules;
+try{const d=JSON.parse(localStorage.getItem(PKEY)||'null');if(d&&d.plans&&Object.keys(d.plans).length)store=d}catch(x){}
+if(!Object.keys(store.plans).length){const id=newPlan('Geilo – eksempel',true);
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.objs))Object.assign(store.plans[id],{objs:d.objs,rules:d.rules||'klubb',comps:d.comps||seedComps(),ac:d.ac||'all'})}catch(x){}
+  store.cur=id}
+if(!store.plans[store.cur])store.cur=Object.keys(store.plans)[0];
+loadPlan(store.cur);
 if(innerWidth>860&&objs.find(o=>o.id==='o6'))sel='o6';
 compUI();toolsUI();fit();panel();render();
 }
