@@ -56,7 +56,7 @@ Gjerder i elementer deles i faste lengder. Hvert element vises som et eget segme
   - Lag en sirkel, oval eller stadionform. Viser omkrets i meter og antall mønepanner.
   - Formen kan tilpasses med håndtak: dra i et punkt for å «strekke litt her og der». Kurven forblir myk, og omkretsen oppdateres mens du drar.
   - En lukket ring kan få en åpning, f.eks. inngang og utgang til strafferunden.
-- **Korridor:** tegn en midtlinje som kan svinges som en vanlig mønepannelinje. Det legges en rekke mønepanner på hver side, med en bredde du velger selv (standard 6 m). Antallet telles for begge sider.
+- **Korridor:** tegn en midtlinje som kan svinges som en vanlig mønepannelinje. Det legges en rekke mønepanner på hver side, med en bredde du velger selv (standard 6 m). Bredden kan også endres jevnt fra start til slutt, f.eks. fra 6 m til 9 m. Det gjelder også løyper. Knappen «Bytt start og slutt» snur retningen. Antallet telles for begge sider.
 - **Ulik avstand i ulike deler:** én linje eller ring kan deles i soner med hver sin avstand. Det dekker «tett i innersving, glissent i yttersving».
 - **Uttrekk:** antall mønepanner og meter per objekt, per område og totalt.
 

@@ -387,8 +387,10 @@ function frames(o){
 function offLine(p,d){const n=p.length;if(n<2)return p.slice();const r=[];
   for(let i=0;i<n;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;
     let k=1;if(i>0&&i<n-1){const u=[p[i][0]-a[0],p[i][1]-a[1]],ul=Math.hypot(...u)||1,c=(u[0]*tx+u[1]*ty)/ul;k=1/Math.max(.35,c)}
-    r.push([p[i][0]-ty*d*k,p[i][1]+tx*d*k])}return r}
-const korEdges=o=>{const p=linePts(o),w=Math.max(.5,+o.props.w||6)/2;return[offLine(p,w),offLine(p,-w)]};
+    const di=typeof d==='function'?d(i):d;r.push([p[i][0]-ty*di*k,p[i][1]+tx*di*k])}return r}
+const korW=o=>{const w1=Math.max(.5,+o.props.w||6),w2=o.props.w2==null||o.props.w2===''?w1:Math.max(.5,+o.props.w2);return[w1,w2]};
+const wTxt=o=>{const [a,b]=korW(o);return Math.abs(a-b)<.01?fmt(a):fmt(a)+'–'+fmt(b)};
+const korEdges=o=>{const p=linePts(o),c=cum(p),L=c.at(-1)||1,[w1,w2]=korW(o),h=i=>(w1+(w2-w1)*c[i]/L)/2;return[offLine(p,h),offLine(p,i=>-h(i))]};
 const isLop=o=>o.type==='mone'&&o.props.kor&&o.props.lop;
 const monePaths=o=>{if(isLop(o))return[];if(o.type==='mone'&&o.props.kor)return korEdges(o);return[linePts(o)]};
 const moneCount=o=>monePaths(o).reduce((a,p)=>a+moneN(plen(p),+o.props.gap,o.type==='ring'),0);
@@ -541,7 +543,7 @@ function compute(){
         t.fransk.m+=mx.fm;t.fransk.n+=mx.f;t.mone.n+=mx.m;t.mone.m+=mx.m;t.flytt.f+=mx.f;t.flytt.fm+=mx.fm;t.flytt.m+=mx.m}
       b.chk.forEach(m=>W.push({id:o.id,m}))}
   }
-  for(const o of objs)if(isLop(o)&&+o.props.w<6)W.push({id:o.id,m:`${o.name} er ${fmt(+o.props.w)} m bred. Løyper skal være minst 6 m.`});
+  for(const o of objs)if(isLop(o)&&Math.min(...korW(o))<6)W.push({id:o.id,m:`${o.name} er ${fmt(Math.min(...korW(o)))} m bred på det smaleste. Løyper skal være minst 6 m.`});
   t.uts={};for(const o of objs)if(o.type==='utstyr'){const k=o.props.kind in UTS?o.props.kind:'annet';t.uts[k]=(t.uts[k]||0)+1}
   const G=accGraph();lastG=G;G.warn.forEach(w=>W.push(w));
   for(const c of acc.cards)for(const r of accCheck(G,catSet(c)))if(!r.ok)W.push({id:r.o.id,m:`${c.name}: ${r.none?'har ingen vei inn til '+r.o.name:'må gjennom '+r.miss.map(z=>zoneOf(z).code).join(', ')+' for å nå '+r.o.name}.`});
@@ -710,8 +712,8 @@ function draftLabel(type,L){
 }
 function selLabel(o){
   if(o.type==='reklame'){const f=frames(o);return`${fmt(f.L)} m · ${f.n} rammer`}
-  if(isLop(o))return`${fmt(plen(linePts(o)))} m løype · ${fmt(+o.props.w)} m bred`;
-  if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o));return`${fmt(L)} m${o.props.kor?' korridor '+fmt(+o.props.w)+' m bred':''} · ${moneCount(o)} stk`}
+  if(isLop(o))return`${fmt(plen(linePts(o)))} m løype · ${wTxt(o)} m bred`;
+  if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o));return`${fmt(L)} m${o.props.kor?' korridor '+wTxt(o)+' m bred':''} · ${moneCount(o)} stk`}
   if(o.type==='omrade'){const a=areaFence(o);return`${fmt(areaOf(o.pts))} m²${a.L?' · '+Math.ceil(a.L/2.3-1e-6)+' gjerder':''}`}
   if(o.type==='utstyr'){const u=utsOf(o),q=o.props;return u.f==='rect'?`${u.n} · ${fmt(+(q.L??u.L))} × ${fmt(+(q.B??u.B))} m`:u.f==='bar'?`${u.n} · ${fmt(+(q.L??u.L))} m`:u.n}
   if(o.type==='sone'){const z=zoneOf(o.props.zone);return`Sone ${z.code} · ${fmtI(areaOf(o.pts))} m²`}
@@ -786,7 +788,7 @@ function panel(){
   if(o.type==='toy')f+=`<label class="f"><span>Budskap / sponsor</span><input type="text" data-k="msg" value="${esc(q.msg||'')}"></label>`;
   if(o.type==='reklame')f+=`<div class="row2">${num('fl','Rammelengde',q.fl,.5,.5,'m')}</div><label class="f"><span>Sponsorrekkefølge (gjentas)</span><input type="text" data-k="pat" value="${esc(q.pat)}"></label><div class="note">Skriv f.eks. «ASKO×3, BAMA×3». Sponsorer: ${Object.keys(SP).map(s=>`<span style="color:${SP[s]};font-weight:600">${s}</span>`).join(', ')}.</div>`;
   if((o.type==='mone'&&!isLop(o))||o.type==='ring')f+=`<label class="f"><span>Avstand mellom mønepanner</span><select data-k="gap">${GAPS.map(([v,t])=>`<option value="${v}"${+q.gap===v?' selected':''}>${t}</option>`).join('')}${GAPS.some(g=>g[0]===+q.gap)?'':`<option selected value="${q.gap}">${fmt(q.gap)} m</option>`}</select></label>`+num('gap','Eller egen avstand',q.gap,.5,0,'m');
-  if(o.type==='mone')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="kor"${q.kor?' checked':''}> ${isLop(o)?'Løype med bredde':'Korridor (mønepanner på begge sider)'}</label>`+(q.kor?num('w',isLop(o)?'Bredde på løypa':'Bredde på korridoren',q.w==null?6:q.w,.5,.5,'m')+`<label class="chk"><input type="checkbox" data-k="fill"${q.fill!==false?' checked':''}> Vis løypa med blå farge</label><label class="chk"><input type="checkbox" data-k="lop"${q.lop?' checked':''}> Bare løype (uten mønepanner)</label>`:'');
+  if(o.type==='mone')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="kor"${q.kor?' checked':''}> ${isLop(o)?'Løype med bredde':'Korridor (mønepanner på begge sider)'}</label>`+(q.kor?`<div class="row2">${num('w','Bredde ved start',q.w==null?6:q.w,.5,.5,'m')}${num('w2','Bredde ved slutt',q.w2==null||q.w2===''?(q.w==null?6:q.w):q.w2,.5,.5,'m')}</div><div class="note" style="margin:-4px 0 8px">Bredden endres jevnt fra start til slutt. Start er der du begynte å tegne.</div><button class="btn" data-act="rev" style="margin:0 0 8px">Bytt start og slutt</button>`+`<label class="chk"><input type="checkbox" data-k="fill"${q.fill!==false?' checked':''}> Vis løypa med blå farge</label><label class="chk"><input type="checkbox" data-k="lop"${q.lop?' checked':''}> Bare løype (uten mønepanner)</label>`:'');
   if(o.type==='sone'||o.type==='port'||o.type==='omrade'){const G=lastG||accGraph(),pl=o.type==='port'&&G.ports[o.id],zsel=(lab,none)=>`<label class="f"><span>${lab}</span><select data-k="zone">${none?`<option value=""${q.zone?'':' selected'}>Ingen</option>`:''}${acc.zones.map(z=>`<option value="${z.id}"${q.zone===z.id?' selected':''}>${esc(z.code)} – ${esc(z.name)}</option>`).join('')}</select></label>`;
     if(o.type==='sone')f+=zsel('Sone')+`<label class="f"><span>Stengt av med</span><select data-k="fence">${[['ingen','Ikke gjerdet (bare markert)'],['fransk','Franskgjerder'],['plast','Plastgjerde']].map(([v,t])=>`<option value="${v}"${(q.fence||'ingen')===v?' selected':''}>${t}</option>`).join('')}</select></label>`+(zoneFenced(o)?`<div class="note" style="margin:-2px 0 8px">Kontrollpunkter som står på gjerdet, blir åpninger (${portsOn(o).length} nå).</div>`:'');
     if(o.type==='omrade')f+=zsel('Akkrediteringssone',1);
@@ -841,7 +843,7 @@ function pread(){
   if(o.type==='fransk'){const L=plen(o.pts);r=[[fmt(L),'meter'],[Math.ceil(L/2.3-1e-6),'elementer à 2,30 m']]}
   if(o.type==='plast'||o.type==='toy'){const L=plen(o.pts),n=Math.ceil(L/(+q.roll||1)-1e-6);r=[[fmt(L),'meter'],[n,`ruller à ${fmt(q.roll)} m`]];r.push([fmt(n*q.roll-L),'m til overs'])}
   if(o.type==='reklame'){const f=frames(o);r=[[f.n,'rammer'],[fmt(f.L),'meter'],[f.runs.length,'sponsorblokker'],[fmt(f.rest),'m ledig på slutten']]}
-  if(isLop(o))r=[[fmt(plen(linePts(o))),'m løype (midtlinje)'],[fmt(+q.w),'m bred'],[fmtI(plen(linePts(o))*(+q.w)),'m² løypeflate']];
+  if(isLop(o))r=[[fmt(plen(linePts(o))),'m løype (midtlinje)'],[wTxt(o),'m bred'],[fmtI(plen(linePts(o))*(korW(o)[0]+korW(o)[1])/2),'m² løypeflate']];
   else   if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o)),n=moneCount(o);r=q.kor?[[n,'mønepanner'],[fmt(L),'m korridor (midtlinje)'],[fmt(moneLen(o)),'m mønepanner totalt'],[fmtI(n),'kg']]:[[n,'mønepanner'],[fmt(L),o.type==='ring'?'meter omkrets':'meter'],[fmtI(n),'kg'],[fmt(+q.gap),'m mellomrom']]}
   if(o.type==='sone'){const z=zoneOf(q.zone);r=[[z.code,z.name],[fmtI(areaOf(o.pts)),'m²']];if(zoneFenced(o)){const L=zoneFenceSegs(o).reduce((a,p)=>a+plen(p),0);r.push(q.fence==='fransk'?[Math.ceil(L/2.3-1e-6),'franskgjerder']:[fmt(L),'m plastgjerde'])}}
   if(o.type==='port'){const pl=(lastG||accGraph()).ports[o.id],z=zoneOf(pl?nodeZone(pl.inn):q.zone),c=cardsFor(z.id);r=[[z.code,'inn til '+z.name.toLowerCase()],[c.length+cardsOpt(z.id).length,'kategorier kan slippe inn'],[fmt(q.gw??3),'m åpning']]}
