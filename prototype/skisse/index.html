@@ -240,10 +240,10 @@ const T={
  sone:{n:'Adgangssone',g:'Akkreditering',col:'#e63946',key:'z'},
  port:{n:'Kontrollpunkt',g:'Akkreditering',col:'#1d3557',key:'x'},
  utstyr:{n:'Utstyr',g:'Utstyr',col:'#455a64',key:'e'},
- bem:{n:'Bemanning',g:'Bemanning',col:'#0b7a75',key:'b'},
+ bem:{n:'Personell',g:'Personell',col:'#0b7a75',key:'b'},
  mal:{n:'Mal',g:'Maler',col:'#111820'}
 };
-const GROUPS=['Maler','Løyper','Gjerder','Reklame','Mønepanner','Områder','Publikum','Akkreditering','Utstyr','Bemanning'];
+const GROUPS=['Maler','Løyper','Gjerder','Reklame','Mønepanner','Områder','Publikum','Akkreditering','Utstyr','Personell'];
 /* utstyr: punkt (pt), rektangel (rect, L×B m), strek på tvers (bar, L m), kamera (cam) */
 const UTS={
  loop:{n:'Tidtakingsloop',f:'bar',L:6,col:'#111820',ab:'Tid'},
@@ -252,6 +252,7 @@ const UTS={
  container:{n:'Container',f:'rect',L:6.1,B:2.44,col:'#795548',ab:'C'},
  smorebod:{n:'Smørebod',f:'rect',L:3,B:3,col:'#8d6e63',ab:'Sm'},
  smoretrailer:{n:'Smøretrailer',f:'rect',L:8,B:2.5,col:'#5d4037',ab:'Tr'},
+ vapenbukk:{n:'Våpenbukk',f:'rect',L:2,B:.5,col:'#4e342e',ab:'VB'},
  telt:{n:'Telt',f:'rect',L:3,B:3,col:'#90a4ae',ab:'T'},
  toalett:{n:'Toalett',f:'rect',L:1.2,B:1.2,col:'#546e7a',ab:'WC'},
  strom:{n:'Strømpunkt',f:'pt',col:'#f9a825',ab:'El'},
@@ -261,7 +262,18 @@ let lastUts='container';
 const ROLES={
  lopevakt:{n:'Løypevakt',col:'#0b7a75',ab:'LV'},
  kryss:{n:'Vakt ved kryssing/knutepunkt',col:'#00897b',ab:'KV'},
+ ansv:{n:'Ansvarlig skytebane',col:'#1a237e',ab:'AS'},
+ ass:{n:'Assisterende standplassleder',col:'#303f9f',ab:'AL'},
+ kurv:{n:'Skytebanekontroll (Kurvinen)',col:'#0d47a1',ab:'K'},
+ avtr:{n:'Avtrekkskontroll',col:'#4527a0',ab:'Av'},
+ visi:{n:'Visitasjon innskyting',col:'#6a1b9a',ab:'Vi'},
+ vism:{n:'Visitasjon mål',col:'#8e24aa',ab:'VM'},
+ head:{n:'Melde inn til Kurvinen (headset)',col:'#00838f',ab:'H'},
+ forv:{n:'Forvarsel skytebane',col:'#00695c',ab:'F'},
+ kost:{n:'Koster',col:'#795548',ab:'Ko'},
  taster:{n:'Taster',col:'#3949ab',ab:'Ta'},
+ ekst:{n:'Ekstrakontroll',col:'#5c6bc0',ab:'EK'},
+ vapu:{n:'Våpenutlegging',col:'#6d4c41',ab:'VU'},
  skytebane:{n:'Skytebanefunksjonær',col:'#283593',ab:'SB'},
  straff:{n:'Strafferundeteller',col:'#5e35b1',ab:'ST'},
  starter:{n:'Starter / startfunksjonær',col:'#2e7d32',ab:'Sta'},
@@ -275,6 +287,9 @@ const ROLES={
  rigg:{n:'Rigg / mannskap',col:'#546e7a',ab:'R'},
  annet:{n:'Annet',col:'#607d8b',ab:'•'}};
 let lastRole='lopevakt';
+/* fast personelloppsett på standplass (fra standplasslista 2026). per = én person per så mange skiver */
+const STAND=[['ansv',1],['ass',1],['kurv',1],['avtr',4],['visi',3],['vism',2],['head',2],['forv',1],['kost',3],['taster',0,3],['ekst',0,3],['vapu',0,4]];
+function standList(q){const n=Math.max(1,Math.round(+q.n||30));return STAND.map(([k,def,per])=>({k,per,name:ROLES[k].n,on:q['b_'+k]!==false,n:per?Math.ceil(n/per):Math.max(0,Math.round(+(q['c_'+k]??def)))}))}
 const roleOf=o=>ROLES[o.props.role]||ROLES.annet;
 const roleName=o=>o.props.role==='annet'&&o.props.rname?o.props.rname:roleOf(o).n;
 const bemN=o=>Math.max(1,Math.round(+o.props.n||1));
@@ -361,7 +376,7 @@ const ICON={
  start:'<path d="M4 2v14M24 2v14" stroke="#5b6470" stroke-width="2.5"/><circle cx="10" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="12" r="2"/>',
  straff:'<rect x="3" y="2" width="22" height="14" rx="7" fill="#8fd3f755" stroke="#d62828" stroke-width="2"/>'
 };
-const TOOLS=[['velg','Velg / flytt','v'],['fransk','Franskgjerde','f'],['plast','Plastgjerde','p'],['toy','Tøygjerde','t'],['reklame','Reklamerammer','r'],['mone','Mønepanner','m'],['lop','Løype','l'],['kor','Mønepanne-korridor','k'],['ring','Mønepanne-ring','o'],['omrade','Område','a'],['flyt','Publikumsflyt','u'],['sone','Adgangssone','z'],['port','Kontrollpunkt','x'],['utstyr','Utstyr','e'],['bem','Bemanning','b'],
+const TOOLS=[['velg','Velg / flytt','v'],['fransk','Franskgjerde','f'],['plast','Plastgjerde','p'],['toy','Tøygjerde','t'],['reklame','Reklamerammer','r'],['mone','Mønepanner','m'],['lop','Løype','l'],['kor','Mønepanne-korridor','k'],['ring','Mønepanne-ring','o'],['omrade','Område','a'],['flyt','Publikumsflyt','u'],['sone','Adgangssone','z'],['port','Kontrollpunkt','x'],['utstyr','Utstyr','e'],['bem','Personell','b'],
  ['tpl:skytebane','Mal: skytebane'],['tpl:mal','Mal: målområde'],['tpl:start','Mal: start'],['tpl:straff','Mal: strafferunde']];
 
 /* ---------- geometri ---------- */
@@ -485,6 +500,11 @@ function build(o){
     for(const s of[-1,1])add('red',{pts:L([[s*(h+14),-1.5],[s*(h+14),1.5]])});
     add('poly',{pts:L([[-h-4,-12],[h+4,-12],[h+4,-14],[-h-4,-14]]),c:'zone'});
     add('poly',{pts:L([[-h-4,-14.2],[h+4,-14.2],[h+4,-17],[-h-4,-17]]),c:'zone2'});
+    {const SL=standList(q),on=k=>SL.find(x=>x.k===k).on,pr=(k,x,y,c)=>add('pers',{p:P(x,y),r:k,c:c||1});
+     if(on('taster'))for(let g=0;g*3<n;g++){const a=g*3,b=Math.min(n,a+3);pr('taster',-h+(a+b)/2*w,-4.5)}
+     if(on('ekst'))for(let g=0;g*3<n;g++){const a=g*3,b=Math.min(n,a+3);pr('ekst',-h+(a+b)/2*w,-7)}
+     if(on('vapu'))for(let g=0;g*4<n;g++){const a=g*4,b=Math.min(n,a+4);pr('vapu',-h+(a+b)/2*w,-9.5)}
+     let y=-1;for(const it of SL)if(!it.per&&it.on&&it.n>0){if(it.k==='visi')pr('visi',-h-6,-2,it.n);else if(it.k==='vism')pr('vism',-h-6,-6.5,it.n);else{pr(it.k,h+7,y,it.n);y-=3.5}}}
     add('text',{p:P(0,d/2),s:`Skytebane · ${n} skiver · ${fmt(d)} m`,big:1});
     add('text',{p:P(0,-13),s:'Laglederboks',sm:1});
     add('text',{p:P(0,-15.6),s:'Publikum',sm:1});
@@ -572,7 +592,7 @@ function compute(){
       b.chk.forEach(m=>W.push({id:o.id,m}))}
   }
   for(const o of objs)if(isLop(o)&&Math.min(...korW(o))<6)W.push({id:o.id,m:`${o.name} er ${fmt(Math.min(...korW(o)))} m bred på det smaleste. Løyper skal være minst 6 m.`});
-  t.bem={};t.vaktKp=0;for(const o of objs){if(o.type==='bem'){const k=roleName(o);t.bem[k]=(t.bem[k]||0)+bemN(o)}if(o.type==='port'&&o.props.vakt)t.vaktKp++}
+  t.bem={};t.vaktKp=0;for(const o of objs){if(o.type==='mal'&&o.props.kind==='skytebane')for(const it of standList(o.props))if(it.on&&it.n)t.bem[it.name]=(t.bem[it.name]||0)+it.n;if(o.type==='bem'){const k=roleName(o);t.bem[k]=(t.bem[k]||0)+bemN(o)}if(o.type==='port'&&o.props.vakt)t.vaktKp++}
   t.uts={};for(const o of objs)if(o.type==='utstyr'){const k=o.props.kind in UTS?o.props.kind:'annet';t.uts[k]=(t.uts[k]||0)+1}
   const G=accGraph();lastG=G;G.warn.forEach(w=>W.push(w));
   for(const c of acc.cards)for(const r of accCheck(G,catSet(c)))if(!r.ok)W.push({id:r.o.id,m:`${c.name}: ${r.none?'har ingen vei inn til '+r.o.name:'må gjennom '+r.miss.map(z=>zoneOf(z).code).join(', ')+' for å nå '+r.o.name}.`});
@@ -628,6 +648,9 @@ function objSvg(o,B){
       if(p.k==='fence')s+=fenceSvg(p.pts,p.f);
       if(p.k==='bar')s+=barSvg(p);
       if(p.k==='mone')s+=moneSvg(p.pts,p.gap,p.closed);
+      if(p.k==='pers'&&!hidden.has('Personell')){const R=ROLES[p.r]||ROLES.annet,q=scr(p.p),r=Math.max(5,Math.min(10,.9*view.k));
+        s+=`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})" pointer-events="none"><circle r="${r.toFixed(1)}" fill="${R.col}" stroke="#fff" stroke-width="1.5"/>${r>=8?`<text text-anchor="middle" dominant-baseline="central" fill="#fff" style="font-size:${R.ab.length>2?7:8}px;font-weight:800">${esc(R.ab)}</text>`:''}${p.c>1?`<g transform="translate(${(r*.9).toFixed(1)} ${(-r*.9).toFixed(1)})"><circle r="6.5" fill="#fff" stroke="${R.col}" stroke-width="1.5"/><text text-anchor="middle" dominant-baseline="central" fill="${R.col}" style="font-size:8px;font-weight:800">${p.c}</text></g>`:''}</g>`;
+        if(view.k>=6&&!hidden.has('Tekst'))s+=txt([p.p[0],p.p[1]-1.6],R.n,'lbl sm')}
       if(p.k==='dot'){const q=scr(p.p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${Math.max(2.5,Math.min(7,.45*view.k))}" class="dot"/>`}
       if(p.ghost&&s.length>s0)s=s.slice(0,s0)+'<g opacity=".3">'+s.slice(s0)+'</g>';
     }
@@ -771,8 +794,8 @@ function rowsOf(C){
   for(const k of Object.keys(t.rek).sort())r.push(['Reklame – '+k,fmt(t.rek[k].m)+' m',t.rek[k].n+' rammer','4 × 1 m']);
   r.push(['Mønepanner',fmt(t.mone.m)+' m',t.mone.n+' stk',fmtI(t.mone.n)+' kg']);
   for(const k of Object.keys(UTS))if(t.uts&&t.uts[k])r.push([UTS[k].n,'',t.uts[k]+' stk',UTS[k].f==='rect'?fmt(UTS[k].L)+' × '+fmt(UTS[k].B)+' m (standard)':'']);
-  {const ks=Object.keys(t.bem||{});if(ks.length){const tot=ks.reduce((a,k)=>a+t.bem[k],0);for(const k of ks)r.push(['Bemanning – '+k,'',t.bem[k]+' pers.',''] );r.push(['Bemanning totalt','',tot+' pers.','Satt ut i kartet'])}
-   if(t.vaktKp)r.push(['Kontrollpunkter merket med vakt','',t.vaktKp+' stk','Fra akkreditering. Ikke med i bemanningen over'])}
+  {const ks=Object.keys(t.bem||{});if(ks.length){const tot=ks.reduce((a,k)=>a+t.bem[k],0);for(const k of ks)r.push(['Personell – '+k,'',t.bem[k]+' pers.',''] );r.push(['Personell totalt','',tot+' pers.','Satt ut i kartet og på standplass (per pulje)'])}
+   if(t.vaktKp)r.push(['Kontrollpunkter merket med vakt','',t.vaktKp+' stk','Fra akkreditering. Ikke med i personellet over'])}
   if(t.flytt.f||t.flytt.m)r.push(['Herav i startområdet, flyttes mellom konkurransene',fmt(t.flytt.fm)+' m',t.flytt.f+' franskgjerder, '+t.flytt.m+' mønepanner','Største konkurranse, inkludert over']);
   return r;
 }
@@ -790,7 +813,7 @@ let detailOn=false;
 
 /* ---------- lag ---------- */
 function layers(C){
-  {const col={Maler:'#111820',Gjerder:'#5b6470',Reklame:'#d7263d','Mønepanner':'#1f6feb',Løyper:'#8fd3f7','Områder':'#d62828',Publikum:'#8e44ad',Akkreditering:'#e63946',Utstyr:'#795548',Bemanning:'#0b7a75','Løypefarge':'#8fd3f7',Tekst:'transparent'};
+  {const col={Maler:'#111820',Gjerder:'#5b6470',Reklame:'#d7263d','Mønepanner':'#1f6feb',Løyper:'#8fd3f7','Områder':'#d62828',Publikum:'#8e44ad',Akkreditering:'#e63946',Utstyr:'#795548',Personell:'#0b7a75','Løypefarge':'#8fd3f7',Tekst:'transparent'};
    const gs=GROUPS.slice();gs.push('Tekst');gs.splice(Math.max(0,gs.indexOf('Mønepanner')+1),0,'Løypefarge');
    document.getElementById('layql').innerHTML=gs.map(g=>`<label><input type="checkbox" data-lq="${g}"${hidden.has(g)?'':' checked'}>${g==='Tekst'?'<b style="width:12px;text-align:center;font-size:13px">T</b>':`<span class="sw" style="background:${col[g]}"></span>`}${g==='Tekst'?'Tekst og etiketter':g}</label>`).join('')+'<div class="note" style="margin:4px 2px 2px;font-size:12px">Skjulte lag tas ikke med i feltmodus.</div>'}
   const wid=new Set(C.W.map(w=>w.id));
@@ -857,7 +880,10 @@ function panel(){
   if(o.type==='flyt')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="both"${q.both?' checked':''}> Begge veier</label><button class="btn" data-act="rev" style="margin:4px 0 8px">Snu retningen</button>`;
   if(o.type==='omrade')f+=`<label class="f"><span>Type område</span><select data-k="kind">${AREAK.map(k=>`<option${q.kind===k?' selected':''}>${k}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" data-k="fence"${q.fence?' checked':''}> Inngjerdet med franskgjerde</label>${q.fence?num('open','Åpning / inngang',q.open,.5,0,'m'):''}${q.kind==='Våpendepot'?num('cap','Kapasitet',q.cap,10,0,'våpen'):''}`;
   if(o.type==='mal'){
-    if(q.kind==='skytebane')f+=`<div class="row2">${num('n','Antall skiver',q.n,1,1)}${num('w','Banebredde',q.w,.05,2,'m')}</div>${num('d','Avstand til skiver',q.d,.5,40,'m')}`;
+    if(q.kind==='skytebane'){f+=`<div class="row2">${num('n','Antall skiver',q.n,1,1)}${num('w','Banebredde',q.w,.05,2,'m')}</div>${num('d','Avstand til skiver',q.d,.5,40,'m')}`;
+      const SL=standList(q),tot=SL.reduce((a,x)=>a+(x.on?x.n:0),0);
+      f+=`<h3>Personell på standplass (${tot} per pulje)</h3>`+SL.map(it=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center;min-height:38px"><label class="chk" style="min-height:0"><input type="checkbox" data-k="b_${it.k}"${it.on?' checked':''}> <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${ROLES[it.k].col}"></span>${esc(it.name)}${it.per?` <small style="color:var(--mute)">(1 per ${it.per} skiver)</small>`:''}</label>${it.per?`<b style="text-align:right;padding-right:10px">${it.n}</b>`:`<input type="number" min="0" step="1" data-k="c_${it.k}" value="${it.n}" aria-label="Antall ${esc(it.name)}"${it.on?'':' disabled'}>`}</div>`).join('')+
+      `<div class="note" style="margin:4px 0 8px">Hentet fra standplasslista. Antall gjelder per pulje. Ta bort haken for det dere ikke skal ha. Personell er et eget kartlag.</div>`}
     if(q.kind==='mal'){f+=`<div class="row2">${num('inn','Innkomst før mål',q.inn,1,10,'m')}${num('ut','Mål til TV/foto',q.ut,1,5,'m')}</div>${num('w','Bredde',q.w,.5,3,'m')}`;
       f+=`<h3>Bygg med</h3><div class="row2"><label class="f"><span>Venstre, innkomst</span><select data-k="m1L">${MATS.map(([v,t])=>`<option value="${v}"${(q.m1L||'fransk')===v?' selected':''}>${t}</option>`).join('')}</select></label><label class="f"><span>Høyre, innkomst</span><select data-k="m1R">${MATS.map(([v,t])=>`<option value="${v}"${(q.m1R||'fransk')===v?' selected':''}>${t}</option>`).join('')}</select></label></div><div class="row2"><label class="f"><span>Venstre, etter mål</span><select data-k="m2L">${MATS.map(([v,t])=>`<option value="${v}"${(q.m2L||'fransk')===v?' selected':''}>${t}</option>`).join('')}</select></label><label class="f"><span>Høyre, etter mål</span><select data-k="m2R">${MATS.map(([v,t])=>`<option value="${v}"${(q.m2R||'fransk')===v?' selected':''}>${t}</option>`).join('')}</select></label></div>`+matExtra(q,['m1L','m1R','m2L','m2R']);}
     if(q.kind==='start'){const ty=startTypes();
@@ -932,7 +958,7 @@ right.addEventListener('input',e=>{
   if(el.tagName==='SELECT'||el.type==='checkbox'){panel();editKey=null}else pread();
   save();
 });
-right.addEventListener('change',()=>{editKey=null});
+right.addEventListener('change',e=>{editKey=null;const k=e.target.dataset.k,o=objs.find(x=>x.id===sel);if(o&&o.type==='mal'&&o.props.kind==='skytebane'&&k&&(k==='n'||k.startsWith('c_')))panel()});
 right.addEventListener('click',e=>{
   if(e.target.id==='del')delSel();
   if(e.target.id==='pclose'){sel=null;panel();render()}

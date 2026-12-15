@@ -269,14 +269,16 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - Med én avkrysning kan en løype bli en korridor med mønepanner på begge sider, og tilbake igjen.
 
 **Utstyr (punkter)**
-- Eget verktøy (tast E): klikk der utstyret skal stå og velg type. Typene er tidtakingsloop, kamera, skilt, container, smørebod, smøretrailer, telt, toalett, strømpunkt og annet.
+- Eget verktøy (tast E): klikk der utstyret skal stå og velg type. Typene er tidtakingsloop, kamera, skilt, container, smørebod, smøretrailer, våpenbukk (2 m), telt, toalett, strømpunkt og annet.
 - Containere, boder, trailere, telt og toaletter tegnes i riktig størrelse (kan endres) og kan roteres. En tidtakingsloop er en strek på tvers av løypa. Et kamera viser hvilken vei det peker. Et skilt får egen tekst.
 - Alt utstyr får en merknad (f.eks. strøm, nummer, ansvarlig) og telles per type i uttrekket.
 
-**Bemanning (personer)**
+**Personell (eget kartlag)**
 - Eget verktøy (tast B): klikk der folk skal stå, og velg rolle og antall. Standardrollene er løypevakt, vakt ved kryssing/knutepunkt, taster, skytebanefunksjonær, strafferundeteller, starter, målfunksjonær, tidtaker, våpendepot, vakt/adgangskontroll, parkeringsvakt, sanitet, speaker, rigg/mannskap og annet (med eget navn).
 - Hvert punkt kan ha navn på personene (ett per linje) og en merknad, f.eks. tidsrom eller radiokanal.
 - Uttrekket viser antall personer per rolle og totalt. Kontrollpunkter merket med vakt vises for seg.
+- **Fast oppsett på standplass:** skytebanemalen har en liste over personell, hentet fra standplasslista for ASKO/Buskerud 2026. Den inneholder ansvarlig skytebane, assisterende standplassleder, skytebanekontroll (Kurvinen), avtrekkskontroll, visitasjon innskyting og mål, innmelding til Kurvinen (headset), forvarsel, kostere, tastere, ekstrakontroll og våpenutlegging. Hver rolle kan krysses inn og ut. Faste roller har antall som kan endres.
+- Tastere og ekstrakontroll beregnes som én per tre skiver, og våpenutlegging som én per fire skiver. Tastere og ekstrakontroll tegnes bak hver gruppe på tre skiver, og våpenutlegging bak hver gruppe på fire. Antallet gjelder per pulje.
 - Åpent: rollelisten og hvor mange som kreves per konkurransetype skal avklares med arrangøren. Den kan senere brukes til varsler, som med regelsettene.
 
 **Publikumsflyt**
