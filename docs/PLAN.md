@@ -66,8 +66,8 @@ Den kan **utvides** ved behov, f.eks. lengre korridor eller flere rader. Den kan
 
 | Mal | Parametre | Viktigste mål |
 |---|---|---|
-| Målområde | Lengde inn/ut | 9 m bredt, 3 × 3 m korridorer, 50 m før mål, 30 m til TV/foto, mixed zone |
-| Startfelt | Helgens konkurranser (startform per konkurranse), ekstra lengde/bredde | Ett inngjerdet felt, dimensjonert for den største startformen i helgen |
+| Målområde | Lengde inn/ut, bredde, byggemateriale per side og del | 9 m bredt, 3 × 3 m korridorer, 50 m før mål, 30 m til TV/foto. Bare selve målområdet. Hver side (innkomst og etter mål) bygges av franskgjerde, reklamerammer (med sponsorrekkefølge), plastgjerde, tøygjerde eller ingenting |
+| Startfelt | Helgens konkurranser, ekstra lengde/bredde, byggemateriale per side | Ett inngjerdet felt fram til startlinjen, dimensjonert for den største startformen i helgen. Løypa etter start er ikke med |
 | Strafferunde | NSSF-mal 1–5/Para eller egen | Innerside 150 ± 5 m (100 m ≤16 år), 6 m bred, inn/ut 15 m, maks. 60 m fra skytebane |
 | Skytebane | Antall skiver (standard 30) | 50 m ± 1 m, baner 2,75–3,0 m, 12 m til lagleder, publikum min. 3 m bak |
 
@@ -234,7 +234,9 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - **Startfeltet er ett inngjerdet område** som bygges én gang og ser likt ut hele helgen. Størrelsen følger den største startformen helgen trenger:
   - Sprint/normal: 5–8 m × min. 1,5 m, med plass til kontroll og våpensjekk bak.
   - Jaktstart: min. 4 baner + reserve à 1,5–2,0 m, min. 18 m lang, oppstilling 5 m.
-  - Fellesstart: 9 m bredt, 3 m per rad (antall løpere / 3), 50 m videre og innsnevring 9 → 6 m over 10 m.
+  - Fellesstart: 9 m bredt, 3 m per rad (antall løpere / 3). Med 30 løpere blir feltet 32 m.
+- Startfeltet går bare fram til startlinjen. Løypa etter start tegnes eventuelt som vanlige gjerder.
+- Sidene og baksiden av startfeltet bygges av valgfritt materiale, akkurat som målområdet.
 - Feltet kan utvides med ekstra lengde og bredde. Kravene for alle startformene i helgen sjekkes.
 - **Innredning er valgfri:** baner med mønepanner og startplasser kan vises for valgt konkurranse. Er den slått på, regnes utstyret som flyttes mellom konkurransene med i uttrekket, ut fra den største konkurransen.
 
@@ -245,4 +247,10 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - **Sikkerhetskopi:** planen kan eksporteres og importeres som fil (i skissen: kopier og lim inn som tekst).
 - **I skissen** lagres planene bare i nettleseren. I appen lagres de i Supabase (fase 4–5), slik at de kan åpnes fra flere enheter og deles.
 - **I appen** velges stedet for en ny plan med søk eller koordinater på kartet. Skissen har bare Geilo som bakgrunn.
+
+## 14. Bygge med valgfritt materiale (avklart 15.12)
+
+- Målområdet og startfeltet gir riktig størrelse og form. Arrangøren velger selv hva hver side bygges av: franskgjerde, reklamerammer, plastgjerde, tøygjerde eller ingenting.
+- Velger man reklamerammer, deles siden i rammer på 4 m med sponsorrekkefølge, og 3-på-rad- og NM-sjekkene gjelder.
+- Egne gjerder som er tegnet fritt, kan bytte type når som helst, f.eks. fra franskgjerde til reklamerammer.
 
