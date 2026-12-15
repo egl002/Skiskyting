@@ -114,6 +114,9 @@ th{font-weight:600;color:var(--mute);font-size:13px}td.n{text-align:right;font-v
 .crew{border-collapse:collapse;width:100%;font-size:13px}.crew th,.crew td{border-bottom:1px solid var(--line);padding:6px;vertical-align:top;text-align:left}.crew th{position:sticky;top:0;background:var(--panel);z-index:1}.crew td{min-width:130px}.crew td:first-child{min-width:180px}.crew tr.ar td{background:var(--bg);padding:8px 6px}.crew td.off{background:repeating-linear-gradient(45deg,transparent 0 6px,#0000000a 6px 12px)}.crew select{width:100%;font-size:13px;min-height:32px;margin-top:2px}.crew input{font-size:13px;min-height:32px}
 .pc{display:inline-flex;align-items:center;gap:2px;background:var(--bg);border-radius:12px;padding:2px 4px 2px 9px;margin:0 3px 3px 0;font-size:13px}.pc button{border:0;background:none;cursor:pointer;font-size:15px;line-height:1;padding:0 4px;color:var(--mute)}
 .lnk{border:0;background:none;color:var(--acc);cursor:pointer;font:inherit;font-size:13px;padding:2px 4px;text-decoration:underline}
+.views{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px;gap:2px}.views button{border:0;background:none;border-radius:8px;min-height:34px;padding:4px 12px;font:inherit;font-weight:600;color:var(--mute);cursor:pointer;white-space:nowrap}.views button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
+.modal.page{top:var(--hh,58px);background:var(--bg);padding:0;align-items:stretch;justify-content:center;z-index:15}.modal.page>div{max-width:1200px;width:100%;height:100%;overflow:auto;border-radius:0;padding:20px 24px}
+@media (max-width:860px){.views button{padding:4px 8px;font-size:14px}}
 .modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .modal.on{display:flex}
 .modal>div{background:var(--panel);border-radius:14px;padding:20px;max-width:460px;width:100%}
@@ -155,6 +158,7 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
 <div id="app">
 <header>
   <h1><span class="tgt"></span>Stadionplan</h1><button class="btn" id="planb" title="Planer" style="max-width:260px;overflow:hidden;text-overflow:ellipsis"><span id="pname">Plan</span> ▾</button><span class="sub hidem" id="saved"></span>
+  <nav class="views" role="tablist" aria-label="Visning"><button data-view="kart" role="tab" class="on">Kart</button><button data-view="mannskap" role="tab">Mannskap</button><button data-view="akk" role="tab">Soner og akkreditering</button></nav>
   <span class="sp"></span>
   <label class="hidem" for="comp" style="font-size:13px;color:var(--mute)">Konkurranse</label>
   <select id="comp" style="width:auto;max-width:220px"></select>
@@ -172,8 +176,6 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
   <div id="tools"></div>
   <h3>Lag</h3>
   <div id="layers"></div>
-  <button class="btn" id="accb" style="width:100%;margin-top:10px" title="Akkreditering: soner og adgang">Akkreditering: soner og adgang</button>
-  <button class="btn" id="crewb" style="width:100%;margin-top:8px" title="Mannskapsplan: hvem står hvor">Mannskapsplan</button>
   <div class="note" style="margin:14px 4px 0">Bakgrunnskart: Geilo. Plasseringen er omtrentlig.</div>
 </aside>
 <main id="map">
@@ -192,19 +194,19 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
   <div id="detail"></div>
 </footer>
 </div>
-<div class="modal" id="amodal"><div style="max-width:880px;max-height:92vh;overflow:auto">
+<div class="modal page" id="amodal"><div>
   <h2>Akkreditering</h2>
   <div class="atabs" role="tablist"><button class="atab" data-atab="kat" role="tab">Kategorier</button><button class="atab" data-atab="pers" role="tab">Personer</button><button class="atab" data-atab="sjekk" role="tab">Veisjekk</button><button class="atab" data-atab="soner" role="tab">Soner</button></div>
   <div id="abody"></div>
-  <div class="acts"><button class="btn pri" id="aclose">Ferdig</button></div>
+  <div class="acts"><button class="btn pri" id="aclose">Tilbake til kartet</button></div>
 </div></div>
-<div class="modal" id="mmodal"><div style="max-width:1100px;max-height:94vh;overflow:auto">
+<div class="modal page" id="mmodal"><div>
   <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap"><h2 style="flex:1">Mannskapsplan</h2><label class="f"><span>Vis status i kartet for</span><select id="mview" style="width:auto"></select></label></div>
   <p class="note" id="msum" style="margin:2px 0 8px"></p>
-  <div class="atabs" role="tablist"><button class="atab" data-mtab="ford" role="tab">Fordeling</button><button class="atab" data-mtab="folk" role="tab">Mannskap</button><button class="atab" data-mtab="okt" role="tab">Økter</button><button class="atab" data-mtab="kop" role="tab">Kopier liste</button></div>
+  <div class="atabs" role="tablist"><button class="atab" data-mtab="ford" role="tab">Fordeling</button><button class="atab" data-mtab="folk" role="tab">Mannskap</button><button class="atab" data-mtab="okt" role="tab">Økter</button><button class="atab" data-mtab="imp" role="tab">Last opp liste</button><button class="atab" data-mtab="kop" role="tab">Kopier liste</button></div>
   <div id="mbody"></div>
   <p class="note" style="margin:10px 0 0">I skissen lagres alt bare i denne nettleseren, og navnene i eksempelet er oppdiktet. I den ferdige løsningen ligger mannskapslista bak admin-koden og vises aldri i visningslenken.</p>
-  <div class="acts"><button class="btn pri" id="mclose">Ferdig</button></div>
+  <div class="acts"><button class="btn pri" id="mclose">Tilbake til kartet</button></div>
 </div></div>
 <div class="modal" id="cmodal"><div>
   <h2>Helgens konkurranser</h2>
@@ -1138,6 +1140,14 @@ function crewUI(){
       <h3 style="margin-top:14px">Lim inn liste</h3><p class="note" style="margin:0 0 6px">Én person per linje: navn, telefon, e-post og klubb, skilt med semikolon eller tabulator (rett fra Excel).</p><textarea id="mpaste" rows="4" style="width:100%;font:14px inherit;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea><div class="acts"><button class="btn" id="mpastego">Legg til fra listen</button><span class="note" id="mpastemsg"></span></div>`}
   if(mtab==='okt'){
     el.innerHTML=`<p class="note" style="margin:0 0 8px">Øktene er kolonnene i fordelingen. Økter samme dag med overlappende tid gir varsel om noen står to steder.</p>`+S.map(s=>`<div class="row2" style="grid-template-columns:minmax(0,1fr) 110px 90px 90px auto;align-items:end;margin:4px 0"><label class="f"><span>Navn</span><input type="text" data-ms="${s.id}" data-sk="name" value="${esc(s.name)}"></label><label class="f"><span>Dag</span><input type="text" data-ms="${s.id}" data-sk="day" value="${esc(s.day)}"></label><label class="f"><span>Fra</span><input type="text" data-ms="${s.id}" data-sk="from" value="${esc(s.from)}"></label><label class="f"><span>Til</span><input type="text" data-ms="${s.id}" data-sk="to" value="${esc(s.to)}"></label>${S.length>1?`<button class="btn" data-msdel="${s.id}">Fjern</button>`:'<span></span>'}</div>`).join('')+`<div class="acts"><button class="btn" id="msadd">+ Legg til økt</button></div>`}
+  if(mtab==='imp'){
+    el.innerHTML=`<p class="note" style="margin:0 0 8px">Last opp eller lim inn en liste med oppgaver og navn, f.eks. funksjonærlista fra i fjor. Navnene plasseres på postene med samme navn eller rolle. Har en rolle flere poster (f.eks. løypevakter), fylles de i rekkefølge.</p>
+      <div class="box" style="font-size:13px;margin:0 0 10px"><b>Format:</b> første rad med kolonnenavn. Disse kjennes igjen: <b>Oppgave</b> (eller Rolle/Post), <b>Navn</b>, og valgfritt <b>Økt</b>, <b>Telefon</b>, <b>E-post</b> og <b>Klubb</b>.<br>Flere navn i samme celle skilles med komma, skråstrek eller «og». Står det «pulje 1 lørdag» i oppgaven eller i Økt, havner navnene bare i den økta. Ellers gjelder de alle økter.<br>Eksempel: <code>Taster 1-3: pulje 1 lørdag</code> → posten «Taster skive 1–3», Lørdag pulje 1.</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><label class="btn" style="cursor:pointer">Velg fil (CSV eller tekst)<input type="file" id="mfile" accept=".csv,.txt,.tsv,text/csv,text/plain" style="display:none"></label><span class="note" id="mfilen">Fra Excel: Lagre som CSV, eller merk cellene og lim inn under.</span></div>
+      <textarea id="mimp" rows="10" placeholder="Oppgave&#9;Navn&#10;Taster 1-3: pulje 1 lørdag&#9;Kari Nordmann&#10;Løypevakt pulje 1 lørdag&#9;Ola, Per, Siri" style="width:100%;font:13px ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea>
+      <label class="chk"><input type="checkbox" id="mimpc" checked> Lag nye poster (uten kartplassering) for oppgaver som ikke finnes</label>
+      <label class="f" style="max-width:260px"><span>Område for nye poster</span>${areaSel('mimpa','Annet')}</label>
+      <div class="acts"><button class="btn pri" id="mimpgo">Les inn</button>${lastImport?'<button class="btn" id="mimpundo">Angre siste import</button>':''}</div><div id="mimpres"></div>`}
   if(mtab==='kop'){
     const ks=document.getElementById('mks')?.value||'',ka=document.getElementById('mka')?.value||'';
     const rows=[['Økt','Tid','Område','Post','Navn','Telefon','E-post']];
@@ -1147,15 +1157,47 @@ function crewUI(){
       <p class="note" style="margin:8px 0 6px">${rows.length-1} linjer. Teksten er skilt med tabulator og kan limes rett inn i Excel. Bare navnene kan også kopieres.</p><textarea id="mout" rows="12" readonly style="width:100%;font:13px ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:8px">${esc(rows.map(r=>r.join('\t')).join('\n'))}</textarea>
       <div class="acts"><button class="btn pri" id="mcopy">Kopier tabellen</button><button class="btn" id="mcopyn">Kopier bare navn, telefon og e-post</button><span class="note" id="mcopied"></span></div>`}
 }
+/* ---------- import av navneliste ---------- */
+function parseTable(txt){txt=String(txt||'').replace(/\r\n?/g,'\n');const first=txt.split('\n').find(l=>l.trim())||'';const d=first.includes('\t')?'\t':first.includes(';')?';':',';
+  const rows=[];let row=[],cell='',q=false;for(let i=0;i<txt.length;i++){const ch=txt[i];
+    if(q){if(ch==='"'){if(txt[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch;continue}
+    if(ch==='"'&&cell===''){q=true;continue}if(ch===d){row.push(cell);cell='';continue}if(ch==='\n'){row.push(cell);rows.push(row);row=[];cell='';continue}cell+=ch}
+  row.push(cell);rows.push(row);return rows.map(r=>r.map(c=>c.trim())).filter(r=>r.some(c=>c))}
+const normP=t=>String(t||'').toLowerCase().replace(/[–—]/g,'-').replace(/\bskive(r)?\b/g,'').replace(/\s*-\s*/g,'-').replace(/[():.]/g,' ').replace(/\s+/g,' ').trim();
+function sesFromText(t){const l=t.toLowerCase(),day=(l.match(/\b(mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag)\b/)||[])[1],pj=(l.match(/pulje\s*(\d+)/)||[])[1];if(!day&&!pj)return null;
+  const hit=crew.sessions.filter(s=>{const n=(s.name+' '+(s.day||'')).toLowerCase();return(!day||n.includes(day))&&(!pj||new RegExp('pulje\\s*'+pj+'\\b').test(n))});return hit.length?hit:[]}
+function stripSes(t){return t.replace(/\b(mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag)(er)?\b/gi,'').replace(/pulje\s*\d+/gi,'').replace(/\brenndager\b/gi,'').replace(/[:\s]+$/,'').replace(/\s+/g,' ').trim()}
+const splitNames=t=>String(t||'').split(/,|\/|\s+og\s+|\n|&/).map(x=>x.replace(/\(.*?\)/g,'').trim()).filter(x=>x&&!/^[A-ZÆØÅ]\d+$/.test(x)&&!/^(de som|ved behov|x+)$/i.test(x));
+let lastImport=null;
+function importNames(txt,opts){const rows=parseTable(txt);if(!rows.length)return{err:'Fant ingen rader.'};
+  const H=rows[0].map(c=>c.toLowerCase());const col=re=>H.findIndex(c=>re.test(c));let ci={post:col(/oppgave|rolle|post|funksjon/),navn:col(/^navn|navn$/),okt:col(/økt|pulje|dag/),tlf:col(/tlf|telefon|mobil/),ep:col(/e-?post|mail/),klubb:col(/klubb|lag/)};
+  let body=rows;if(ci.post>=0&&ci.navn>=0)body=rows.slice(1);else ci={post:0,navn:1,okt:-1,tlf:2,ep:3,klubb:-1};
+  lastImport=JSON.stringify(crew);const posts=crewPosts(),res={placed:0,newp:0,over:0,miss:[],newPost:0,rows:0};
+  const person=(nm,r)=>{let p=crew.people.find(x=>x.name.toLowerCase()===nm.toLowerCase());if(!p){p={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:nm,tlf:'',epost:'',klubb:''};crew.people.push(p);res.newp++}
+    const one=splitNames(r[ci.navn]).length===1;if(one){if(ci.tlf>=0&&r[ci.tlf]&&!p.tlf)p.tlf=r[ci.tlf];if(ci.ep>=0&&r[ci.ep]&&!p.epost)p.epost=r[ci.ep];if(ci.klubb>=0&&r[ci.klubb]&&!p.klubb)p.klubb=r[ci.klubb]}return p};
+  for(const r of body){const raw=r[ci.post]||'',names=splitNames(r[ci.navn]);if(!raw||!names.length)continue;res.rows++;
+    let S=ci.okt>=0&&r[ci.okt]?sesFromText(r[ci.okt]):null;if(!S)S=sesFromText(raw);if(S&&!S.length){res.miss.push(raw+' (fant ikke økta)');continue}S=S||crew.sessions;
+    const key=normP(stripSes(raw));let cand=posts.filter(p=>normP(p.name)===key);
+    if(!cand.length)cand=posts.filter(p=>p.role&&normP((ROLES[p.role]||{}).n||'')===key);
+    if(!cand.length)cand=posts.filter(p=>normP(p.name).startsWith(key)||key.startsWith(normP(p.name)));
+    if(!cand.length){if(!opts.create){res.miss.push(raw);continue}const nm=stripSes(raw).replace(/\s*\(\d+\s*stk\)\.?/i,'').trim();let x=crew.extra.find(e=>normP(e.name)===normP(nm));
+      if(!x){x={id:'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:nm,area:opts.area||'Annet',n:names.length};crew.extra.push(x);posts.push({key:x.id,name:x.name,area:x.area,n:x.n,extra:1});res.newPost++}else x.n=Math.max(x.n,names.length);
+      cand=[posts.find(p=>p.key===x.id)];cand[0].n=x.n}
+    for(const s of S){let i=0;for(const nm of names){const pr=person(nm,r);
+        let tgt=cand.find(p=>asgOf(p.key,s.id).length<needOf(p,s.id)&&!asgOf(p.key,s.id).includes(pr.id));
+        if(cand.some(p=>asgOf(p.key,s.id).includes(pr.id)))continue;
+        if(!tgt){tgt=cand[Math.min(i,cand.length-1)];res.over++}
+        ((crew.asg[tgt.key]=crew.asg[tgt.key]||{})[s.id]=crew.asg[tgt.key][s.id]||[]).push(pr.id);if(crew.off[tgt.key])delete crew.off[tgt.key][s.id];res.placed++;i++}}}
+  return res}
 function crewPanel(o){const ps=crewPosts().filter(p=>p.obj===o.id);if(!ps.length)return'';let h='<h3>Mannskap</h3>';
   if(o.type==='bem'){const p=ps[0];h+=crew.sessions.map(s=>{const nd=needOf(p,s.id),A=asgOf(p.key,s.id);return`<div class="note" style="margin:0 0 4px;border-left:3px solid ${STCOL[postStatus(p,s.id)]};padding-left:8px"><b>${esc(s.name)}:</b> ${nd?(A.map(id=>esc(pplOf(id).name)).join(', ')||'ingen')+` (${A.length}/${nd})`:'trengs ikke'}</div>`}).join('')}
   else{let need=0,have=0;for(const p of ps)for(const s of crew.sessions){const nd=needOf(p,s.id);need+=nd;have+=Math.min(nd,asgOf(p.key,s.id).length)}h+=`<div class="note" style="margin:0 0 6px">${have} av ${need} plasser fylt i ${crew.sessions.length} økter.</div>`}
   return h+`<button class="btn" data-act="crew" style="margin:2px 0 10px">Fordel mannskap …</button>`}
-function openCrew(tab,post){if(tab)mtab=tab;mpost=post||null;if(post){const p=crewPosts().find(x=>x.obj===post);mfilt=p?p.area:''}crewUI();document.getElementById('mmodal').classList.add('on')}
-function closeCrew(){document.getElementById('mmodal').classList.remove('on');save();panel();render()}
+function openCrew(tab,post){setHH();if(document.getElementById('amodal').classList.contains('on'))closeAcc();if(tab)mtab=tab;mpost=post||null;if(post){const p=crewPosts().find(x=>x.obj===post);mfilt=p?p.area:''}crewUI();document.getElementById('mmodal').classList.add('on');viewTabs()}
+function closeCrew(){document.getElementById('mmodal').classList.remove('on');save();panel();render();viewTabs()}
 function copyText(t,msg){const m=document.getElementById(msg);try{navigator.clipboard.writeText(t).then(()=>{m.textContent='Kopiert.'},()=>{m.textContent='Kopiering ble ikke tillatt. Merk teksten og kopier selv.'})}catch(x){m.textContent='Kopiering ble ikke tillatt. Merk teksten og kopier selv.'}}
 document.getElementById('mmodal').addEventListener('click',e=>{const t=e.target.closest('button')||e.target,d=t.dataset||{};
-  if(e.target.id==='mmodal'||t.id==='mclose'){closeCrew();return}
+  if(t.id==='mclose'){closeCrew();return}
   if(d.mtab){mtab=d.mtab;crewUI();return}
   if(t.id==='mpostclr'){mpost=null;crewUI();return}
   if(d.mrm){const [k,sid,pid]=d.mrm.split('~');const L=(crew.asg[k]||{})[sid]||[];crew.asg[k][sid]=L.filter(x=>x!==pid);crewUI();save();render();return}
@@ -1170,6 +1212,10 @@ document.getElementById('mmodal').addEventListener('click',e=>{const t=e.target.
     crewUI();save();document.getElementById('mpastemsg').textContent=n+' personer lagt til.';return}
   if(d.msdel){crew.sessions=crew.sessions.filter(s=>s.id!==d.msdel);if(crew.view===d.msdel)crew.view=crew.sessions[0].id;crewUI();save();render();return}
   if(t.id==='msadd'){const id='s'+Date.now().toString(36);crew.sessions.push({id,name:'Ny økt',day:'',from:'',to:''});crewUI();save();return}
+  if(t.id==='mimpgo'){const r=importNames(document.getElementById('mimp').value,{create:document.getElementById('mimpc').checked,area:document.getElementById('mimpa').value});
+    const msg=r.err?`<div class="note bad">${esc(r.err)}</div>`:`<div class="note ok" style="margin-top:8px">✓ ${r.rows} rader lest. ${r.placed} navn plassert, ${r.newp} nye personer${r.newPost?`, ${r.newPost} nye poster`:''}.${r.over?` ${r.over} navn ble satt over behovet.`:''}</div>`+(r.miss.length?`<div class="note bad" style="margin-top:6px"><b>Fant ikke post for:</b><br>${r.miss.map(esc).join('<br>')}</div>`:'');
+    crewUI();save();render();document.getElementById('mimpres').innerHTML=msg+'<p class="note">Se resultatet under Fordeling.</p>';return}
+  if(t.id==='mimpundo'){if(lastImport){crew=fixCrew(JSON.parse(lastImport));lastImport=null;crewUI();save();render()}return}
   if(t.id==='mcopy'){copyText(document.getElementById('mout').value,'mcopied');return}
   if(t.id==='mcopyn'){const ids=new Set();for(const k in crew.asg)for(const sid in crew.asg[k])crew.asg[k][sid].forEach(x=>ids.add(x));const ks=document.getElementById('mks').value;
     const pick=ks?new Set(Object.values(crew.asg).flatMap(v=>v[ks]||[])):ids;copyText(crew.people.filter(x=>pick.has(x.id)).map(x=>[x.name,x.tlf||'',x.epost||''].join('\t')).join('\n'),'mcopied');return}
@@ -1178,18 +1224,23 @@ document.getElementById('mmodal').addEventListener('change',e=>{const t=e.target
   if(t.id==='mview'){crew.view=t.value;save();render();return}
   if(t.id==='mfilt'){mfilt=t.value;crewUI();return}
   if(t.id==='mks'||t.id==='mka'){crewUI();return}
+  if(t.id==='mfile'&&t.files&&t.files[0]){const fl=t.files[0];if(/\.xlsx?$/i.test(fl.name)){document.getElementById('mfilen').textContent='Excel-filer (.xlsx) kan ikke leses i skissen. Lagre som CSV i Excel, eller merk cellene og lim inn.';return}
+    const rd=new FileReader();rd.onload=()=>{document.getElementById('mimp').value=rd.result;document.getElementById('mfilen').textContent=fl.name+' er lastet. Trykk «Les inn».'};rd.readAsText(fl,'utf-8');return}
   if(d.madd&&t.value){const [k,sid]=d.madd.split('~');((crew.asg[k]=crew.asg[k]||{})[sid]=crew.asg[k][sid]||[]).push(t.value);crewUI();save();render();return}
   if(d.mp){const x=pplOf(d.mp);if(x){x[d.mk]=t.value;save();if(d.mk==='name')crewUI()}return}
   if(d.ms){const s=sesOf(d.ms);if(s){s[d.sk]=t.value;save();crewUI()}return}
 });
-document.getElementById('crewb').onclick=()=>openCrew();
 document.getElementById('crewleg').addEventListener('click',e=>{if(e.target.id==='crewlegb')openCrew('ford')});
-function openAcc(tab){if(tab)atab=tab;accUI();document.getElementById('amodal').classList.add('on')}
-function closeAcc(){document.getElementById('amodal').classList.remove('on');save();panel();render()}
-document.getElementById('accb').onclick=()=>openAcc();
+function setHH(){document.documentElement.style.setProperty('--hh',document.querySelector('header').getBoundingClientRect().bottom+'px')}
+function viewTabs(){const v=document.getElementById('mmodal').classList.contains('on')?'mannskap':document.getElementById('amodal').classList.contains('on')?'akk':'kart';document.querySelectorAll('[data-view]').forEach(b=>{b.classList.toggle('on',b.dataset.view===v);b.setAttribute('aria-selected',b.dataset.view===v)})}
+function setView(v){setHH();if(v!=='mannskap'&&document.getElementById('mmodal').classList.contains('on'))closeCrew();if(v!=='akk'&&document.getElementById('amodal').classList.contains('on'))closeAcc();if(v==='mannskap')openCrew();if(v==='akk')openAcc();viewTabs()}
+document.querySelector('.views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view)});
+window.addEventListener('resize',setHH);
+function openAcc(tab){setHH();if(document.getElementById('mmodal').classList.contains('on'))closeCrew();if(tab)atab=tab;accUI();document.getElementById('amodal').classList.add('on');viewTabs()}
+function closeAcc(){document.getElementById('amodal').classList.remove('on');save();panel();render();viewTabs()}
+
 document.getElementById('aclose').onclick=closeAcc;
 document.getElementById('amodal').addEventListener('click',e=>{const t=e.target.closest('button')||e.target;
-  if(e.target.id==='amodal'){closeAcc();return}
   if(t.dataset.atab){atab=t.dataset.atab;accUI();return}
   if(t.dataset.zrm){acc.zones=acc.zones.filter(z=>z.id!==t.dataset.zrm);acc.cards.forEach(c=>{c.z=c.z.filter(x=>x!==t.dataset.zrm);c.opt=c.opt.filter(x=>x!==t.dataset.zrm)});acc.people.forEach(p=>p.opt=p.opt.filter(x=>x!==t.dataset.zrm));accUI();save();render()}
   if(t.dataset.krm){acc.cards=acc.cards.filter(c=>c.id!==t.dataset.krm);acc.people=acc.people.filter(p=>p.cat!==t.dataset.krm);accUI();save();render()}

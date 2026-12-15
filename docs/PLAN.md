@@ -349,7 +349,8 @@ Mål: planlegge mannskapet som trengs for å gjennomføre rennet, og knytte hver
 - Kontaktinfo kan slettes etter rennet. Vi legger opp til at planen kan kopieres til neste år uten personopplysninger.
 
 **Prøves i skissen nå (15.12)**
-- Knappen «Mannskapsplan» åpner fordelingen med fanene Fordeling, Mannskap, Økter og Kopier liste.
+- Øverst er det tre hovedvalg: **Kart**, **Mannskap** og **Soner og akkreditering**. Mannskap har fanene Fordeling, Mannskap, Økter, Last opp liste og Kopier liste.
+- **Last opp liste:** en CSV-fil eller innlimte celler fra Excel med kolonnene Oppgave og Navn (valgfritt Økt, Telefon, E-post og Klubb). Navnene plasseres på poster med samme navn eller rolle. «pulje 1 lørdag» i teksten styrer økta. Oppgaver uten post kan bli nye poster. Importen kan angres. I den ferdige løsningen kan .xlsx leses direkte.
 - **Poster:** alt personell i kartet (egne punkter og skytebanemalen) blir poster automatisk. Poster uten plass i kartet, f.eks. sekretariat, ledelse og kiosk, legges til i fordelingen.
 - **Fordeling:** én rad per post, gruppert per område, og én kolonne per økt. Navn velges fra en nedtrekksliste. Ledige personer vises først, og de som står på noe i samme tidsrom merkes «opptatt». «Trengs ikke» tar en post ut av en økt.
 - **Mannskap:** personer med navn, telefon, e-post og klubb, legges inn én og én eller limes inn fra Excel. «Tidligere» viser hvor personen har stått i andre planer.
