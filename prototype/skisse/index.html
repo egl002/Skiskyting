@@ -782,7 +782,7 @@ function render(){
   svg.innerHTML=`<defs>${acc.zones.map(z=>`<pattern id="hz_${z.id}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="${z.col}" fill-opacity=".12"/><path d="M0 0V10" stroke="${z.col}" stroke-width="3" stroke-opacity=".45"/></pattern>`).join('')}</defs>`+s;
   svg.classList.toggle('draw',tool!=='velg');
   scaleBar();sumbar(C);layers(C);
-  {const L=document.getElementById('crewleg'),sv=crew.view&&sesOf(crew.view);L.style.display=sv&&!hidden.has('Personell')&&!field&&crewPosts().length?'block':'none';
+  {const L=document.getElementById('crewleg'),sv=crew.view&&sesOf(crew.view);L.style.display=sv&&crew.people.length&&!hidden.has('Personell')&&!field&&crewPosts().length?'block':'none';
    if(sv)L.innerHTML=`<b>Bemanning ${esc(sv.name)}</b> <button class="lnk" id="crewlegb">endre</button><br>`+[['full','fylt'],['part','delvis'],['empty','tom'],['off','trengs ikke']].map(([k,t])=>`<span style="display:inline-flex;align-items:center;gap:4px;margin-right:8px"><i style="width:10px;height:10px;border-radius:50%;border:3px solid ${STCOL[k]};display:inline-block"></i>${t}</span>`).join('')}
   if(field)fieldList();
 }
@@ -1099,7 +1099,7 @@ function postStatus(p,sid){const nd=needOf(p,sid);if(!nd)return'off';const h=asg
 const STCOL={full:'#2e9e44',part:'#f29d0c',empty:'#d62828',off:'#9aa3ad'};
 function crewNames(key){const sv=crew.view&&sesOf(crew.view);if(!sv)return'';const A=asgOf(key,sv.id);return A.length?A.map(id=>pplOf(id).name).join(', '):''}
 let selPers=null;
-function statRing(key,q,r){if(!crew.view||!sesOf(crew.view)||hidden.has('Personell'))return'';const p=crewPosts().find(x=>x.key===key);if(!p)return'';const st=postStatus(p,crew.view);
+function statRing(key,q,r){if(!crew.people.length||!crew.view||!sesOf(crew.view)||hidden.has('Personell'))return'';const p=crewPosts().find(x=>x.key===key);if(!p)return'';const st=postStatus(p,crew.view);
   return`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(r+3.5).toFixed(1)}" fill="none" stroke="${STCOL[st]}" stroke-width="3" pointer-events="none"${st==='off'?' stroke-dasharray="3 3"':''}/>`}
 function crewHistory(name){const n=String(name||'').trim().toLowerCase(),r=[];if(!n)return r;
   for(const id in store.plans){if(id===store.cur)continue;const pl=store.plans[id],c=pl.crew;if(!c||!c.people)continue;const pp=c.people.find(x=>String(x.name).trim().toLowerCase()===n);if(!pp)continue;
