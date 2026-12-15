@@ -392,7 +392,13 @@ const korW=o=>{const w1=Math.max(.5,+o.props.w||6),w2=o.props.w2==null||o.props.
 const wTxt=o=>{const [a,b]=korW(o);return Math.abs(a-b)<.01?fmt(a):fmt(a)+'–'+fmt(b)};
 const korEdges=o=>{const p=linePts(o),c=cum(p),L=c.at(-1)||1,[w1,w2]=korW(o),h=i=>(w1+(w2-w1)*c[i]/L)/2;return[offLine(p,h),offLine(p,i=>-h(i))]};
 const isLop=o=>o.type==='mone'&&o.props.kor&&o.props.lop;
-const monePaths=o=>{if(isLop(o))return[];if(o.type==='mone'&&o.props.kor)return korEdges(o);return[linePts(o)]};
+const korOps=o=>Array.isArray(o.props.ops)?o.props.ops:[];
+// åpninger i korridoren: s=0 høyre side, s=1 venstre side (sett i tegneretningen), a=midten i meter fra start langs den siden, w=bredde
+function cutEdge(p,cuts){const c=cum(p),L=c.at(-1)||0;if(!cuts.length)return[p];
+  const iv=cuts.map(k=>[Math.max(0,k.a-k.w/2),Math.min(L,k.a+k.w/2)]).filter(v=>v[1]>v[0]).sort((x,y)=>x[0]-y[0]);
+  const r=[];let s0=0;for(const [a,b] of iv){if(a-s0>=.5)r.push(slice(p,c,s0,a));s0=Math.max(s0,b)}if(L-s0>=.5)r.push(slice(p,c,s0,L));return r}
+const korSides=o=>{const e=korEdges(o),ops=korOps(o);return e.map((p,i)=>cutEdge(p,ops.filter(k=>(+k.s||0)===i).map(k=>({a:+k.a||0,w:Math.max(0,+k.w||0)}))))};
+const monePaths=o=>{if(isLop(o))return[];if(o.type==='mone'&&o.props.kor)return korSides(o).flat();return[linePts(o)]};
 const moneCount=o=>monePaths(o).reduce((a,p)=>a+moneN(plen(p),+o.props.gap,o.type==='ring'),0);
 const moneLen=o=>monePaths(o).reduce((a,p)=>a+plen(p),0);
 const linePts=o=>(o.type==='mone'||o.type==='flyt')&&o.props.smooth?cr(o.pts,false):o.type==='ring'?cr(o.pts,true):o.pts;
@@ -675,6 +681,7 @@ function render(){
     if(o.type==='mal'){const b=B[o.id]||build(o);s+=`<path d="${pth(b.box,1)}" class="selo"/>`;
       if(b.oph&&!field){const q=scr(b.oph.p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="8" class="h oph" data-oph="1"><title>Dra for å flytte åpningen</title></circle>`}}
     else{const lp=labelPt(o);s+=txt([lp[0],lp[1]-3],selLabel(o,C),'lbl big keep')}
+    if(o.type==='mone'&&o.props.kor&&!isLop(o)&&!o.locked&&!field&&korOps(o).length){const E=korEdges(o);korOps(o).forEach((k,i)=>{const p=E[+k.s||0],q=scr(at(p,cum(p),+k.a||0).p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="8" class="h oph" data-kop="${i}"><title>Dra for å flytte åpningen</title></circle>`})}
     if(!o.locked&&o.type!=='mal'&&!field){
       const closed=o.type==='ring'||o.type==='omrade'||o.type==='sone',n=o.pts.length;
       for(let i=0;i<(closed?n:n-1);i++){const a=o.pts[i],b=o.pts[(i+1)%n],q=scr([(a[0]+b[0])/2,(a[1]+b[1])/2]);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5" class="hm" data-m="${i}"/>`}
@@ -779,6 +786,13 @@ function num(k,label,v,step,min,unit){return`<label class="f"><span>${label}${un
 function matExtra(q,ks){let x='';const m=ks.map(k=>q[k]||'fransk');
   if(m.includes('reklame'))x+=`<label class="f"><span>Sponsorrekkefølge for reklamerammene</span><input type="text" data-k="pat" value="${esc(q.pat||'ASKO×3, BAMA×3')}"></label>`;
   if(m.includes('toy'))x+=`<label class="f"><span>Budskap på tøygjerdet</span><input type="text" data-k="msg" value="${esc(q.msg||'')}"></label>`;return x}
+function opUI(o){const E=korEdges(o),Ls=E.map(p=>plen(p));
+  return`<h3>Åpninger i korridoren</h3>`+korOps(o).map((k,i)=>{const si=+k.s||0;return`<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin:0 0 8px">
+   <div class="row2"><label class="f"><span>Side</span><select data-opk="s" data-oi="${i}"><option value="1"${si===1?' selected':''}>Venstre</option><option value="0"${si===0?' selected':''}>Høyre</option></select></label>
+   <label class="f"><span>Bredde (m)</span><input type="number" step="0.5" min="0.5" data-opk="w" data-oi="${i}" value="${k.w}"></label></div>
+   <label class="f"><span>Plassering: ${fmt(+k.a||0)} m fra start</span><input type="range" min="0" max="${Ls[si].toFixed(1)}" step="0.5" data-opk="a" data-oi="${i}" value="${k.a}"></label>
+   <button class="btn" data-act="opdel" data-oi="${i}">Fjern åpningen</button></div>`}).join('')+
+  `<button class="btn" data-act="opadd" style="margin:0 0 6px">+ Legg til åpning</button><div class="note" style="margin:0 0 8px">Venstre og høyre gjelder sett i tegneretningen, fra start. Dra den røde prikken i kartet for å flytte en åpning, også over til den andre siden.</div>`}
 function panel(){
   const o=objs.find(x=>x.id===sel);document.body.classList.toggle('hassel',!!o);
   if(!o){right.innerHTML=`<div class="empty"><h2>Ingenting valgt</h2><p>Velg et objekt i kartet eller i laglisten, eller tegn noe nytt med verktøyene.</p><ul><li>Gjerder og mønepanner: klikk punkter, og dobbeltklikk eller trykk Ferdig for å avslutte.</li><li>Maler legges ut i riktig størrelse etter håndboken, og er låst.</li><li>Dra i de hvite håndtakene for å endre form, og i de blå for å legge til punkter.</li></ul></div>`;return}
@@ -788,7 +802,7 @@ function panel(){
   if(o.type==='toy')f+=`<label class="f"><span>Budskap / sponsor</span><input type="text" data-k="msg" value="${esc(q.msg||'')}"></label>`;
   if(o.type==='reklame')f+=`<div class="row2">${num('fl','Rammelengde',q.fl,.5,.5,'m')}</div><label class="f"><span>Sponsorrekkefølge (gjentas)</span><input type="text" data-k="pat" value="${esc(q.pat)}"></label><div class="note">Skriv f.eks. «ASKO×3, BAMA×3». Sponsorer: ${Object.keys(SP).map(s=>`<span style="color:${SP[s]};font-weight:600">${s}</span>`).join(', ')}.</div>`;
   if((o.type==='mone'&&!isLop(o))||o.type==='ring')f+=`<label class="f"><span>Avstand mellom mønepanner</span><select data-k="gap">${GAPS.map(([v,t])=>`<option value="${v}"${+q.gap===v?' selected':''}>${t}</option>`).join('')}${GAPS.some(g=>g[0]===+q.gap)?'':`<option selected value="${q.gap}">${fmt(q.gap)} m</option>`}</select></label>`+num('gap','Eller egen avstand',q.gap,.5,0,'m');
-  if(o.type==='mone')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="kor"${q.kor?' checked':''}> ${isLop(o)?'Løype med bredde':'Korridor (mønepanner på begge sider)'}</label>`+(q.kor?`<div class="row2">${num('w','Bredde ved start',q.w==null?6:q.w,.5,.5,'m')}${num('w2','Bredde ved slutt',q.w2==null||q.w2===''?(q.w==null?6:q.w):q.w2,.5,.5,'m')}</div><div class="note" style="margin:-4px 0 8px">Bredden endres jevnt fra start til slutt. Start er der du begynte å tegne.</div><button class="btn" data-act="rev" style="margin:0 0 8px">Bytt start og slutt</button>`+`<label class="chk"><input type="checkbox" data-k="fill"${q.fill!==false?' checked':''}> Vis løypa med blå farge</label><label class="chk"><input type="checkbox" data-k="lop"${q.lop?' checked':''}> Bare løype (uten mønepanner)</label>`:'');
+  if(o.type==='mone')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="kor"${q.kor?' checked':''}> ${isLop(o)?'Løype med bredde':'Korridor (mønepanner på begge sider)'}</label>`+(q.kor?`<div class="row2">${num('w','Bredde ved start',q.w==null?6:q.w,.5,.5,'m')}${num('w2','Bredde ved slutt',q.w2==null||q.w2===''?(q.w==null?6:q.w):q.w2,.5,.5,'m')}</div><div class="note" style="margin:-4px 0 8px">Bredden endres jevnt fra start til slutt. Start er der du begynte å tegne.</div><button class="btn" data-act="rev" style="margin:0 0 8px">Bytt start og slutt</button>`+`<label class="chk"><input type="checkbox" data-k="fill"${q.fill!==false?' checked':''}> Vis løypa med blå farge</label><label class="chk"><input type="checkbox" data-k="lop"${q.lop?' checked':''}> Bare løype (uten mønepanner)</label>`+(isLop(o)?'':opUI(o)):'');
   if(o.type==='sone'||o.type==='port'||o.type==='omrade'){const G=lastG||accGraph(),pl=o.type==='port'&&G.ports[o.id],zsel=(lab,none)=>`<label class="f"><span>${lab}</span><select data-k="zone">${none?`<option value=""${q.zone?'':' selected'}>Ingen</option>`:''}${acc.zones.map(z=>`<option value="${z.id}"${q.zone===z.id?' selected':''}>${esc(z.code)} – ${esc(z.name)}</option>`).join('')}</select></label>`;
     if(o.type==='sone')f+=zsel('Sone')+`<label class="f"><span>Stengt av med</span><select data-k="fence">${[['ingen','Ikke gjerdet (bare markert)'],['fransk','Franskgjerder'],['plast','Plastgjerde']].map(([v,t])=>`<option value="${v}"${(q.fence||'ingen')===v?' selected':''}>${t}</option>`).join('')}</select></label>`+(zoneFenced(o)?`<div class="note" style="margin:-2px 0 8px">Kontrollpunkter som står på gjerdet, blir åpninger (${portsOn(o).length} nå).</div>`:'');
     if(o.type==='omrade')f+=zsel('Akkrediteringssone',1);
@@ -863,6 +877,11 @@ function pread(){
 }
 let editKey=null;
 right.addEventListener('input',e=>{
+  if(e.target.dataset.opk){const o=objs.find(x=>x.id===sel),el=e.target,k=korOps(o)[+el.dataset.oi];if(!o||!k)return;
+    const key=o.id+'op'+el.dataset.oi+el.dataset.opk;if(editKey!==key){commit();editKey=key}
+    let v=parseFloat(el.value);if(!isFinite(v))return;if(el.dataset.opk==='w')v=Math.max(.5,v);
+    k[el.dataset.opk]=v;if(el.dataset.opk==='s'){const p=korEdges(o)[v];k.a=Math.min(+k.a||0,plen(p))}
+    render();if(el.tagName==='SELECT'){panel();editKey=null}else{pread();const sp=el.closest('label').querySelector('span');if(el.dataset.opk==='a')sp.textContent=`Plassering: ${fmt(v)} m fra start`}save();return}
   const k=e.target.dataset.k,o=objs.find(x=>x.id===sel);if(!k||!o)return;
   if(editKey!==o.id+k){commit();editKey=o.id+k}
   const el=e.target;let v=el.type==='checkbox'?el.checked:el.type==='number'||el.type==='range'?parseFloat(el.value):el.value;
@@ -882,7 +901,9 @@ right.addEventListener('click',e=>{
   if(e.target.id==='del')delSel();
   if(e.target.id==='pclose'){sel=null;panel();render()}
   if(e.target.id==='editacc'){openAcc('sjekk');return}
-  if(e.target.dataset.act==='rev'){const o=objs.find(x=>x.id===sel);if(!o)return;commit();o.pts.reverse();render();save();return}
+  if(e.target.dataset.act==='opadd'){const o=objs.find(x=>x.id===sel);if(!o)return;commit();if(!Array.isArray(o.props.ops))o.props.ops=[];const E=korEdges(o);o.props.ops.push({s:1,a:+(plen(E[1])/2).toFixed(1),w:6});render();panel();save();return}
+  if(e.target.dataset.act==='opdel'){const o=objs.find(x=>x.id===sel);if(!o)return;commit();o.props.ops.splice(+e.target.dataset.oi,1);render();panel();save();return}
+  if(e.target.dataset.act==='rev'){const o=objs.find(x=>x.id===sel);if(!o)return;commit();const E0=korEdges(o).map(p=>plen(p));korOps(o).forEach(k=>{const si=+k.s||0;k.a=+(E0[si]-(+k.a||0)).toFixed(1);k.s=1-si});o.pts.reverse();render();panel();save();return}
   if(e.target.id==='dup'){const o=objs.find(x=>x.id===sel);if(!o)return;commit();const c=JSON.parse(JSON.stringify(o));c.id='o'+(++nid);c.name=o.name+' (kopi)';c.locked=false;
     if(c.pts)c.pts=c.pts.map(p=>[p[0]+5,p[1]+5]);if(c.type==='mal')c.props.o=[c.props.o[0]+10,c.props.o[1]+10];objs.push(c);select(c.id)}
 });
@@ -1088,6 +1109,7 @@ svg.addEventListener('pointerdown',e=>{document.getElementById('layq').classList
   if(tool.startsWith('tpl:')){addTpl(tool.slice(4),w);return}
   const o=objs.find(x=>x.id===sel);
   if(t.dataset.oph&&o){commit();drag={m:'oph'};return}
+  if(t.dataset.kop!=null&&o){commit();drag={m:'kop',i:+t.dataset.kop};return}
   if(t.dataset.h!=null&&o){commit();drag={m:'v',i:+t.dataset.h};return}
   if(t.dataset.m!=null&&o){commit();const i=+t.dataset.m;o.pts.splice(i+1,0,w);drag={m:'v',i:i+1};render();return}
   if(t.dataset.id){
@@ -1108,12 +1130,13 @@ svg.addEventListener('pointermove',e=>{
   if(drag.m==='oph'&&o){const {outer,oc}=build(o).oph,Po=oc.at(-1);let best=0,bd=1e9;
     for(let i=1;i<outer.length;i++){const a=outer[i-1],b=outer[i],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy||1,f=Math.max(0,Math.min(1,((w[0]-a[0])*dx+(w[1]-a[1])*dy)/l2)),d=Math.hypot(a[0]+dx*f-w[0],a[1]+dy*f-w[1]);if(d<bd){bd=d;best=oc[i-1]+f*(oc[i]-oc[i-1])}}
     o.props.opc=+(best/Po*100).toFixed(1);render();const r=document.querySelector('[data-k="opc"]');if(r)r.value=o.props.opc}
+  if(drag.m==='kop'&&o){const k=korOps(o)[drag.i];if(k){const E=korEdges(o);let best=null;E.forEach((p,si)=>{const r=projRing(p,cum(p),w);if(!best||r.d<best.d)best={...r,si}});k.s=best.si;k.a=+best.s.toFixed(1);render();pread()}}
   if(drag.m==='move'&&o){if(!drag.c){commit();drag.c=true}const dx=w[0]-drag.w[0],dy=w[1]-drag.w[1];
     if(o.type==='mal')o.props.o=[drag.orig[0]+dx,drag.orig[1]+dy];else o.pts=drag.orig.map(p=>[p[0]+dx,p[1]+dy]);render()}
 });
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
   if(drag&&drag.m==='pan'&&!drag.moved&&drag.bg&&sel&&!field){sel=null;panel();render()}
-  if(drag&&(drag.m==='v'||drag.m==='move'||drag.m==='oph')){save();if(drag.m==='oph')panel()}drag=null};
+  if(drag&&(drag.m==='v'||drag.m==='move'||drag.m==='oph'||drag.m==='kop')){save();if(drag.m==='oph'||drag.m==='kop')panel()}drag=null};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 svg.addEventListener('dblclick',e=>{if(draft){const p=draft.pts;if(p.length>2&&d2(p.at(-1),p.at(-2))*view.k<8)p.pop();finish()}});
 svg.addEventListener('wheel',e=>{e.preventDefault();const s=loc(e),w=wld(...s),k=Math.max(.6,Math.min(40,view.k*Math.exp(-e.deltaY*.0015)));view.k=k;view.x=w[0]-s[0]/k;view.y=w[1]-s[1]/k;render()},{passive:false});
