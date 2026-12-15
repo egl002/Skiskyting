@@ -306,9 +306,11 @@ let lastRole='lopevakt';
 const AREAS=['Ledelse','Sekretariat','Standplass','Start og mål','Løype','Vakt og adgang','Parkering','Sanitet','Rigg','Annet'];
 const ROLE_AREA={ansv:'Standplass',ass:'Standplass',kurv:'Standplass',avtr:'Standplass',visi:'Standplass',vism:'Standplass',head:'Standplass',forv:'Standplass',kost:'Standplass',taster:'Standplass',ekst:'Standplass',vapu:'Standplass',skytebane:'Standplass',straff:'Standplass',
  lopevakt:'Løype',kryss:'Løype',starter:'Start og mål',mal:'Start og mål',tid:'Start og mål',speaker:'Start og mål',vapen:'Vakt og adgang',vakt:'Vakt og adgang',parkering:'Parkering',sanitet:'Sanitet',rigg:'Rigg',annet:'Annet'};
-const defSessions=()=>[{id:'s1',name:'Lørdag pulje 1',day:'Lørdag',from:'08:40',to:'11:45'},{id:'s2',name:'Lørdag pulje 2',day:'Lørdag',from:'13:00',to:'16:00'},{id:'s3',name:'Søndag pulje 1',day:'Søndag',from:'08:40',to:'11:45'},{id:'s4',name:'Søndag pulje 2',day:'Søndag',from:'13:00',to:'16:00'}];
+const DAYS=['Mandag','Tirsdag','Onsdag','Torsdag','Fredag','Lørdag','Søndag'],STYPES={renn:'Renn',trening:'Offisiell trening',annet:'Annet'},TREN_AREAS=['Ledelse','Standplass','Løype','Sanitet'];
+const defSessions=()=>[{id:'s0',name:'Offisiell trening fredag',day:'Fredag',type:'trening',from:'12:15',to:'15:00',areas:TREN_AREAS.slice()},{id:'s1',name:'Lørdag pulje 1',day:'Lørdag',type:'renn',from:'08:40',to:'11:45'},{id:'s2',name:'Lørdag pulje 2',day:'Lørdag',type:'renn',from:'13:00',to:'16:00'},{id:'s3',name:'Søndag pulje 1',day:'Søndag',type:'renn',from:'08:40',to:'11:45'},{id:'s4',name:'Søndag pulje 2',day:'Søndag',type:'renn',from:'13:00',to:'16:00'}];
 const defCrew=()=>({sessions:defSessions(),people:[],extra:[],asg:{},off:{},view:'s1'});
 let crew=defCrew();
+const sortSes=()=>crew.sessions.sort((a,b)=>(DAYS.indexOf(a.day)-DAYS.indexOf(b.day))||((tmin(a.from)??9999)-(tmin(b.from)??9999)));
 function fixCrew(c){c=c||defCrew();for(const k of ['people','extra'])if(!Array.isArray(c[k]))c[k]=[];if(!Array.isArray(c.sessions)||!c.sessions.length)c.sessions=defSessions();if(!c.asg)c.asg={};if(!c.off)c.off={};if(c.view==null)c.view=c.sessions[0].id;return c}
 /* fast personelloppsett på standplass (fra standplasslista 2026). per = én person per så mange skiver */
 const STAND=[['ansv',1],['ass',1],['kurv',1],['avtr',4],['visi',3],['vism',2],['head',2],['forv',1],['kost',3],['taster',0,3],['ekst',0,3],['vapu',0,4]];
@@ -1088,7 +1090,7 @@ function crewPosts(L){const r=[];
   return r}
 const sesOf=id=>crew.sessions.find(x=>x.id===id);
 const pplOf=id=>crew.people.find(x=>x.id===id);
-const needOf=(p,sid)=>crew.off[p.key]&&crew.off[p.key][sid]?0:p.n;
+const needOf=(p,sid)=>{if(crew.off[p.key]&&crew.off[p.key][sid])return 0;const s=sesOf(sid);if(s&&Array.isArray(s.areas)&&s.areas.length&&!s.areas.includes(p.area))return 0;return p.n};
 const asgOf=(key,sid)=>((crew.asg[key]||{})[sid]||[]).filter(pid=>pplOf(pid));
 const tmin=t=>{const m=/^(\d{1,2})[:.](\d{2})$/.exec(String(t||'').trim());return m?+m[1]*60+ +m[2]:null};
 function overlap(a,b){if(a.id===b.id)return true;if(!a.day||a.day!==b.day)return false;const a0=tmin(a.from),a1=tmin(a.to),b0=tmin(b.from),b1=tmin(b.to);if(a0==null||a1==null||b0==null||b1==null)return false;return a0<b1&&b0<a1}
@@ -1118,7 +1120,7 @@ function crewUI(){
     const show=posts.filter(p=>(!mfilt||p.area===mfilt)&&(!mpost||p.obj===mpost));
     let h=`<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:8px"><label class="f"><span>Område</span>${areaSel('mfilt',mfilt,'Alle områder')}</label>${mpost?`<button class="btn" id="mpostclr">Vis alle poster</button>`:''}<span class="note" style="flex:1;min-width:200px">Velg navn i nedtrekkslisten for å sette folk på en post. «Trengs ikke» tar en post ut av en økt, for eksempel våpenutlegging i pulje 1.</span></div>`;
     if(st.clash.length)h+=`<div class="note bad" style="margin:0 0 8px">${st.clash.slice(0,6).map(c=>`<b>${esc(pplOf(c.pid).name)}</b> står både på ${esc(st.pk[c.a.key].name)} (${esc(sesOf(c.a.sid).name)}) og ${esc(st.pk[c.b.key].name)} (${esc(sesOf(c.b.sid).name)}).`).join('<br>')}${st.clash.length>6?'<br>…':''}</div>`;
-    h+=`<div style="overflow:auto"><table class="stack crew"><thead><tr><th>Post</th>${S.map(s=>`<th>${esc(s.name)}<br><small style="font-weight:400;color:var(--mute)">${esc(s.from)}–${esc(s.to)}</small></th>`).join('')}</tr></thead><tbody>`;
+    h+=`<div style="overflow:auto"><table class="stack crew"><thead><tr><th>Post</th>${S.map(s=>`<th>${esc(s.name)}<br><small style="font-weight:400;color:var(--mute)">${esc(s.day||'')} ${esc(s.from)}–${esc(s.to)}${s.type==='trening'?' · trening':''}</small></th>`).join('')}</tr></thead><tbody>`;
     for(const a of AREAS){const ps=show.filter(p=>p.area===a);if(!ps.length)continue;
       h+=`<tr class="ar"><td colspan="${S.length+1}"><b>${a}</b> <small style="color:var(--mute)">${ps.reduce((x,p)=>x+S.reduce((y,s)=>y+needOf(p,s.id),0),0)} plasser</small></td></tr>`;
       for(const p of ps){h+=`<tr><td><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.col};margin-right:6px"></span>${esc(p.name)}${p.extra?` <small style="color:var(--mute)">(ikke i kartet)</small> <button class="lnk" data-mxdel="${p.key}" title="Fjern posten">×</button>`:''}<br><small style="color:var(--mute)">${p.n} per økt</small></td>`;
@@ -1139,7 +1141,9 @@ function crewUI(){
       `</tbody></table></div><div class="acts"><button class="btn" id="mpadd">+ Legg til person</button></div>
       <h3 style="margin-top:14px">Lim inn liste</h3><p class="note" style="margin:0 0 6px">Én person per linje: navn, telefon, e-post og klubb, skilt med semikolon eller tabulator (rett fra Excel).</p><textarea id="mpaste" rows="4" style="width:100%;font:14px inherit;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea><div class="acts"><button class="btn" id="mpastego">Legg til fra listen</button><span class="note" id="mpastemsg"></span></div>`}
   if(mtab==='okt'){
-    el.innerHTML=`<p class="note" style="margin:0 0 8px">Øktene er kolonnene i fordelingen. Økter samme dag med overlappende tid gir varsel om noen står to steder.</p>`+S.map(s=>`<div class="row2" style="grid-template-columns:minmax(0,1fr) 110px 90px 90px auto;align-items:end;margin:4px 0"><label class="f"><span>Navn</span><input type="text" data-ms="${s.id}" data-sk="name" value="${esc(s.name)}"></label><label class="f"><span>Dag</span><input type="text" data-ms="${s.id}" data-sk="day" value="${esc(s.day)}"></label><label class="f"><span>Fra</span><input type="text" data-ms="${s.id}" data-sk="from" value="${esc(s.from)}"></label><label class="f"><span>Til</span><input type="text" data-ms="${s.id}" data-sk="to" value="${esc(s.to)}"></label>${S.length>1?`<button class="btn" data-msdel="${s.id}">Fjern</button>`:'<span></span>'}</div>`).join('')+`<div class="acts"><button class="btn" id="msadd">+ Legg til økt</button></div>`}
+    el.innerHTML=`<p class="note" style="margin:0 0 8px">Øktene er kolonnene i fordelingen, sortert etter dag og tid. Legg inn renn og offisiell trening fra torsdag til søndag, eller andre dager. Økter samme dag med overlappende tid gir varsel om noen står to steder. Velg hvilke områder som trengs i hver økt. Offisiell trening trenger for eksempel ikke sekretariat og parkering.</p>`+S.map(s=>{const ar=Array.isArray(s.areas)&&s.areas.length?s.areas:null;return`<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px"><div class="row2" style="grid-template-columns:minmax(0,1fr) 120px 160px 80px 80px auto;align-items:end"><label class="f"><span>Navn</span><input type="text" data-ms="${s.id}" data-sk="name" value="${esc(s.name)}"></label><label class="f"><span>Dag</span><select data-ms="${s.id}" data-sk="day">${DAYS.map(d=>`<option${s.day===d?' selected':''}>${d}</option>`).join('')}${s.day&&!DAYS.includes(s.day)?`<option selected>${esc(s.day)}</option>`:''}</select></label><label class="f"><span>Type</span><select data-ms="${s.id}" data-sk="type">${Object.entries(STYPES).map(([k,v])=>`<option value="${k}"${(s.type||'renn')===k?' selected':''}>${v}</option>`).join('')}</select></label><label class="f"><span>Fra</span><input type="text" data-ms="${s.id}" data-sk="from" value="${esc(s.from)}" placeholder="08:40"></label><label class="f"><span>Til</span><input type="text" data-ms="${s.id}" data-sk="to" value="${esc(s.to)}" placeholder="11:45"></label>${S.length>1?`<button class="btn" data-msdel="${s.id}">Fjern</button>`:'<span></span>'}</div>
+      <details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px">Områder som trengs: <b>${ar?ar.join(', '):'Alle'}</b></summary><div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px">${AREAS.map(a=>`<label class="chk" style="min-height:30px;font-size:13px"><input type="checkbox" data-msa="${s.id}" value="${a}"${!ar||ar.includes(a)?' checked':''}> ${a}</label>`).join('')}</div></details></div>`}).join('')+
+      `<div class="acts"><button class="btn" data-msnew="renn">+ Renn</button><button class="btn" data-msnew="trening">+ Offisiell trening</button><button class="btn" data-msnew="annet">+ Annen økt</button></div>`}
   if(mtab==='imp'){
     el.innerHTML=`<p class="note" style="margin:0 0 8px">Last opp eller lim inn en liste med oppgaver og navn, f.eks. funksjonærlista fra i fjor. Navnene plasseres på postene med samme navn eller rolle. Har en rolle flere poster (f.eks. løypevakter), fylles de i rekkefølge.</p>
       <div class="box" style="font-size:13px;margin:0 0 10px"><b>Format:</b> første rad med kolonnenavn. Disse kjennes igjen: <b>Oppgave</b> (eller Rolle/Post), <b>Navn</b>, og valgfritt <b>Økt</b>, <b>Telefon</b>, <b>E-post</b> og <b>Klubb</b>.<br>Flere navn i samme celle skilles med komma, skråstrek eller «og». Står det «pulje 1 lørdag» i oppgaven eller i Økt, havner navnene bare i den økta. Ellers gjelder de alle økter.<br>Eksempel: <code>Taster 1-3: pulje 1 lørdag</code> → posten «Taster skive 1–3», Lørdag pulje 1.</div>
@@ -1164,9 +1168,9 @@ function parseTable(txt){txt=String(txt||'').replace(/\r\n?/g,'\n');const first=
     if(ch==='"'&&cell===''){q=true;continue}if(ch===d){row.push(cell);cell='';continue}if(ch==='\n'){row.push(cell);rows.push(row);row=[];cell='';continue}cell+=ch}
   row.push(cell);rows.push(row);return rows.map(r=>r.map(c=>c.trim())).filter(r=>r.some(c=>c))}
 const normP=t=>String(t||'').toLowerCase().replace(/[–—]/g,'-').replace(/\bskive(r)?\b/g,'').replace(/\s*-\s*/g,'-').replace(/[():.]/g,' ').replace(/\s+/g,' ').trim();
-function sesFromText(t){const l=t.toLowerCase(),day=(l.match(/\b(mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag)\b/)||[])[1],pj=(l.match(/pulje\s*(\d+)/)||[])[1];if(!day&&!pj)return null;
-  const hit=crew.sessions.filter(s=>{const n=(s.name+' '+(s.day||'')).toLowerCase();return(!day||n.includes(day))&&(!pj||new RegExp('pulje\\s*'+pj+'\\b').test(n))});return hit.length?hit:[]}
-function stripSes(t){return t.replace(/\b(mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag)(er)?\b/gi,'').replace(/pulje\s*\d+/gi,'').replace(/\brenndager\b/gi,'').replace(/[:\s]+$/,'').replace(/\s+/g,' ').trim()}
+function sesFromText(t){const l=t.toLowerCase(),day=(l.match(/\b(mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag)\b/)||[])[1],pj=(l.match(/pulje\s*(\d+)/)||[])[1],tr=/trening/.test(l);if(!day&&!pj&&!tr)return null;
+  const hit=crew.sessions.filter(s=>{const n=(s.name+' '+(s.day||'')).toLowerCase();return(!day||n.includes(day))&&(!pj||new RegExp('pulje\\s*'+pj+'\\b').test(n))&&(!tr||s.type==='trening')});return hit.length?hit:[]}
+function stripSes(t){return t.replace(/\boffisiell trening\b|\btrening\b/gi,'').replace(/\b(mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag)(er)?\b/gi,'').replace(/pulje\s*\d+/gi,'').replace(/\brenndager\b/gi,'').replace(/[:\s]+$/,'').replace(/\s+/g,' ').trim()}
 const splitNames=t=>String(t||'').split(/,|\/|\s+og\s+|\n|&/).map(x=>x.replace(/\(.*?\)/g,'').trim()).filter(x=>x&&!/^[A-ZÆØÅ]\d+$/.test(x)&&!/^(de som|ved behov|x+)$/i.test(x));
 let lastImport=null;
 function importNames(txt,opts){const rows=parseTable(txt);if(!rows.length)return{err:'Fant ingen rader.'};
@@ -1211,7 +1215,9 @@ document.getElementById('mmodal').addEventListener('click',e=>{const t=e.target.
     for(const l of L){if(crew.people.some(x=>x.name.toLowerCase()===l[0].toLowerCase()))continue;crew.people.push({id:'m'+Date.now().toString(36)+n,name:l[0],tlf:l[1]||'',epost:l[2]||'',klubb:l[3]||''});n++}
     crewUI();save();document.getElementById('mpastemsg').textContent=n+' personer lagt til.';return}
   if(d.msdel){crew.sessions=crew.sessions.filter(s=>s.id!==d.msdel);if(crew.view===d.msdel)crew.view=crew.sessions[0].id;crewUI();save();render();return}
-  if(t.id==='msadd'){const id='s'+Date.now().toString(36);crew.sessions.push({id,name:'Ny økt',day:'',from:'',to:''});crewUI();save();return}
+  if(d.msnew){const id='s'+Date.now().toString(36),ty=d.msnew,last=crew.sessions[crew.sessions.length-1],day=last?last.day:'Lørdag';
+    const ns=ty==='trening'?{id,name:'Offisiell trening '+day.toLowerCase(),day,type:ty,from:'12:00',to:'15:00',areas:TREN_AREAS.slice()}:ty==='renn'?{id,name:day+' renn',day,type:ty,from:'10:00',to:'14:00'}:{id,name:'Ny økt',day,type:ty,from:'',to:''};
+    crew.sessions.push(ns);sortSes();crewUI();save();const inp=document.querySelector(`[data-ms="${id}"][data-sk="name"]`);if(inp){inp.closest('div[style]').style.outline='2px solid var(--blue)';inp.scrollIntoView({block:'center'});inp.focus();inp.select()}return}
   if(t.id==='mimpgo'){const r=importNames(document.getElementById('mimp').value,{create:document.getElementById('mimpc').checked,area:document.getElementById('mimpa').value});
     const msg=r.err?`<div class="note bad">${esc(r.err)}</div>`:`<div class="note ok" style="margin-top:8px">✓ ${r.rows} rader lest. ${r.placed} navn plassert, ${r.newp} nye personer${r.newPost?`, ${r.newPost} nye poster`:''}.${r.over?` ${r.over} navn ble satt over behovet.`:''}</div>`+(r.miss.length?`<div class="note bad" style="margin-top:6px"><b>Fant ikke post for:</b><br>${r.miss.map(esc).join('<br>')}</div>`:'');
     crewUI();save();render();document.getElementById('mimpres').innerHTML=msg+'<p class="note">Se resultatet under Fordeling.</p>';return}
@@ -1228,7 +1234,8 @@ document.getElementById('mmodal').addEventListener('change',e=>{const t=e.target
     const rd=new FileReader();rd.onload=()=>{document.getElementById('mimp').value=rd.result;document.getElementById('mfilen').textContent=fl.name+' er lastet. Trykk «Les inn».'};rd.readAsText(fl,'utf-8');return}
   if(d.madd&&t.value){const [k,sid]=d.madd.split('~');((crew.asg[k]=crew.asg[k]||{})[sid]=crew.asg[k][sid]||[]).push(t.value);crewUI();save();render();return}
   if(d.mp){const x=pplOf(d.mp);if(x){x[d.mk]=t.value;save();if(d.mk==='name')crewUI()}return}
-  if(d.ms){const s=sesOf(d.ms);if(s){s[d.sk]=t.value;save();crewUI()}return}
+  if(d.ms){const s=sesOf(d.ms);if(s){if(d.sk==='day'&&s.day)s.name=s.name.replace(new RegExp(s.day,'i'),m=>m[0]===m[0].toUpperCase()?t.value:t.value.toLowerCase());s[d.sk]=t.value;if(d.sk==='type'&&t.value==='trening'&&!(s.areas&&s.areas.length))s.areas=TREN_AREAS.slice();sortSes();save();crewUI();render()}return}
+  if(d.msa){const s=sesOf(d.msa);if(s){const on=[...document.querySelectorAll(`[data-msa="${d.msa}"]`)].filter(x=>x.checked).map(x=>x.value);s.areas=on.length===AREAS.length?null:on;save();crewUI();render();const det=document.querySelector(`[data-msa="${d.msa}"]`);if(det)det.closest('details').open=true}return}
 });
 document.getElementById('crewleg').addEventListener('click',e=>{if(e.target.id==='crewlegb')openCrew('ford')});
 function setHH(){document.documentElement.style.setProperty('--hh',document.querySelector('header').getBoundingClientRect().bottom+'px')}
@@ -1429,9 +1436,9 @@ function exampleCrew(){const c=defCrew();
   const H=['Taster skive 4–6','Løypevakt','Avtrekkskontroll','Målfunksjonær','Koster','Starter','Sekretariat'];c.people.forEach((p,i)=>{if(i%3===0)p.hist='2026: '+H[i%H.length]});
   c.extra=[{id:'x1',name:'Rennleder',area:'Ledelse',n:1},{id:'x2',name:'Sekretariatsleder',area:'Sekretariat',n:1},{id:'x3',name:'Resultatservice',area:'Sekretariat',n:2},{id:'x4',name:'Startnummerutdeling',area:'Sekretariat',n:2},{id:'x5',name:'Kiosk',area:'Annet',n:3}];
   const save0=crew;crew=c;const posts=crewPosts(EXAMPLE.objs);crew=save0;
-  for(const p of posts)if(p.role==='vapu'){c.off[p.key]={s1:true,s3:true}}
+  for(const p of posts)if(p.role==='vapu'){c.off[p.key]={s0:true,s1:true,s3:true}}
   let k=0;const N=c.people.length;
-  c.sessions.forEach((s,si)=>{let i=si*11;for(const p of posts){if(c.off[p.key]&&c.off[p.key][s.id])continue;
+  c.sessions.forEach((s,si)=>{let i=si*11;for(const p of posts){if(c.off[p.key]&&c.off[p.key][s.id])continue;if(s.areas&&s.areas.length&&!s.areas.includes(p.area))continue;
     let fill=p.n;if((k++)%9===4)fill=Math.max(0,p.n-1);if(p.area==='Parkering'&&si===3)fill=0;
     const L=[];for(let j=0;j<fill;j++){L.push(c.people[i%N].id);i++}(c.asg[p.key]=c.asg[p.key]||{})[s.id]=L}});
   // én dobbeltbooking for å vise varselet

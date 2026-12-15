@@ -350,6 +350,7 @@ Mål: planlegge mannskapet som trengs for å gjennomføre rennet, og knytte hver
 
 **Prøves i skissen nå (15.12)**
 - Øverst er det tre hovedvalg: **Kart**, **Mannskap** og **Soner og akkreditering**. Mannskap har fanene Fordeling, Mannskap, Økter, Last opp liste og Kopier liste.
+- **Økter:** hver økt har dag (mandag–søndag), type (renn, offisiell trening eller annet), tidsrom og hvilke områder som trengs. Offisiell trening bruker som standard ledelse, standplass, løype og sanitet. Øktene sorteres etter dag og tid, så renn og trening fra torsdag til søndag kan legges inn. Eksempelet har offisiell trening fredag i tillegg til to puljer lørdag og søndag.
 - **Last opp liste:** en CSV-fil eller innlimte celler fra Excel med kolonnene Oppgave og Navn (valgfritt Økt, Telefon, E-post og Klubb). Navnene plasseres på poster med samme navn eller rolle. «pulje 1 lørdag» i teksten styrer økta. Oppgaver uten post kan bli nye poster. Importen kan angres. I den ferdige løsningen kan .xlsx leses direkte.
 - **Poster:** alt personell i kartet (egne punkter og skytebanemalen) blir poster automatisk. Poster uten plass i kartet, f.eks. sekretariat, ledelse og kiosk, legges til i fordelingen.
 - **Fordeling:** én rad per post, gruppert per område, og én kolonne per økt. Navn velges fra en nedtrekksliste. Ledige personer vises først, og de som står på noe i samme tidsrom merkes «opptatt». «Trengs ikke» tar en post ut av en økt.
