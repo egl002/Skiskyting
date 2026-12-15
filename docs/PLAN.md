@@ -192,6 +192,7 @@ Hver fase avsluttes med en demo og din godkjenning.
 | **6 Feltmodus** | Mobil-layout, GPS-posisjon, «naviger til», avkrysning (satt ut / ikke satt ut), **avvik med bilde og kommentar**, GPX/KML/CSV med koordinater | Testet ute: finne og krysse av objekter på et ekte stadion |
 | **7 Egne kart m.m.** | Flere utskriftsvarianter (per lag, per område), opplasting av eget bilde eller kart. Ved behov: offline | Eget flyfoto fungerer |
 | **8 Akkreditering** | Soner med farge og kode, adgangsmatrise (hvem kommer inn hvor), kontrollpunkter, eget kartlag og utskrift av sonekart | Et sonekart kan skrives ut og brukes av vakter og akkrediteringen |
+| **9 Mannskapsplan** | Poster i kartet (personell), dager og puljer, mannskapsregister, fordeling av personer på poster, varsler om tomme poster og dobbeltbooking, import fra Excel, utskrift og vaktkort med kart. Mannskapet kan åpne sin egen post på mobil (bygger på fase 6) | Funksjonærlista for et helt renn kan lages i verktøyet i stedet for i Excel |
 
 Rekkefølgen gir tidlig nytte: etter fase 2 kan verktøyet allerede brukes til mengdeberegning.
 
@@ -322,3 +323,33 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 | Status i felt | «Satt ut / ikke satt ut» holder, men det er nyttig å kunne ta bilde av avvik | Feltmodus får avvik med bilde og kommentar (fase 6). Bildene lagres i Supabase Storage |
 
 **Åpent:** hvilke krav Bruse-rennene har (sponsorer, antall rammer, eksklusivitet), så det kan legges inn som eget regelsett.
+
+## 17. Mannskapsplan (neste store del, forslag 15.12)
+
+Mål: planlegge mannskapet som trengs for å gjennomføre rennet, og knytte hver oppgave til et sted i kartet. Utgangspunktet er funksjonærlista fra standplass (ASKO/Buskerud 2026).
+
+**Begreper**
+- **Post:** et sted i kartet med én rolle og et antall personer, f.eks. «Taster skive 1–3» eller «Avtrekkskontroll». Postene finnes allerede i skissen som personell (egne punkter og det faste oppsettet i skytebanemalen).
+- **Økt:** dag og pulje med tidsrom, f.eks. «Lørdag pulje 1, 08:40–11:45». Økter defineres per plan. Konkurransene i planen kan brukes som utgangspunkt.
+- **Behov:** hvor mange personer en post trenger i hver økt. Standard er antallet på posten. Det kan slås av for enkelte økter, f.eks. våpenutlegging bare i pulje 2.
+- **Mannskap:** register over personer med navn, telefon, e-post, klubb og merknad.
+- **Tildeling:** en person på en post i en økt, med oppmøtetid og oppmøtested.
+
+**Funksjoner**
+- Tabellvisning som ligner dagens Excel-ark: poster nedover, økter bortover og navn i cellene. Tomme plasser markeres.
+- Kartet viser postene med fargekode: full, delvis bemannet eller tom.
+- Varsler om tomme poster, og om en person står på to poster i økter som overlapper.
+- Én oppgave kan dekke en gruppe, f.eks. «Taster 1–3», og dette følger antall skiver i skytebanemalen.
+- Import fra Excel/CSV med kolonnene tidspunkt, oppmøtested, oppgave, navn og kommentar, og eksport tilbake.
+- Utskrift: liste per økt og per post, og vaktkort per person med kartutsnitt, oppmøte og kontaktperson.
+- På mobil (fase 6): hver person kan åpne sin post med en lenke og bli vist veien dit med GPS.
+
+**Personvern**
+- Navn, telefon og e-post er personopplysninger. De lagres bare i den lukkede delen som krever admin-kode, og aldri i visningslenken eller i en offentlig skisse.
+- Kontaktinfo kan slettes etter rennet. Vi legger opp til at planen kan kopieres til neste år uten personopplysninger.
+
+**Åpne spørsmål**
+- Skal mannskapsregisteret være felles for klubben (gjenbruk fra år til år) eller per plan?
+- Skal folk kunne melde seg på selv (skjema med ønsket oppgave og tidspunkt), eller fordeler dere alt selv?
+- Trengs utsending av SMS eller e-post fra verktøyet, eller holder en liste som kan kopieres?
+- Skal det kunne lages en mannskapsplan for hele arenaen (løype, start/mål, parkering, sanitet) i samme verktøy, eller bare for standplass først?
