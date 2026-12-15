@@ -225,7 +225,8 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
   - **Skytebanen** går i retning nordøst–sørvest, og det skytes mot sørøst.
   - **Mål** og **start** ligger ved siden av hverandre nordvest for standplass og går parallelt med den. Start ligger nærmest den nordøstre enden.
   - **Strafferunden** ligger sørvest for skytebanen, ved løypa inn mot stadion.
-- Eksempeldataene i skissen i Fase 0 plasseres etter dette, i riktig målestokk.
+  - **Løperne** går ut fra start mot vest og kommer inn til mål fra øst (avklart 15.12).
+- Eksempelplanen i skissen er arrangørens egen Geilo-plan, tegnet i skissen 15.12.
 
 ## 12. Startfelt og konkurranser (avklart 15.12)
 
@@ -266,6 +267,11 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - Eget verktøy (tast L): tegn midtlinjen med myke svinger og velg bredden (standard 6 m). Løypa fylles med blått og tas ikke med i materialuttrekket. Lengde og flate vises.
 - Det kommer et varsel hvis løypa er smalere enn 6 m.
 - Med én avkrysning kan en løype bli en korridor med mønepanner på begge sider, og tilbake igjen.
+
+**Utstyr (punkter)**
+- Eget verktøy (tast E): klikk der utstyret skal stå og velg type. Typene er tidtakingsloop, kamera, skilt, container, smørebod, smøretrailer, telt, toalett, strømpunkt og annet.
+- Containere, boder, trailere, telt og toaletter tegnes i riktig størrelse (kan endres) og kan roteres. En tidtakingsloop er en strek på tvers av løypa. Et kamera viser hvilken vei det peker. Et skilt får egen tekst.
+- Alt utstyr får en merknad (f.eks. strøm, nummer, ansvarlig) og telles per type i uttrekket.
 
 **Publikumsflyt**
 - Egen linjetype i lilla med piler som viser retning. Den kan være en myk kurve, kan gå begge veier og kan snus.
