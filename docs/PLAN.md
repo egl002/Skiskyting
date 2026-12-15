@@ -187,10 +187,10 @@ Hver fase avsluttes med en demo og din godkjenning.
 | **1 Fundament** | Prosjektoppsett, CI, flyfoto fra Kartverket, layout, datamodell, beregningsmodul med tester | Du kan åpne appen, finne stadion og se tom plan |
 | **2 Gjerder og mønepanner** | Franske gjerder, plastgjerder, reklame (uten sponsor), mønepanner med avstandsvalg og soner, ring/oval med håndtak, uttrekk i bunnfeltet | Alle typer kan tegnes, og tallene stemmer med testede regnestykker |
 | **3 Maler** | Mål, start (sprint, jakt, felles), strafferunde (NSSF-maler), skytebane. Låsing, utvidelse og regelsjekk | Malene legges ut i riktig målestokk og kontrolleres mot skissene |
-| **4 Sponsorer og uttrekk** | Sponsorregister, kobling av plakater, mønsterfyll, 3-på-rad-sjekk, uttrekk som CSV per type, sponsor og område | Et komplett uttrekk kan brukes i riggplanen |
+| **4 Sponsorer, uttrekk og arenakart** | Sponsorregister, kobling av plakater, mønsterfyll, 3-på-rad-sjekk, uttrekk som CSV per type, sponsor og område. **Arenaoversikt som A3/PDF** med gjerder, mønepanner, reklame og utstyr, tegnforklaring og antall | Et komplett uttrekk og et utskrevet arenakart kan brukes i riggplanen |
 | **5 Deling og samarbeid** | Planer i skyen, visningslenke, admin-kode, navnemerking av endringer, sanntidsoppdatering | To personer redigerer samme plan samtidig, og en tredje ser på via visningslenke |
-| **6 Feltmodus** | Mobil-layout, GPS-posisjon, «naviger til», avkrysning, GPX/KML/CSV med koordinater | Testet ute: finne og krysse av objekter på et ekte stadion |
-| **7 Utskrift, egne kart m.m.** | A3/PDF med tegnforklaring og uttrekk, opplasting av eget bilde eller kart. Ved behov: offline | Utskrift og eget flyfoto fungerer |
+| **6 Feltmodus** | Mobil-layout, GPS-posisjon, «naviger til», avkrysning (satt ut / ikke satt ut), **avvik med bilde og kommentar**, GPX/KML/CSV med koordinater | Testet ute: finne og krysse av objekter på et ekte stadion |
+| **7 Egne kart m.m.** | Flere utskriftsvarianter (per lag, per område), opplasting av eget bilde eller kart. Ved behov: offline | Eget flyfoto fungerer |
 | **8 Akkreditering** | Soner med farge og kode, adgangsmatrise (hvem kommer inn hvor), kontrollpunkter, eget kartlag og utskrift av sonekart | Et sonekart kan skrives ut og brukes av vakter og akkrediteringen |
 
 Rekkefølgen gir tidlig nytte: etter fase 2 kan verktøyet allerede brukes til mengdeberegning.
@@ -298,3 +298,19 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 **Kartlag**
 - Menyen «Kartlag» oppe til venstre i kartet slår av og på: maler, gjerder, reklame, mønepanner, løypefarge, områder, publikum, akkreditering og tekst/etiketter.
 - Valget lagres per plan, slik at et «publikumskart» eller et «akkrediteringskart» kan vises med få klikk.
+
+## 16. Avklart med arrangøren etter testing av skissen (15.12)
+
+| Tema | Avklaring | Betyr for løsningen |
+|---|---|---|
+| Plan og regelsett | Én plan per arrangement. Regelsettet velges per plan, fordi rennene har ulike krav (f.eks. ASKO Cup og Bruse) | Regelsett lagres som data (sponsorkrav, eksklusivitet), så nye kan legges til uten ny kode. Ny plan kan starte som kopi av en tidligere plan |
+| Variasjon gjennom helgen | Gjerder, reklame, soner og utstyr står likt hele helgen | Bare innredningen av startfeltet varierer per konkurranse, som i dag |
+| Gjerdelengder | Elementlengdene kan variere, men totallengden er det viktigste | Elementlengde per gjerdetype kan settes per plan. Totalt antall meter vises alltid |
+| Reklame | Dere har egne rammer, så antallet rammer er det som trengs | Uttrekket viser rammer per sponsor og totalt, som i dag |
+| Sponsorer | Det som finnes i skissen, holder | Ingen sponsoravtaler eller kontrakter i systemet |
+| Akkreditering per dag | Folk får tilgang på ulike dager, men det styres når akkrediteringen lages | Planen beskriver soner og adgang. Dager håndteres i akkrediteringsprosessen, ikke i kartet |
+| Tilgang | Én admin-kode per plan holder | Ingen roller eller delvis redigering |
+| Viktigste utdata | En oversikt over hele arenaen med gjerder, mønepanner, reklame osv. tegnet inn | Arenakart som A3/PDF flyttes fram til fase 4 |
+| Status i felt | «Satt ut / ikke satt ut» holder, men det er nyttig å kunne ta bilde av avvik | Feltmodus får avvik med bilde og kommentar (fase 6). Bildene lagres i Supabase Storage |
+
+**Åpent:** hvilke krav Bruse-rennene har (sponsorer, antall rammer, eksklusivitet), så det kan legges inn som eget regelsett.
