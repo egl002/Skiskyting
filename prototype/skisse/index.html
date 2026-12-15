@@ -136,7 +136,12 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
 .fi b{display:block}.fi small{color:var(--mute)}
 .fi input[type=checkbox]{width:24px;height:24px}
 .fi.dn{opacity:.55}
-@media (max-width:1450px){header label.hidem{display:none}}
+@media (max-width:1400px){header label.hidem{display:none}}
+@media (max-width:1700px){.wide2{display:none}header{gap:8px}}
+@media (max-width:1500px){#saved{display:none}}
+@media (max-width:1340px){.wide1{display:none}}
+@media (max-width:1130px){.wide3{display:none}}
+@media (max-width:1023px){#comp{max-width:120px!important}#planb{max-width:130px!important}#rules{max-width:110px}header{gap:6px;padding:8px}}
 @media (max-width:860px){
  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "mt" "map" "foot"}
  #left{display:none}
@@ -157,16 +162,16 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
 <body>
 <div id="app">
 <header>
-  <h1><span class="tgt"></span>Stadionplan</h1><button class="btn" id="planb" title="Planer" style="max-width:260px;overflow:hidden;text-overflow:ellipsis"><span id="pname">Plan</span> ▾</button><span class="sub hidem" id="saved"></span>
-  <nav class="views" role="tablist" aria-label="Visning"><button data-view="kart" role="tab" class="on">Kart</button><button data-view="mannskap" role="tab">Mannskap</button><button data-view="akk" role="tab">Soner og akkreditering</button></nav>
+  <h1><span class="tgt"></span><span class="wide1">Stadionplan</span></h1><button class="btn" id="planb" title="Planer" style="max-width:260px;overflow:hidden;text-overflow:ellipsis"><span id="pname">Plan</span> ▾</button><span class="sub hidem" id="saved"></span>
+  <nav class="views" role="tablist" aria-label="Visning"><button data-view="kart" role="tab" class="on">Kart</button><button data-view="mannskap" role="tab">Mannskap</button><button data-view="akk" role="tab" title="Soner og akkreditering">Soner<span class="wide3"> og akkreditering</span></button></nav>
   <span class="sp"></span>
   <label class="hidem" for="comp" style="font-size:13px;color:var(--mute)">Konkurranse</label>
   <select id="comp" style="width:auto;max-width:220px"></select>
-  <button class="btn" id="compb" title="Helgens konkurranser">Konkurranser</button>
+  <button class="btn" id="compb" title="Rediger helgens konkurranser" aria-label="Rediger helgens konkurranser">✎<span class="wide2"> Konkurranser</span></button>
   <label class="hidem" for="rules" style="font-size:13px;color:var(--mute)">Regelsett</label>
   <select id="rules" style="width:auto"><option value="klubb">Klubbrenn</option><option value="asko">ASKO Cup</option><option value="nm">NM</option></select>
-  <button class="btn" id="undo" title="Angre (Ctrl+Z)">↶<span class="hidem">Angre</span></button>
-  <button class="btn" id="redo" title="Gjør om (Ctrl+Y)">↷<span class="hidem">Gjør om</span></button>
+  <button class="btn" id="undo" title="Angre (Ctrl+Z)">↶<span class="wide2"> Angre</span></button>
+  <button class="btn" id="redo" title="Gjør om (Ctrl+Y)">↷<span class="wide2"> Gjør om</span></button>
   <button class="btn" id="share">Del</button>
   <button class="btn" id="fieldb">Feltmodus</button>
 </header>
@@ -1295,7 +1300,7 @@ const KEY='stadionplan-skisse-geilo-v2',PKEY='stadionplan-skisse-planer-v1';
 let store={cur:null,plans:{}};
 const tstr=t=>new Date(t).toLocaleString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 function save(){const pl=store.plans[store.cur];if(!pl)return;crew.postNames=Object.fromEntries(crewPosts().map(p=>[p.key,p.name]));Object.assign(pl,{objs,rules,comps,ac,acc,crew,hidden:[...hidden],updated:Date.now()});
-  try{localStorage.setItem(PKEY,JSON.stringify(store));document.getElementById('saved').textContent='Lagret '+new Date().toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}catch(x){document.getElementById('saved').textContent='Kunne ikke lagre i nettleseren'}}
+  try{localStorage.setItem(PKEY,JSON.stringify(store));{const tx='Lagret '+new Date().toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});document.getElementById('saved').textContent=tx;document.getElementById('planb').title='Planer · '+tx}}catch(x){document.getElementById('saved').textContent='Kunne ikke lagre i nettleseren'}}
 function newPlan(name,example){const id='p'+Date.now().toString(36);
   store.plans[id]={name:name||'Ny plan',created:Date.now(),updated:Date.now(),objs:example?seed():[],rules:example?EXAMPLE.rules:'klubb',comps:example?seedComps():[],ac:'all',acc:defAcc('ibu'),crew:example?exampleCrew():defCrew(),hidden:example?[...EXAMPLE.hidden]:[]};return id}
 function loadPlan(id){const pl=store.plans[id];if(!pl)return;store.cur=id;
