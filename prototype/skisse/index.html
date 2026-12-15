@@ -236,6 +236,7 @@ const ICON={
  toy:'<path d="M2 9h24" stroke="#2e86ab" stroke-width="6"/>',
  reklame:'<path d="M2 9h7M11 9h7M20 9h6" stroke="#d7263d" stroke-width="6"/>',
  mone:'<path d="M2 9h4M9 9h4M16 9h4M23 9h3" stroke="#1f6feb" stroke-width="3"/>',
+ kor:'<path d="M2 4h4M9 4h4M16 4h4M23 4h3M2 14h4M9 14h4M16 14h4M23 14h3" stroke="#1f6feb" stroke-width="3"/>',
  ring:'<ellipse cx="14" cy="9" rx="11" ry="6.5" fill="none" stroke="#1f6feb" stroke-width="2.5" stroke-dasharray="3 2"/>',
  omrade:'<path d="M4 3l18 2 3 10-20 1z" fill="#d6282833" stroke="#5b6470" stroke-width="2"/>',
  skytebane:'<path d="M3 14h22" stroke="#3b2a1a" stroke-width="3"/><circle cx="7" cy="4" r="2"/><circle cx="14" cy="4" r="2"/><circle cx="21" cy="4" r="2"/>',
@@ -243,7 +244,7 @@ const ICON={
  start:'<path d="M4 2v14M24 2v14" stroke="#5b6470" stroke-width="2.5"/><circle cx="10" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="12" r="2"/>',
  straff:'<rect x="3" y="2" width="22" height="14" rx="7" fill="#8fd3f755" stroke="#d62828" stroke-width="2"/>'
 };
-const TOOLS=[['velg','Velg / flytt','v'],['fransk','Franskgjerde','f'],['plast','Plastgjerde','p'],['toy','Tøygjerde','t'],['reklame','Reklamerammer','r'],['mone','Mønepanner','m'],['ring','Mønepanne-ring','o'],['omrade','Område','a'],
+const TOOLS=[['velg','Velg / flytt','v'],['fransk','Franskgjerde','f'],['plast','Plastgjerde','p'],['toy','Tøygjerde','t'],['reklame','Reklamerammer','r'],['mone','Mønepanner','m'],['kor','Mønepanne-korridor','k'],['ring','Mønepanne-ring','o'],['omrade','Område','a'],
  ['tpl:skytebane','Mal: skytebane'],['tpl:mal','Mal: målområde'],['tpl:start','Mal: start'],['tpl:straff','Mal: strafferunde']];
 
 /* ---------- geometri ---------- */
@@ -289,6 +290,13 @@ function frames(o){
   const runs=[];list.forEach(s=>{if(runs.length&&runs.at(-1)[0]===s)runs.at(-1)[1]++;else runs.push([s,1])});
   return{L,fl,n,rest:L-n*fl,list,runs};
 }
+function offLine(p,d){const n=p.length;if(n<2)return p.slice();const r=[];
+  for(let i=0;i<n;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)];let tx=b[0]-a[0],ty=b[1]-a[1];const l=Math.hypot(tx,ty)||1;tx/=l;ty/=l;
+    let k=1;if(i>0&&i<n-1){const u=[p[i][0]-a[0],p[i][1]-a[1]],ul=Math.hypot(...u)||1,c=(u[0]*tx+u[1]*ty)/ul;k=1/Math.max(.35,c)}
+    r.push([p[i][0]-ty*d*k,p[i][1]+tx*d*k])}return r}
+const monePaths=o=>{const p=linePts(o);if(o.type==='mone'&&o.props.kor){const w=Math.max(.5,+o.props.w||6)/2;return[offLine(p,w),offLine(p,-w)]}return[p]};
+const moneCount=o=>monePaths(o).reduce((a,p)=>a+moneN(plen(p),+o.props.gap,o.type==='ring'),0);
+const moneLen=o=>monePaths(o).reduce((a,p)=>a+plen(p),0);
 const linePts=o=>o.type==='mone'&&o.props.smooth?cr(o.pts,false):o.type==='ring'?cr(o.pts,true):o.pts;
 function areaFence(o){const ring=[...o.pts,o.pts[0]],P=plen(ring),op=o.props.fence?Math.min(+o.props.open||0,P):0;return{ring,P,L:o.props.fence?P-op:0,op}}
 
@@ -400,8 +408,7 @@ function build(o){
       off=(pt,k)=>[pt[0]+nv[0]*k,pt[1]+nv[1]*k];
     oph={outer,oc,p:mp};
     if(op>0){const s0=mid+op/2,s1=mid-op/2+Po,a0=((s0%Po)+Po)%Po,a1=a0+(s1-s0),seg=a1<=Po?slice(outer,oc,a0,a1):[...slice(outer,oc,a0,Po),...slice(outer,oc,0,a1-Po).slice(1)];
-      add('mone',{pts:seg,gap:q.go==null?1:+q.go});
-      for(const sg of[-1,1]){const e=at(outer,oc,((mid+sg*op/2)%Po+Po)%Po).p;add('red',{pts:[off(e,-1.5),off(e,1.5)]})}}
+      add('mone',{pts:seg,gap:q.go==null?1:+q.go});}
     else add('mone',{pts:outer,gap:q.go==null?1:+q.go,closed:1});
     if(op<15)chk.push(`Inngang/utgang skal være minst 15 m (nå ${fmt(op)} m).`);
     add('text',{p:P(0,0),dy:-9,s:`Strafferunde ${q.m==='egen'?'':'mal '+q.m.toUpperCase()}`,big:1});
@@ -429,7 +436,7 @@ function compute(){
       if(rules==='nm'){let bad=0;f.list.forEach((s,i)=>{const p=at(pts,cum(pts),(i+.5)*f.fl).p;if(s!=='BAMA'&&malBox.some(b=>inPoly(p,b)))bad++});if(bad)W.push({id,m:`NM: ${bad} rammer i målgården er ikke BAMA, som har eksklusivitet der.`})}}};
   for(const o of objs){
     if(['fransk','plast','toy','reklame'].includes(o.type))line(o.type,o.pts,o.props,o.id);
-    if(o.type==='mone'||o.type==='ring')addMone(plen(linePts(o)),+o.props.gap,o.type==='ring');
+    if(o.type==='mone'||o.type==='ring')for(const p of monePaths(o))addMone(plen(p),+o.props.gap,o.type==='ring');
     if(o.type==='omrade'){const a=areaFence(o);if(a.L){t.fransk.m+=a.L;t.fransk.n+=Math.ceil(a.L/2.3-1e-6)}}
     if(o.type==='mal'){const b=B[o.id]||(B[o.id]=build(o));
       for(const p of b.parts){if(p.mv)continue;if(p.k==='fence')line('fransk',p.pts,{},o.id);if(p.k==='bar')line(p.mat,p.pts,p.pr,o.id);if(p.k==='mone')addMone(plen(p.pts),p.gap,p.closed)}
@@ -496,7 +503,7 @@ function objSvg(o,B){
   }
   if(o.type==='fransk'||o.type==='plast'||o.type==='toy')s+=fenceSvg(o.pts,o.type,spCol(o.props.msg||''));
   if(o.type==='reklame')s+=rekSvg(o);
-  if(o.type==='mone'||o.type==='ring')s+=moneSvg(linePts(o),+o.props.gap,o.type==='ring');
+  if(o.type==='mone'||o.type==='ring'){if(o.props.kor)s+=`<path d="${pth(linePts(o))}" fill="none" stroke="#1f6feb" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="4 4"/>`;for(const p of monePaths(o))s+=moneSvg(p,+o.props.gap,o.type==='ring')}
   if(o.type==='omrade'){const a=areaFence(o);s+=`<path d="${pth(o.pts,1)}" class="area"/>`;
     if(a.L)s+=fenceSvg(slice(a.ring,cum(a.ring),a.op,a.P),'fransk');
     else s+=`<path d="${pth(o.pts,1)}" fill="none" stroke="#d62828" stroke-width="1.5" stroke-dasharray="5 4"/>`;
@@ -542,7 +549,8 @@ function render(){
   // kladd
   if(draft&&draft.pts.length){const pts=draft.cur?[...draft.pts,draft.cur]:draft.pts;
     s+=`<path d="${pth(pts,draft.type==='omrade')}" class="draft"/>`;
-    if(draft.type==='mone')s+=moneSvg(pts,1,false);else if(draft.type!=='omrade')s+=fenceSvg(pts,draft.type==='reklame'?'plast':draft.type,'#2e86ab');
+    if(draft.type==='kor'){const sp=cr(pts,false);s+=moneSvg(offLine(sp,3),1,false)+moneSvg(offLine(sp,-3),1,false)}
+    else if(draft.type==='mone')s+=moneSvg(pts,1,false);else if(draft.type!=='omrade')s+=fenceSvg(pts,draft.type==='reklame'?'plast':draft.type,'#2e86ab');
     pts.forEach(p=>{const q=scr(p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" fill="#1f6feb"/>`});
     if(draft.cur){const L=draft.type==='omrade'?plen([...pts,pts[0]]):plen(pts);s+=txt([draft.cur[0],draft.cur[1]-12/view.k],draftLabel(draft.type,L),'lbl big')}}
   // GPS
@@ -559,13 +567,14 @@ function draftLabel(type,L){
   if(type==='plast')return`${fmt(L)} m · ${Math.ceil(L/50-1e-6)} rull`;
   if(type==='toy')return`${fmt(L)} m · ${Math.ceil(L/25-1e-6)} ruller`;
   if(type==='reklame')return`${fmt(L)} m · ${Math.floor(L/4+1e-6)} rammer`;
+  if(type==='kor')return`${fmt(L)} m korridor · ca. ${2*moneN(L,1,false)} mønepanner`;
   if(type==='mone')return`${fmt(L)} m · ${moneN(L,1,false)} mønepanner`;
   if(type==='omrade')return`Omkrets ${fmt(L)} m`;
   return fmt(L)+' m';
 }
 function selLabel(o){
   if(o.type==='reklame'){const f=frames(o);return`${fmt(f.L)} m · ${f.n} rammer`}
-  if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o));return`${fmt(L)} m · ${moneN(L,+o.props.gap,o.type==='ring')} stk`}
+  if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o));return`${fmt(L)} m${o.props.kor?' korridor '+fmt(+o.props.w)+' m bred':''} · ${moneCount(o)} stk`}
   if(o.type==='omrade'){const a=areaFence(o);return`${fmt(areaOf(o.pts))} m²${a.L?' · '+Math.ceil(a.L/2.3-1e-6)+' gjerder':''}`}
   const L=plen(o.pts);
   if(o.type==='fransk')return`${fmt(L)} m · ${Math.ceil(L/2.3-1e-6)} elementer`;
@@ -608,7 +617,7 @@ function layers(C){
 function short(o){
   if(o.type==='mal')return'';
   if(o.type==='reklame')return frames(o).n+' stk';
-  if(o.type==='mone'||o.type==='ring')return moneN(plen(linePts(o)),+o.props.gap,o.type==='ring')+' stk';
+  if(o.type==='mone'||o.type==='ring')return moneCount(o)+' stk';
   if(o.type==='omrade')return fmtI(areaOf(o.pts))+' m²';
   return fmtI(plen(o.pts))+' m';
 }
@@ -628,7 +637,7 @@ function panel(){
   if(o.type==='toy')f+=`<label class="f"><span>Budskap / sponsor</span><input type="text" data-k="msg" value="${esc(q.msg||'')}"></label>`;
   if(o.type==='reklame')f+=`<div class="row2">${num('fl','Rammelengde',q.fl,.5,.5,'m')}</div><label class="f"><span>Sponsorrekkefølge (gjentas)</span><input type="text" data-k="pat" value="${esc(q.pat)}"></label><div class="note">Skriv f.eks. «ASKO×3, BAMA×3». Sponsorer: ${Object.keys(SP).map(s=>`<span style="color:${SP[s]};font-weight:600">${s}</span>`).join(', ')}.</div>`;
   if(o.type==='mone'||o.type==='ring')f+=`<label class="f"><span>Avstand mellom mønepanner</span><select data-k="gap">${GAPS.map(([v,t])=>`<option value="${v}"${+q.gap===v?' selected':''}>${t}</option>`).join('')}${GAPS.some(g=>g[0]===+q.gap)?'':`<option selected value="${q.gap}">${fmt(q.gap)} m</option>`}</select></label>`+num('gap','Eller egen avstand',q.gap,.5,0,'m');
-  if(o.type==='mone')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label>`;
+  if(o.type==='mone')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="kor"${q.kor?' checked':''}> Korridor (mønepanner på begge sider)</label>`+(q.kor?num('w','Bredde på korridoren',q.w==null?6:q.w,.5,.5,'m'):'');
   if(o.type==='omrade')f+=`<label class="f"><span>Type område</span><select data-k="kind">${AREAK.map(k=>`<option${q.kind===k?' selected':''}>${k}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" data-k="fence"${q.fence?' checked':''}> Inngjerdet med franskgjerde</label>${q.fence?num('open','Åpning / inngang',q.open,.5,0,'m'):''}${q.kind==='Våpendepot'?num('cap','Kapasitet',q.cap,10,0,'våpen'):''}`;
   if(o.type==='mal'){
     if(q.kind==='skytebane')f+=`<div class="row2">${num('n','Antall skiver',q.n,1,1)}${num('w','Banebredde',q.w,.05,2,'m')}</div>${num('d','Avstand til skiver',q.d,.5,40,'m')}`;
@@ -665,7 +674,7 @@ function pread(){
   if(o.type==='fransk'){const L=plen(o.pts);r=[[fmt(L),'meter'],[Math.ceil(L/2.3-1e-6),'elementer à 2,30 m']]}
   if(o.type==='plast'||o.type==='toy'){const L=plen(o.pts),n=Math.ceil(L/(+q.roll||1)-1e-6);r=[[fmt(L),'meter'],[n,`ruller à ${fmt(q.roll)} m`]];r.push([fmt(n*q.roll-L),'m til overs'])}
   if(o.type==='reklame'){const f=frames(o);r=[[f.n,'rammer'],[fmt(f.L),'meter'],[f.runs.length,'sponsorblokker'],[fmt(f.rest),'m ledig på slutten']]}
-  if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o)),n=moneN(L,+q.gap,o.type==='ring');r=[[n,'mønepanner'],[fmt(L),o.type==='ring'?'meter omkrets':'meter'],[fmtI(n),'kg'],[fmt(+q.gap),'m mellomrom']]}
+  if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o)),n=moneCount(o);r=q.kor?[[n,'mønepanner'],[fmt(L),'m korridor (midtlinje)'],[fmt(moneLen(o)),'m mønepanner totalt'],[fmtI(n),'kg']]:[[n,'mønepanner'],[fmt(L),o.type==='ring'?'meter omkrets':'meter'],[fmtI(n),'kg'],[fmt(+q.gap),'m mellomrom']]}
   if(o.type==='omrade'){const a=areaFence(o);r=[[fmtI(areaOf(o.pts)),'m²'],[fmt(a.P),'m omkrets']];if(a.L)r.push([Math.ceil(a.L/2.3-1e-6),'franskgjerder'],[fmt(a.op),'m åpning'])}
   if(o.type==='mal'&&(q.kind==='start'||q.kind==='mal')){
     if(q.kind==='start'){const E=startEnv(q,startTypes());r=[[`${fmt(E.back)} × ${fmt(E.half*2)}`,'m startfelt']]}else r=[[`${fmt(+q.inn+ +q.ut)} × ${fmt(q.w)}`,'m målområde']];
@@ -721,9 +730,9 @@ function toolsUI(){
   document.getElementById('mtools').innerHTML=h.join('');
   const hint={velg:'',ring:'Klikk der ringen skal ligge. Dra i håndtakene etterpå for å forme den.',omrade:'Klikk hjørnene i området. Dobbeltklikk eller trykk Ferdig.'}[tool];
   const H=document.getElementById('hint');
-  const t=tool.startsWith('tpl:')?`Klikk der ${MALER[tool.slice(4)].toLowerCase()} skal ligge.`:hint!=null?hint:`Klikk punkter for ${T[tool].n.toLowerCase()}. Dobbeltklikk eller trykk Ferdig. Esc avbryter.`;
+  const t=tool.startsWith('tpl:')?`Klikk der ${MALER[tool.slice(4)].toLowerCase()} skal ligge.`:hint!=null?hint:`Klikk punkter for ${(tool==='kor'?'midtlinjen i korridoren':T[tool].n.toLowerCase())}. Dobbeltklikk eller trykk Ferdig. Esc avbryter.`;
   document.getElementById('hintt').textContent=t;H.classList.toggle('on',!!t);
-  document.getElementById('finish').style.display=(tool in T&&tool!=='ring')?'':'none';
+  document.getElementById('finish').style.display=((tool in T||tool==='kor')&&tool!=='ring')?'':'none';
 }
 function setTool(t){if(draft&&draft.pts.length>1)finish();draft=null;tool=t;toolsUI();render()}
 document.addEventListener('click',e=>{
@@ -810,7 +819,7 @@ function defProps(t){return{fransk:{},plast:{roll:50},toy:{roll:25,msg:'Skarvere
 function nameFor(t){const n=objs.filter(o=>o.type===t).length+1;return t==='omrade'?'Område '+n:T[t].n+' '+n}
 function finish(){
   if(!draft)return;const need=draft.type==='omrade'?3:2;
-  if(draft.pts.length>=need){commit();const o={id:'o'+(++nid),type:draft.type,name:draft.type==='omrade'?'Våpendepot':nameFor(draft.type),pts:draft.pts,props:defProps(draft.type),locked:false};objs.push(o);sel=o.id}
+  if(draft.pts.length>=need){commit();const kor=draft.type==='kor',ty=kor?'mone':draft.type;const o={id:'o'+(++nid),type:ty,name:ty==='omrade'?'Våpendepot':kor?'Korridor '+(objs.filter(x=>x.props&&x.props.kor).length+1):nameFor(ty),pts:draft.pts,props:Object.assign(defProps(ty),kor?{kor:true,w:6}:{}),locked:false};objs.push(o);sel=o.id}
   draft=null;tool='velg';toolsUI();panel();render();save();
 }
 function addTpl(kind,p){
@@ -828,7 +837,7 @@ svg.addEventListener('pointerdown',e=>{
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:d2(a,b),k:view.k,c:wld((a[0]+b[0])/2,(a[1]+b[1])/2)};drag=null;return}
   const w=wld(...s),t=e.target;downAt=s;
   if(field&&t.dataset.gps){drag={m:'gps'};return}
-  if(tool in T&&tool!=='ring'){const now=Date.now();if(draft&&draft.pts.length&&now-(draft.t||0)<400&&d2(draft.pts.at(-1),w)*view.k<10){finish();return}if(!draft)draft={type:tool,pts:[]};const last=draft.pts.at(-1);if(!last||d2(last,w)*view.k>4)draft.pts.push(w);draft.t=now;render();return}
+  if((tool in T||tool==='kor')&&tool!=='ring'){const now=Date.now();if(draft&&draft.pts.length&&now-(draft.t||0)<400&&d2(draft.pts.at(-1),w)*view.k<10){finish();return}if(!draft)draft={type:tool,pts:[]};const last=draft.pts.at(-1);if(!last||d2(last,w)*view.k>4)draft.pts.push(w);draft.t=now;render();return}
   if(tool==='ring'){addRing(w);return}
   if(tool.startsWith('tpl:')){addTpl(tool.slice(4),w);return}
   const o=objs.find(x=>x.id===sel);
