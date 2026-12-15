@@ -273,6 +273,12 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - Containere, boder, trailere, telt og toaletter tegnes i riktig størrelse (kan endres) og kan roteres. En tidtakingsloop er en strek på tvers av løypa. Et kamera viser hvilken vei det peker. Et skilt får egen tekst.
 - Alt utstyr får en merknad (f.eks. strøm, nummer, ansvarlig) og telles per type i uttrekket.
 
+**Bemanning (personer)**
+- Eget verktøy (tast B): klikk der folk skal stå, og velg rolle og antall. Standardrollene er løypevakt, vakt ved kryssing/knutepunkt, taster, skytebanefunksjonær, strafferundeteller, starter, målfunksjonær, tidtaker, våpendepot, vakt/adgangskontroll, parkeringsvakt, sanitet, speaker, rigg/mannskap og annet (med eget navn).
+- Hvert punkt kan ha navn på personene (ett per linje) og en merknad, f.eks. tidsrom eller radiokanal.
+- Uttrekket viser antall personer per rolle og totalt. Kontrollpunkter merket med vakt vises for seg.
+- Åpent: rollelisten og hvor mange som kreves per konkurransetype skal avklares med arrangøren. Den kan senere brukes til varsler, som med regelsettene.
+
 **Publikumsflyt**
 - Egen linjetype i lilla med piler som viser retning. Den kan være en myk kurve, kan gå begge veier og kan snus.
 - Ligger i et eget lag («Publikum») som kan skjules. Den tas ikke med i materialuttrekket.
