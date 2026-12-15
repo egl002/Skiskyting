@@ -266,8 +266,20 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - Egen linjetype i lilla med piler som viser retning. Den kan være en myk kurve, kan gå begge veier og kan snus.
 - Ligger i et eget lag («Publikum») som kan skjules. Den tas ikke med i materialuttrekket.
 
-**Akkreditering (senere, fase 8)**
-- Hver adgangssone får farge og kode, for eksempel *Utøvere/lagledere*, *Presse/foto*, *TV-produksjon*, *Funksjonærer*, *VIP/sponsor* og *Publikum*.
-- Områder i kartet knyttes til én sone. Sonen vises med farge og skravur, og kontrollpunkter (porter med vakt) markeres som punkter.
-- En adgangsmatrise viser hvilke akkrediteringer som gir adgang til hvilke soner, og den skrives ut sammen med sonekartet.
-- Avklares senere: hvilke soner og akkrediteringstyper NSSF og arrangøren bruker, og om det skal være ulike oppsett for ulike konkurranser (f.eks. NM og ASKO Cup).
+**Akkreditering (prøves i skissen nå, bygges ferdig i fase 8)**
+- Sonene følger modellen fra akkrediteringskortet i IBU-verdenscupen, og dette er standardmalen:
+  - 1 Smøre- og lagområde, 2 Løype.
+  - 3A Skytebane rampe/strafferunde, 3B trenerområde, 3C VIP-sone.
+  - 4A Oppvarming ved start, 4B Utgang fra mål, 5 Start- og målområde.
+  - 6 Konkurransekontor, 7 Tekniske områder (tidtaking/skiver), 8 Dopingkontroll.
+  - 9A–9F Medieområder: mediesenter, mixed zone, skytebane, foto, TV/kommentatorplasser og mediehospitality.
+  - Z/ZR OC VIP, Y Biathlon Family Club, X OC-områder.
+- Det finnes også en enkel mal for klubbrenn og cup (A, B, T, F, V, P). Arrangøren kan endre koder, navn og farger og legge til soner.
+- **Adgangssone:** et område i kartet knyttet til én sone. Det vises med sonefarge, skravur og kodemerke.
+- **Kontrollpunkt:** et punkt som kontrollerer inngangen til en sone. Det kan merkes som bemannet med vakt.
+- **Adgangstabell:** viser hvilke akkrediteringer (utøver, lagleder, smører, TD/jury, funksjonær, presse, foto, TV, VIP, Biathlon Family …) som gir adgang til hvilke soner. Tabellen lagres per plan.
+- **Fase 8 (senere):** utskrift av sonekart med tegnforklaring og adgangstabell, liste over kontrollpunkter og vaktbehov, og ulike oppsett per konkurranse.
+
+**Kartlag**
+- Menyen «Kartlag» oppe til venstre i kartet slår av og på: maler, gjerder, reklame, mønepanner, løypefarge, områder, publikum, akkreditering og tekst/etiketter.
+- Valget lagres per plan, slik at et «publikumskart» eller et «akkrediteringskart» kan vises med få klikk.
