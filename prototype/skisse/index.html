@@ -376,7 +376,7 @@ function build(o){
       add('fence',{f:'fransk',pts:L(pts)});add('fence',{f:'fransk',pts:L([[-back,sg*half],[-back,sg*1.5]])})}
     add('poly',{pts:L([[-back-14,-half-3],[-back,-half-3],[-back,half+3],[-back-14,half+3]]),c:'zone2'});
     add('text',{p:P(-back-7,0),s:'Oppvarming',sm:1});
-    add('text',{p:P(-back/2,-half-3.5),s:`Startfelt ${fmt(back)} × ${fmt(half*2)} m`,big:1});
+    add('text',{p:P((front-back)/2,-half-3.5),s:`Startfelt ${fmt(back+front)} m langt · ${fmt(back)} m før og ${fmt(front)} m etter startlinjen · ${fmt(half*2)} m bredt`,big:1});
     const show=!q.inn?[]:ac==='all'?types:[compType()],gh=ac==='all'&&types.length>1?1:0;
     for(const ty of show)startInner(q,ty,(k,x)=>add(k,Object.assign(x,{mv:1,ghost:gh})),L,P);
     box=[[-back-14,-half-4],[front,-half-4],[front,half+4],[-back-14,half+4]];
@@ -641,7 +641,7 @@ function pread(){
   if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o)),n=moneN(L,+q.gap,o.type==='ring');r=[[n,'mønepanner'],[fmt(L),o.type==='ring'?'meter omkrets':'meter'],[fmtI(n),'kg'],[fmt(+q.gap),'m mellomrom']]}
   if(o.type==='omrade'){const a=areaFence(o);r=[[fmtI(areaOf(o.pts)),'m²'],[fmt(a.P),'m omkrets']];if(a.L)r.push([Math.ceil(a.L/2.3-1e-6),'franskgjerder'],[fmt(a.op),'m åpning'])}
   if(o.type==='mal'&&q.kind==='start'){const ty=startTypes(),E=startEnv(q,ty);let fn=0;build(o).parts.forEach(p=>{if(p.k==='fence'&&!p.mv)fn+=Math.ceil(plen(p.pts)/2.3-1e-6)});
-    r=[[`${fmt(E.back)} × ${fmt(E.half*2)}`,'m startfelt (før startlinjen)'],[fn,'franskgjerder i fast rigg']];
+    r=[[fmt(E.back+E.front),'m startfelt totalt'],[fmt(E.half*2),'m bredt'],[fmt(E.back),'m før startlinjen'],[fmt(E.front),'m etter startlinjen'],[fn,'franskgjerder i fast rigg']];
     if(q.inn)for(const t of ty){const c=innerCount(q,t);r.push([c.f+c.m,`flyttes inn ved ${STYPE[t].toLowerCase()}${c.m?' ('+c.m+' mønepanner)':c.f?' (franskgjerder)':''}`])}}
   else if(o.type==='mal'){const b=C.B[o.id]||build(o);let fn=0,mn=0;b.parts.forEach(p=>{if(p.k==='fence')fn+=Math.ceil(plen(p.pts)/2.3-1e-6);if(p.k==='mone')mn+=moneN(plen(p.pts),p.gap,p.closed)});r=[[fn,'franskgjerder'],[mn,'mønepanner']];
     if(q.kind==='straff'){const [Ls,D]=q.m==='egen'?[+q.L,+q.D]:STRAFF[q.m];r.push([fmt(2*Ls+Math.PI*D),'m innerside']);if(q._dist!=null)r.push([fmt(q._dist),'m til skytebanen'])}
