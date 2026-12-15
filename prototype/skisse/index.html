@@ -222,9 +222,10 @@ const T={
  mone:{n:'Mønepanner',g:'Mønepanner',col:'#1f6feb',key:'m'},
  ring:{n:'Mønepanne-ring',g:'Mønepanner',col:'#1f6feb',key:'o'},
  omrade:{n:'Område',g:'Områder',col:'#d62828',key:'a'},
+ flyt:{n:'Publikumsflyt',g:'Publikum',col:'#8e44ad',key:'u'},
  mal:{n:'Mal',g:'Maler',col:'#111820'}
 };
-const GROUPS=['Maler','Gjerder','Reklame','Mønepanner','Områder'];
+const GROUPS=['Maler','Gjerder','Reklame','Mønepanner','Områder','Publikum'];
 const MALER={skytebane:'Skytebane',mal:'Målområde',start:'Startområde',straff:'Strafferunde'};
 const STRAFF={'1':[43,20],'2':[40,22],'3':[37,24],'4':[34,26],'5':[31,28],'para':[28,30]};
 const GAPS=[[0,'Inntil hverandre'],[1,'Én mellom (1 m)'],[2,'To mellom (2 m)']];
@@ -238,13 +239,14 @@ const ICON={
  mone:'<path d="M2 9h4M9 9h4M16 9h4M23 9h3" stroke="#1f6feb" stroke-width="3"/>',
  kor:'<path d="M2 4h4M9 4h4M16 4h4M23 4h3M2 14h4M9 14h4M16 14h4M23 14h3" stroke="#1f6feb" stroke-width="3"/>',
  ring:'<ellipse cx="14" cy="9" rx="11" ry="6.5" fill="none" stroke="#1f6feb" stroke-width="2.5" stroke-dasharray="3 2"/>',
+ flyt:'<path d="M2 13c6-8 12 2 20-6" fill="none" stroke="#8e44ad" stroke-width="2.5" stroke-dasharray="4 2"/><path d="M19 4l6 2-3 5z" fill="#8e44ad"/>',
  omrade:'<path d="M4 3l18 2 3 10-20 1z" fill="#d6282833" stroke="#5b6470" stroke-width="2"/>',
  skytebane:'<path d="M3 14h22" stroke="#3b2a1a" stroke-width="3"/><circle cx="7" cy="4" r="2"/><circle cx="14" cy="4" r="2"/><circle cx="21" cy="4" r="2"/>',
  mal:'<path d="M4 2v14M24 2v14" stroke="#5b6470" stroke-width="2.5"/><path d="M4 9h20" stroke="#d62828" stroke-width="3"/>',
  start:'<path d="M4 2v14M24 2v14" stroke="#5b6470" stroke-width="2.5"/><circle cx="10" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="12" r="2"/>',
  straff:'<rect x="3" y="2" width="22" height="14" rx="7" fill="#8fd3f755" stroke="#d62828" stroke-width="2"/>'
 };
-const TOOLS=[['velg','Velg / flytt','v'],['fransk','Franskgjerde','f'],['plast','Plastgjerde','p'],['toy','Tøygjerde','t'],['reklame','Reklamerammer','r'],['mone','Mønepanner','m'],['kor','Mønepanne-korridor','k'],['ring','Mønepanne-ring','o'],['omrade','Område','a'],
+const TOOLS=[['velg','Velg / flytt','v'],['fransk','Franskgjerde','f'],['plast','Plastgjerde','p'],['toy','Tøygjerde','t'],['reklame','Reklamerammer','r'],['mone','Mønepanner','m'],['kor','Mønepanne-korridor','k'],['ring','Mønepanne-ring','o'],['omrade','Område','a'],['flyt','Publikumsflyt','u'],
  ['tpl:skytebane','Mal: skytebane'],['tpl:mal','Mal: målområde'],['tpl:start','Mal: start'],['tpl:straff','Mal: strafferunde']];
 
 /* ---------- geometri ---------- */
@@ -297,7 +299,7 @@ function offLine(p,d){const n=p.length;if(n<2)return p.slice();const r=[];
 const monePaths=o=>{const p=linePts(o);if(o.type==='mone'&&o.props.kor){const w=Math.max(.5,+o.props.w||6)/2;return[offLine(p,w),offLine(p,-w)]}return[p]};
 const moneCount=o=>monePaths(o).reduce((a,p)=>a+moneN(plen(p),+o.props.gap,o.type==='ring'),0);
 const moneLen=o=>monePaths(o).reduce((a,p)=>a+plen(p),0);
-const linePts=o=>o.type==='mone'&&o.props.smooth?cr(o.pts,false):o.type==='ring'?cr(o.pts,true):o.pts;
+const linePts=o=>(o.type==='mone'||o.type==='flyt')&&o.props.smooth?cr(o.pts,false):o.type==='ring'?cr(o.pts,true):o.pts;
 function areaFence(o){const ring=[...o.pts,o.pts[0]],P=plen(ring),op=o.props.fence?Math.min(+o.props.open||0,P):0;return{ring,P,L:o.props.fence?P-op:0,op}}
 
 let comps=[],ac='all',objs=[],sel=null,tool='velg',draft=null,rules='klubb',hidden=new Set(),field=false,gps=[820*S,560*S],hist=[],redo=[],nid=100;
@@ -489,7 +491,7 @@ function objSvg(o,B){
   if(o.type==='mal'){const b=B[o.id]||build(o);
     for(const p of b.parts){const s0=s.length;
       if(p.k==='poly')s+=`<path d="${pth(p.pts,1)}" class="${p.c}"/>`;
-      if(p.k==='ring2')s+=`<path d="${pth(p.a,1)}${pth(p.b,1)}" class="track"/>`;
+      if(p.k==='ring2'&&o.props.fill!==false&&!hidden.has('Løypefarge'))s+=`<path d="${pth(p.a,1)}${pth(p.b,1)}" class="track"/>`;
       if(p.k==='line')s+=p.c==='redl'?`<path d="${pth(p.pts)}" fill="none" stroke="#d62828" stroke-width="2"/>`:`<path d="${pth(p.pts)}" fill="none" class="${p.c}"/>`;
       if(p.k==='red')s+=`<path d="${pth(p.pts)}" class="red"/>`;
       if(p.k==='fence')s+=fenceSvg(p.pts,p.f);
@@ -503,11 +505,23 @@ function objSvg(o,B){
   }
   if(o.type==='fransk'||o.type==='plast'||o.type==='toy')s+=fenceSvg(o.pts,o.type,spCol(o.props.msg||''));
   if(o.type==='reklame')s+=rekSvg(o);
+  if(o.type==='mone'&&o.props.kor&&o.props.fill!==false&&!hidden.has('Løypefarge')){const [a,b]=monePaths(o);s+=`<path d="${pth([...a,...b.slice().reverse()],1)}" class="track"/>`}
+  if(o.type==='flyt')s+=flytSvg(o);
   if(o.type==='mone'||o.type==='ring'){if(o.props.kor)s+=`<path d="${pth(linePts(o))}" fill="none" stroke="#1f6feb" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="4 4"/>`;for(const p of monePaths(o))s+=moneSvg(p,+o.props.gap,o.type==='ring')}
   if(o.type==='omrade'){const a=areaFence(o);s+=`<path d="${pth(o.pts,1)}" class="area"/>`;
     if(a.L)s+=fenceSvg(slice(a.ring,cum(a.ring),a.op,a.P),'fransk');
     else s+=`<path d="${pth(o.pts,1)}" fill="none" stroke="#d62828" stroke-width="1.5" stroke-dasharray="5 4"/>`;
     if(view.k>=1.6)s+=txt(cen(o.pts),o.name,'lbl')}
+  return s;
+}
+function flytSvg(o){
+  const p=linePts(o),c=cum(p),L=c.at(-1)||0,col='#8e44ad',sz=Math.max(5,Math.min(11,1.6*view.k));
+  let s=`<path d="${pth(p)}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="${Math.max(5,Math.min(10,.9*view.k))}" stroke-linecap="round"/><path d="${pth(p)}" fill="none" stroke="${col}" stroke-width="${Math.max(2.5,Math.min(6,.5*view.k))}" stroke-dasharray="${2.2*sz} ${1.1*sz}" stroke-linecap="round"/>`;
+  const step=Math.max(8,60/view.k),n=Math.max(1,Math.floor(L/step));
+  const tri=(s0,dir)=>{const a=at(p,c,s0),q=scr(a.p),t=[a.t[0]*dir,a.t[1]*dir],nx=-t[1],ny=t[0];
+    return`<path d="M${(q[0]+t[0]*sz).toFixed(1)} ${(q[1]+t[1]*sz).toFixed(1)}L${(q[0]-t[0]*sz*.6+nx*sz*.7).toFixed(1)} ${(q[1]-t[1]*sz*.6+ny*sz*.7).toFixed(1)}L${(q[0]-t[0]*sz*.6-nx*sz*.7).toFixed(1)} ${(q[1]-t[1]*sz*.6-ny*sz*.7).toFixed(1)}z" fill="${col}" stroke="#fff" stroke-width="1"/>`};
+  for(let i=1;i<=n;i++){const s0=i===n?L-.01:i*L/n;s+=tri(s0,1);if(o.props.both)s+=tri(Math.max(.01,s0-L/n/2),-1)}
+  if(view.k>=1.6)s+=txt([...labelPt(o)].map((v,i)=>i?v-3:v),o.name,'lbl sm');
   return s;
 }
 function hitSvg(o,B){
@@ -576,6 +590,7 @@ function selLabel(o){
   if(o.type==='reklame'){const f=frames(o);return`${fmt(f.L)} m · ${f.n} rammer`}
   if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o));return`${fmt(L)} m${o.props.kor?' korridor '+fmt(+o.props.w)+' m bred':''} · ${moneCount(o)} stk`}
   if(o.type==='omrade'){const a=areaFence(o);return`${fmt(areaOf(o.pts))} m²${a.L?' · '+Math.ceil(a.L/2.3-1e-6)+' gjerder':''}`}
+  if(o.type==='flyt')return`Publikumsflyt · ${fmt(plen(linePts(o)))} m${o.props.both?' · begge veier':''}`;
   const L=plen(o.pts);
   if(o.type==='fransk')return`${fmt(L)} m · ${Math.ceil(L/2.3-1e-6)} elementer`;
   return`${fmt(L)} m · ${Math.ceil(L/(+o.props.roll||50)-1e-6)} rull${Math.ceil(L/(+o.props.roll||50)-1e-6)>1?'er':''}`;
@@ -610,7 +625,8 @@ let detailOn=false;
 /* ---------- lag ---------- */
 function layers(C){
   const wid=new Set(C.W.map(w=>w.id));
-  document.getElementById('layers').innerHTML=GROUPS.map(g=>{const items=objs.filter(o=>grp(o)===g);if(!items.length)return'';const off=hidden.has(g);
+  const lf=hidden.has('Løypefarge'),hasL=objs.some(o=>(o.type==='mal'&&o.props.kind==='straff')||(o.type==='mone'&&o.props.kor));
+  document.getElementById('layers').innerHTML=(hasL?`<div class="g"><span style="flex:1"><span class="sw" style="background:#8fd3f7;display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>Løypefarge</span><button data-vis="Løypefarge" aria-label="${lf?'Vis':'Skjul'} løypefarge" title="${lf?'Vis':'Skjul'} blå løypefarge">${lf?'◌':'◉'}</button></div>`:'')+GROUPS.map(g=>{const items=objs.filter(o=>grp(o)===g);if(!items.length)return'';const off=hidden.has(g);
     return`<div class="g"><span style="flex:1">${g} <span class="sub">(${items.length})</span></span><button data-vis="${g}" aria-label="${off?'Vis':'Skjul'} ${g}" title="${off?'Vis':'Skjul'}">${off?'◌':'◉'}</button></div>`+
     (off?'':items.map(o=>`<div class="it${o.id===sel?' on':''}" data-sel="${o.id}"><span class="sw" style="background:${o.type==='toy'?spCol(o.props.msg):T[o.type].col}"></span>${esc(o.name)}${o.locked?' 🔒':''}<small>${wid.has(o.id)?'⚠ ':''}${short(o)}</small></div>`).join(''))}).join('');
 }
@@ -619,7 +635,7 @@ function short(o){
   if(o.type==='reklame')return frames(o).n+' stk';
   if(o.type==='mone'||o.type==='ring')return moneCount(o)+' stk';
   if(o.type==='omrade')return fmtI(areaOf(o.pts))+' m²';
-  return fmtI(plen(o.pts))+' m';
+  return fmtI(plen(linePts(o)))+' m';
 }
 
 /* ---------- egenskaper ---------- */
@@ -637,7 +653,8 @@ function panel(){
   if(o.type==='toy')f+=`<label class="f"><span>Budskap / sponsor</span><input type="text" data-k="msg" value="${esc(q.msg||'')}"></label>`;
   if(o.type==='reklame')f+=`<div class="row2">${num('fl','Rammelengde',q.fl,.5,.5,'m')}</div><label class="f"><span>Sponsorrekkefølge (gjentas)</span><input type="text" data-k="pat" value="${esc(q.pat)}"></label><div class="note">Skriv f.eks. «ASKO×3, BAMA×3». Sponsorer: ${Object.keys(SP).map(s=>`<span style="color:${SP[s]};font-weight:600">${s}</span>`).join(', ')}.</div>`;
   if(o.type==='mone'||o.type==='ring')f+=`<label class="f"><span>Avstand mellom mønepanner</span><select data-k="gap">${GAPS.map(([v,t])=>`<option value="${v}"${+q.gap===v?' selected':''}>${t}</option>`).join('')}${GAPS.some(g=>g[0]===+q.gap)?'':`<option selected value="${q.gap}">${fmt(q.gap)} m</option>`}</select></label>`+num('gap','Eller egen avstand',q.gap,.5,0,'m');
-  if(o.type==='mone')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="kor"${q.kor?' checked':''}> Korridor (mønepanner på begge sider)</label>`+(q.kor?num('w','Bredde på korridoren',q.w==null?6:q.w,.5,.5,'m'):'');
+  if(o.type==='mone')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="kor"${q.kor?' checked':''}> Korridor (mønepanner på begge sider)</label>`+(q.kor?num('w','Bredde på korridoren',q.w==null?6:q.w,.5,.5,'m')+`<label class="chk"><input type="checkbox" data-k="fill"${q.fill!==false?' checked':''}> Vis løypa med blå farge</label>`:'');
+  if(o.type==='flyt')f+=`<label class="chk"><input type="checkbox" data-k="smooth"${q.smooth?' checked':''}> Myk kurve</label><label class="chk"><input type="checkbox" data-k="both"${q.both?' checked':''}> Begge veier</label><button class="btn" data-act="rev" style="margin:4px 0 8px">Snu retningen</button>`;
   if(o.type==='omrade')f+=`<label class="f"><span>Type område</span><select data-k="kind">${AREAK.map(k=>`<option${q.kind===k?' selected':''}>${k}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" data-k="fence"${q.fence?' checked':''}> Inngjerdet med franskgjerde</label>${q.fence?num('open','Åpning / inngang',q.open,.5,0,'m'):''}${q.kind==='Våpendepot'?num('cap','Kapasitet',q.cap,10,0,'våpen'):''}`;
   if(o.type==='mal'){
     if(q.kind==='skytebane')f+=`<div class="row2">${num('n','Antall skiver',q.n,1,1)}${num('w','Banebredde',q.w,.05,2,'m')}</div>${num('d','Avstand til skiver',q.d,.5,40,'m')}`;
@@ -655,7 +672,7 @@ function panel(){
       if(q.m==='egen')f+=`<div class="row2">${num('L','Langside',q.L,1,5,'m')}${num('D','Bredde',q.D,1,5,'m')}</div>`;
       f+=`<label class="chk"><input type="checkbox" data-k="u16"${q.u16?' checked':''}> 16 år og yngre (100 m)</label>`;
       const gs=(k,lab,d)=>`<label class="f"><span>${lab}</span><select data-k="${k}">${GAPS.map(([v,t])=>`<option value="${v}"${(q[k]==null?d:+q[k])===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
-      f+=`<h3>Mønepanner</h3><div class="row2">${gs('gi','Indre ring',0)}${gs('go','Ytre ring',1)}</div>${num('op','Åpning i ytre ring (inngang/utgang)',q.op==null?15:q.op,1,0,'m')}<label class="f"><span>Plassering av åpningen rundt ringen</span><input type="range" data-k="opc" min="0" max="100" step="0.5" value="${opcVal(q)}"></label><p class="hint">Tips: dra den røde prikken i kartet for å flytte åpningen.</p>`;}
+      f+=`<h3>Mønepanner</h3><div class="row2">${gs('gi','Indre ring',0)}${gs('go','Ytre ring',1)}</div><label class="chk"><input type="checkbox" data-k="fill"${q.fill!==false?' checked':''}> Vis løypa med blå farge</label>${num('op','Åpning i ytre ring (inngang/utgang)',q.op==null?15:q.op,1,0,'m')}<label class="f"><span>Plassering av åpningen rundt ringen</span><input type="range" data-k="opc" min="0" max="100" step="0.5" value="${opcVal(q)}"></label><p class="hint">Tips: dra den røde prikken i kartet for å flytte åpningen.</p>`;}
     f+=`<label class="f"><span>Rotasjon ${o.locked?'(låst)':''}</span><input type="range" data-k="a" min="-180" max="180" step="1" value="${q.a}"${o.locked?' disabled':''}></label>`;
   }
   const lp=labelPt(o),u=utm(o.type==='mal'?q.o:o.pts[0]);
@@ -675,6 +692,7 @@ function pread(){
   if(o.type==='plast'||o.type==='toy'){const L=plen(o.pts),n=Math.ceil(L/(+q.roll||1)-1e-6);r=[[fmt(L),'meter'],[n,`ruller à ${fmt(q.roll)} m`]];r.push([fmt(n*q.roll-L),'m til overs'])}
   if(o.type==='reklame'){const f=frames(o);r=[[f.n,'rammer'],[fmt(f.L),'meter'],[f.runs.length,'sponsorblokker'],[fmt(f.rest),'m ledig på slutten']]}
   if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o)),n=moneCount(o);r=q.kor?[[n,'mønepanner'],[fmt(L),'m korridor (midtlinje)'],[fmt(moneLen(o)),'m mønepanner totalt'],[fmtI(n),'kg']]:[[n,'mønepanner'],[fmt(L),o.type==='ring'?'meter omkrets':'meter'],[fmtI(n),'kg'],[fmt(+q.gap),'m mellomrom']]}
+  if(o.type==='flyt')r=[[fmt(plen(linePts(o))),'meter'],[q.both?'Begge veier':'Én vei','retning']];
   if(o.type==='omrade'){const a=areaFence(o);r=[[fmtI(areaOf(o.pts)),'m²'],[fmt(a.P),'m omkrets']];if(a.L)r.push([Math.ceil(a.L/2.3-1e-6),'franskgjerder'],[fmt(a.op),'m åpning'])}
   if(o.type==='mal'&&(q.kind==='start'||q.kind==='mal')){
     if(q.kind==='start'){const E=startEnv(q,startTypes());r=[[`${fmt(E.back)} × ${fmt(E.half*2)}`,'m startfelt']]}else r=[[`${fmt(+q.inn+ +q.ut)} × ${fmt(q.w)}`,'m målområde']];
@@ -704,6 +722,7 @@ right.addEventListener('change',()=>{editKey=null});
 right.addEventListener('click',e=>{
   if(e.target.id==='del')delSel();
   if(e.target.id==='pclose'){sel=null;panel();render()}
+  if(e.target.dataset.act==='rev'){const o=objs.find(x=>x.id===sel);if(!o)return;commit();o.pts.reverse();render();save();return}
   if(e.target.id==='dup'){const o=objs.find(x=>x.id===sel);if(!o)return;commit();const c=JSON.parse(JSON.stringify(o));c.id='o'+(++nid);c.name=o.name+' (kopi)';c.locked=false;
     if(c.pts)c.pts=c.pts.map(p=>[p[0]+5,p[1]+5]);if(c.type==='mal')c.props.o=[c.props.o[0]+10,c.props.o[1]+10];objs.push(c);select(c.id)}
 });
@@ -815,7 +834,7 @@ document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')e.target.c
 document.getElementById('fieldb').onclick=()=>{field=!field;document.body.classList.toggle('fieldm',field);document.getElementById('fieldb').classList.toggle('on',field);setTool('velg');requestAnimationFrame(()=>{render();if(field)center(gps)})};
 
 /* ---------- opprett ---------- */
-function defProps(t){return{fransk:{},plast:{roll:50},toy:{roll:25,msg:'Skarverennet'},reklame:{fl:4,pat:'ASKO×3, BAMA×3'},mone:{gap:1,smooth:true},ring:{gap:0},omrade:{kind:'Våpendepot',fence:true,open:3,cap:120}}[t]}
+function defProps(t){return{fransk:{},plast:{roll:50},toy:{roll:25,msg:'Skarverennet'},reklame:{fl:4,pat:'ASKO×3, BAMA×3'},mone:{gap:1,smooth:true},ring:{gap:0},flyt:{smooth:true,both:false},omrade:{kind:'Våpendepot',fence:true,open:3,cap:120}}[t]}
 function nameFor(t){const n=objs.filter(o=>o.type===t).length+1;return t==='omrade'?'Område '+n:T[t].n+' '+n}
 function finish(){
   if(!draft)return;const need=draft.type==='omrade'?3:2;

@@ -191,6 +191,7 @@ Hver fase avsluttes med en demo og din godkjenning.
 | **5 Deling og samarbeid** | Planer i skyen, visningslenke, admin-kode, navnemerking av endringer, sanntidsoppdatering | To personer redigerer samme plan samtidig, og en tredje ser på via visningslenke |
 | **6 Feltmodus** | Mobil-layout, GPS-posisjon, «naviger til», avkrysning, GPX/KML/CSV med koordinater | Testet ute: finne og krysse av objekter på et ekte stadion |
 | **7 Utskrift, egne kart m.m.** | A3/PDF med tegnforklaring og uttrekk, opplasting av eget bilde eller kart. Ved behov: offline | Utskrift og eget flyfoto fungerer |
+| **8 Akkreditering** | Soner med farge og kode, adgangsmatrise (hvem kommer inn hvor), kontrollpunkter, eget kartlag og utskrift av sonekart | Et sonekart kan skrives ut og brukes av vakter og akkrediteringen |
 
 Rekkefølgen gir tidlig nytte: etter fase 2 kan verktøyet allerede brukes til mengdeberegning.
 
@@ -255,3 +256,18 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - Velger man reklamerammer, deles siden i rammer på 4 m med sponsorrekkefølge, og 3-på-rad- og NM-sjekkene gjelder.
 - Egne gjerder som er tegnet fritt, kan bytte type når som helst, f.eks. fra franskgjerde til reklamerammer.
 
+## 15. Løype, publikumsflyt og akkreditering (avklart 15.12)
+
+**Løypefarge**
+- Strafferunden og mønepanne-korridorer fylles med blått for å vise hvor løypa går.
+- Fargen kan slås av og på for hvert objekt i panelet. Den kan også slås av og på for hele kartet med «Løypefarge» øverst i lagpanelet.
+
+**Publikumsflyt**
+- Egen linjetype i lilla med piler som viser retning. Den kan være en myk kurve, kan gå begge veier og kan snus.
+- Ligger i et eget lag («Publikum») som kan skjules. Den tas ikke med i materialuttrekket.
+
+**Akkreditering (senere, fase 8)**
+- Hver adgangssone får farge og kode, for eksempel *Utøvere/lagledere*, *Presse/foto*, *TV-produksjon*, *Funksjonærer*, *VIP/sponsor* og *Publikum*.
+- Områder i kartet knyttes til én sone. Sonen vises med farge og skravur, og kontrollpunkter (porter med vakt) markeres som punkter.
+- En adgangsmatrise viser hvilke akkrediteringer som gir adgang til hvilke soner, og den skrives ut sammen med sonekartet.
+- Avklares senere: hvilke soner og akkrediteringstyper NSSF og arrangøren bruker, og om det skal være ulike oppsett for ulike konkurranser (f.eks. NM og ASKO Cup).
