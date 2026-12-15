@@ -648,9 +648,6 @@ function objSvg(o,B){
       if(p.k==='fence')s+=fenceSvg(p.pts,p.f);
       if(p.k==='bar')s+=barSvg(p);
       if(p.k==='mone')s+=moneSvg(p.pts,p.gap,p.closed);
-      if(p.k==='pers'&&!hidden.has('Personell')){const R=ROLES[p.r]||ROLES.annet,q=scr(p.p),r=Math.max(5,Math.min(10,.9*view.k));
-        s+=`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})" pointer-events="none"><circle r="${r.toFixed(1)}" fill="${R.col}" stroke="#fff" stroke-width="1.5"/>${r>=8?`<text text-anchor="middle" dominant-baseline="central" fill="#fff" style="font-size:${R.ab.length>2?7:8}px;font-weight:800">${esc(R.ab)}</text>`:''}${p.c>1?`<g transform="translate(${(r*.9).toFixed(1)} ${(-r*.9).toFixed(1)})"><circle r="6.5" fill="#fff" stroke="${R.col}" stroke-width="1.5"/><text text-anchor="middle" dominant-baseline="central" fill="${R.col}" style="font-size:8px;font-weight:800">${p.c}</text></g>`:''}</g>`;
-        if(view.k>=6&&!hidden.has('Tekst'))s+=txt([p.p[0],p.p[1]-1.6],R.n,'lbl sm')}
       if(p.k==='dot'){const q=scr(p.p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${Math.max(2.5,Math.min(7,.45*view.k))}" class="dot"/>`}
       if(p.ghost&&s.length>s0)s=s.slice(0,s0)+'<g opacity=".3">'+s.slice(s0)+'</g>';
     }
@@ -697,6 +694,13 @@ function flytSvg(o){
   if(view.k>=1.6)s+=txt([...labelPt(o)].map((v,i)=>i?v-3:v),o.name,'lbl sm');
   return s;
 }
+function persSvg(o,B){let s='';if(o.type!=='mal'||hidden.has('Personell'))return s;const b=B[o.id]||build(o);
+  for(const p of b.parts)if(p.k==='pers'){const R=ROLES[p.r]||ROLES.annet,q=scr(p.p),r=Math.max(5,Math.min(10,.9*view.k));
+    s+=`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})" pointer-events="none"><circle r="${r.toFixed(1)}" fill="${R.col}" stroke="#fff" stroke-width="1.5"/>${r>=8?`<text text-anchor="middle" dominant-baseline="central" fill="#fff" style="font-size:${R.ab.length>2?7:8}px;font-weight:800">${esc(R.ab)}</text>`:''}${p.c>1?`<g transform="translate(${(r*.9).toFixed(1)} ${(-r*.9).toFixed(1)})"><circle r="6.5" fill="#fff" stroke="${R.col}" stroke-width="1.5"/><text text-anchor="middle" dominant-baseline="central" fill="${R.col}" style="font-size:8px;font-weight:800">${p.c}</text></g>`:''}</g>`;
+    if(view.k>=6&&!hidden.has('Tekst'))s+=txt([p.p[0],p.p[1]-1.6],R.n,'lbl sm')}
+  return s}
+function persHit(o,B){let s='';if(o.type!=='mal'||hidden.has('Personell'))return s;const b=B[o.id]||build(o);
+  for(const p of b.parts)if(p.k==='pers'){const q=scr(p.p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="11" class="hitA" data-id="${o.id}"/>`}return s}
 function hitSvg(o,B){
   if(o.type==='mal')return`<path d="${pth((B[o.id]||build(o)).box,1)}" class="hitA" data-id="${o.id}"/>`;
   if(o.type==='omrade'||o.type==='sone')return`<path d="${pth(o.pts,1)}" class="hitA" data-id="${o.id}"/>`;
@@ -713,10 +717,12 @@ function render(){
   const i0=scr([0,0]);
   let s=`<image href="geilo.jpg" x="${i0[0].toFixed(1)}" y="${i0[1].toFixed(1)}" width="${(IW*view.k).toFixed(1)}" height="${(IH*view.k).toFixed(1)}" preserveAspectRatio="none" opacity="${field?1:.92}"/>`;
   const vis=objs.filter(o=>!hidden.has(grp(o)));
-  const order=o=>o.type==='mal'?0:o.type==='omrade'||o.type==='sone'?1:o.type==='port'||o.type==='utstyr'||o.type==='bem'?3:2;
+  const order=o=>isLop(o)?-1:o.type==='mal'?0:o.type==='omrade'||o.type==='sone'?1:o.type==='port'||o.type==='utstyr'||o.type==='bem'?3:2;
   const sorted=[...vis].sort((a,b)=>order(a)-order(b));
   for(const o of sorted)s+=`<g opacity="${field&&o.done?.45:1}">${objSvg(o,B)}</g>`;
+  for(const o of sorted)s+=persSvg(o,B);
   for(const o of sorted)s+=hitSvg(o,B);
+  for(const o of sorted)s+=persHit(o,B);
   // advarsler
   const wid=new Set(C.W.map(w=>w.id).filter(Boolean));
   for(const o of vis){const q=scr(labelPt(o));

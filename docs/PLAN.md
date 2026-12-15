@@ -348,8 +348,11 @@ Mål: planlegge mannskapet som trengs for å gjennomføre rennet, og knytte hver
 - Navn, telefon og e-post er personopplysninger. De lagres bare i den lukkede delen som krever admin-kode, og aldri i visningslenken eller i en offentlig skisse.
 - Kontaktinfo kan slettes etter rennet. Vi legger opp til at planen kan kopieres til neste år uten personopplysninger.
 
-**Åpne spørsmål**
-- Skal mannskapsregisteret være felles for klubben (gjenbruk fra år til år) eller per plan?
-- Skal folk kunne melde seg på selv (skjema med ønsket oppgave og tidspunkt), eller fordeler dere alt selv?
-- Trengs utsending av SMS eller e-post fra verktøyet, eller holder en liste som kan kopieres?
-- Skal det kunne lages en mannskapsplan for hele arenaen (løype, start/mål, parkering, sanitet) i samme verktøy, eller bare for standplass først?
+**Avklart med arrangøren (15.12)**
+
+| Spørsmål | Svar | Betyr for løsningen |
+|---|---|---|
+| Mannskapsregister | Personlista lages på nytt hver gang, men det er fint å se hvem som har vært hvor før | Mannskapet hører til planen. Ved ny plan kan tidligere planer vises som historikk per navn («Taster 1–3 i 2026»), uten at lista kopieres |
+| Påmelding | Arrangøren fordeler selv | Ingen påmeldingsskjema. Fordeling skjer i tabellen eller ved å dra navn til poster |
+| Utsending | En liste som kan kopieres holder | Kopier-knapp for navn, telefon og e-post per økt, post eller rolle. Ingen SMS- eller e-posttjeneste |
+| Omfang | Hele arrangementet: sekretariat, løype, start/mål, parkering, sanitet og alt annet | Poster kan også ligge utenfor kartet (f.eks. sekretariat inne), gruppert per funksjonsområde |
