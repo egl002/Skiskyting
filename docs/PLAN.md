@@ -67,9 +67,7 @@ Den kan **utvides** ved behov, f.eks. lengre korridor eller flere rader. Den kan
 | Mal | Parametre | Viktigste mål |
 |---|---|---|
 | Målområde | Lengde inn/ut | 9 m bredt, 3 × 3 m korridorer, 50 m før mål, 30 m til TV/foto, mixed zone |
-| Start sprint/normal | — | 5–8 m × min. 1,5 m, kontroll, våpensjekk, startgrind |
-| Start fellesstart | Antall løpere | 3 baner à 3 m, rader à 3 m, 50 m videre, 9 m → 6 m over 10 m |
-| Start jaktstart | Antall baner (min. 4 + reserve), lengde | Baner 1,5–2,0 m, min. 18 m, oppstilling min. 5 m, 8 m løype |
+| Startfelt | Helgens konkurranser (startform per konkurranse), ekstra lengde/bredde | Ett inngjerdet felt, dimensjonert for den største startformen i helgen |
 | Strafferunde | NSSF-mal 1–5/Para eller egen | Innerside 150 ± 5 m (100 m ≤16 år), 6 m bred, inn/ut 15 m, maks. 60 m fra skytebane |
 | Skytebane | Antall skiver (standard 30) | 50 m ± 1 m, baner 2,75–3,0 m, 12 m til lagleder, publikum min. 3 m bak |
 
@@ -226,3 +224,17 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
   - **Mål** og **start** ligger ved siden av hverandre nordvest for standplass og går parallelt med den. Start ligger nærmest den nordøstre enden.
   - **Strafferunden** ligger sørvest for skytebanen, ved løypa inn mot stadion.
 - Eksempeldataene i skissen i Fase 0 plasseres etter dette, i riktig målestokk.
+
+## 12. Startfelt og konkurranser (avklart 15.12)
+
+- **Konkurranser per plan:** en plan dekker en helg med flere konkurranser, f.eks. «Lørdag – sprint» og «Søndag – jaktstart». Hver konkurranse har en startform:
+  - sprint/normal
+  - jaktstart
+  - fellesstart/stafett
+- **Startfeltet er ett inngjerdet område** som bygges én gang og ser likt ut hele helgen. Størrelsen følger den største startformen helgen trenger:
+  - Sprint/normal: 5–8 m × min. 1,5 m, med plass til kontroll og våpensjekk bak.
+  - Jaktstart: min. 4 baner + reserve à 1,5–2,0 m, min. 18 m lang, oppstilling 5 m.
+  - Fellesstart: 9 m bredt, 3 m per rad (antall løpere / 3), 50 m videre og innsnevring 9 → 6 m over 10 m.
+- Feltet kan utvides med ekstra lengde og bredde. Kravene for alle startformene i helgen sjekkes.
+- **Innredning er valgfri:** baner med mønepanner og startplasser kan vises for valgt konkurranse. Er den slått på, regnes utstyret som flyttes mellom konkurransene med i uttrekket, ut fra den største konkurransen.
+

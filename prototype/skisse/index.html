@@ -53,6 +53,7 @@ label.f>span{color:var(--mute)}
 .lbl{font-size:13px;font-weight:600}.lbl.sm{font-size:11.5px;font-weight:500}.lbl.big{font-size:14px;font-weight:700}
 .mat{fill:#9aa3ad;opacity:.75}.lane{stroke:#fff;stroke-width:1}.stokk{stroke:#3b2a1a;stroke-width:4}.skive{fill:#111}
 .zone{fill:#fff3b0;opacity:.8;stroke:#b39200;stroke-width:1}.zone2{fill:#fff;opacity:.6;stroke:#8792a0;stroke-width:1;stroke-dasharray:4 3}
+.zone3{fill:#ffd6d6;opacity:.8;stroke:#d62828;stroke-width:1;stroke-dasharray:4 3}
 .corr{stroke:#222;stroke-width:1.5;stroke-dasharray:2 4}.red{stroke:var(--acc);stroke-width:4;stroke-linecap:round}
 .track{fill:#8fd3f7;opacity:.55;fill-rule:evenodd}.dot{fill:#1d2b6b}
 .area{fill:var(--acc);fill-opacity:.12;stroke:none}
@@ -144,6 +145,9 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
 <header>
   <h1><span class="tgt"></span>Stadionplan <span class="sub">Geilo · skisse</span></h1>
   <span class="sp"></span>
+  <label class="hidem" for="comp" style="font-size:13px;color:var(--mute)">Konkurranse</label>
+  <select id="comp" style="width:auto;max-width:220px"></select>
+  <button class="btn" id="compb" title="Helgens konkurranser">Konkurranser</button>
   <label class="hidem" for="rules" style="font-size:13px;color:var(--mute)">Regelsett</label>
   <select id="rules" style="width:auto"><option value="klubb">Klubbrenn</option><option value="asko">ASKO Cup</option><option value="nm">NM</option></select>
   <button class="btn" id="undo" title="Angre (Ctrl+Z)">↶<span class="hidem">Angre</span></button>
@@ -174,6 +178,12 @@ body.fieldm #field{display:block;grid-area:field;background:var(--panel);border-
   <div id="detail"></div>
 </footer>
 </div>
+<div class="modal" id="cmodal"><div>
+  <h2>Helgens konkurranser</h2>
+  <p class="note" style="margin:0 0 8px">Startfeltet gjerdes inn én gang, stort nok for den største konkurransen i helgen, og ser likt ut alle dagene.</p>
+  <div id="clist"></div>
+  <div class="acts"><button class="btn" id="cadd">Legg til konkurranse</button><button class="btn pri" id="cclose">Ferdig</button></div>
+</div></div>
 <div class="modal" id="modal"><div>
   <h2>Del planen</h2>
   <p style="margin:0 0 6px">Planen har to tilganger. Ingen trenger egen konto.</p>
@@ -266,8 +276,46 @@ function frames(o){
 const linePts=o=>o.type==='mone'&&o.props.smooth?cr(o.pts,false):o.type==='ring'?cr(o.pts,true):o.pts;
 function areaFence(o){const ring=[...o.pts,o.pts[0]],P=plen(ring),op=o.props.fence?Math.min(+o.props.open||0,P):0;return{ring,P,L:o.props.fence?P-op:0,op}}
 
-let objs=[],sel=null,tool='velg',draft=null,rules='klubb',hidden=new Set(),field=false,gps=[820*S,560*S],hist=[],redo=[],nid=100;
+let comps=[],ac='all',objs=[],sel=null,tool='velg',draft=null,rules='klubb',hidden=new Set(),field=false,gps=[820*S,560*S],hist=[],redo=[],nid=100;
 const view={x:0,y:0,k:2};
+
+/* ---------- startområder ---------- */
+const STYPE={ind:'Sprint / normal',jakt:'Jaktstart',felles:'Fellesstart / stafett'};
+function startTypes(){const u=['ind','jakt','felles'].filter(t=>comps.some(c=>c.start===t));return u.length?u:['ind']}
+function compType(){const c=comps.find(c=>c.id===ac);return c?c.start:'ind'}
+function startFoot(q,t){
+  if(t==='ind')return{back:+q.len+8,half:Math.max(+q.w/2+1,3),ht:3,front:50};
+  if(t==='jakt'){const b=Math.max(1,Math.round(q.baner));return{back:+q.jl+5,half:(b+1)*q.bw/2,ht:4,front:50}}
+  return{back:Math.ceil(Math.max(1,Math.round(q.N))/3)*3+2,half:4.5,ht:4.5,front:60,taper:1};
+}
+function startEnv(q,types){const f=types.map(t=>startFoot(q,t)),mx=k=>Math.max(...f.map(x=>x[k]));
+  return{back:mx('back')+(+q.xb||0),half:mx('half')+(+q.xw||0)/2,ht:mx('ht'),front:mx('front'),taper:f.some(x=>x.taper)}}
+function startInner(q,t,add,L,P){
+  if(t==='ind'){const len=+q.len,h=+q.w/2;
+    for(const sg of[-1,1])add('fence',{f:'fransk',pts:L([[-len,sg*h],[0,sg*h]])});
+    add('poly',{pts:L([[-len-8,-h-1],[-len-4,-h-1],[-len-4,h+1],[-len-8,h+1]]),c:'zone'});
+    add('poly',{pts:L([[-len-4,-h-1],[-len,-h-1],[-len,h+1],[-len-4,h+1]]),c:'zone3'});
+    add('red',{pts:L([[0,-h],[0,h]])});
+    add('text',{p:P(-len-6,0),s:'Kontroll',sm:1});add('text',{p:P(-len-2,0),s:'Våpensjekk',sm:1});
+    add('text',{p:P(-len/2,0),s:'Startgrind',sm:1});add('text',{p:P(4,0),s:'Startklokke',sm:1});
+  }
+  if(t==='jakt'){const b=Math.max(1,Math.round(q.baner)),bw=+q.bw,len=+q.jl,h=(b+1)*bw/2;
+    for(let i=1;i<=b;i++){const v=-h+i*bw;add('mone',{pts:L([[-len,v],[0,v]]),gap:0})}
+    add('red',{pts:L([[0,-h],[0,h]])});
+    add('text',{p:P(-len/2,0),s:`Jaktstart · ${b} baner + reserve`,sm:1});
+  }
+  if(t==='felles'){const N=Math.max(1,Math.round(q.N)),rows=Math.ceil(N/3),len=rows*3;
+    for(let i=1;i<3;i++)add('line',{pts:L([[-len,-4.5+i*3],[0,-4.5+i*3]]),c:'corr'});
+    for(let r=0;r<rows;r++)for(let c=0;c<3;c++)if(r*3+c<N)add('dot',{p:P(-1.5-r*3,(1-c)*3)});
+    add('red',{pts:L([[0,-4.5],[0,4.5]])});
+    add('text',{p:P(-len/2,-5.8),s:`Fellesstart · ${N} løpere · ${rows} rader`,sm:1});
+  }
+}
+function startChk(q,t,chk){
+  if(t==='ind'){if(q.len<5||q.len>8)chk.push('Sprint/normal: startområdet skal være ca. 5–8 m langt.');if(q.w<1.5)chk.push('Sprint/normal: startområdet skal være minst 1,5 m bredt.')}
+  if(t==='jakt'){if(Math.round(q.baner)<4)chk.push('Jaktstart: minst 4 baner pluss reservebane.');if(q.bw<1.5||q.bw>2)chk.push('Jaktstart: banebredden skal være 1,5–2,0 m.');if(q.jl<18)chk.push('Jaktstart: banene skal være minst 18 m lange.')}
+}
+function innerCount(q,t){const c={f:0,fm:0,m:0};startInner(q,t,(k,x)=>{if(k==='fence'){const L=plen(x.pts);c.fm+=L;c.f+=Math.ceil(L/2.3-1e-6)}if(k==='mone')c.m+=moneN(plen(x.pts),x.gap,x.closed)},a=>a,(u,v)=>[u,v]);return c}
 
 /* ---------- maler ---------- */
 function build(o){
@@ -308,40 +356,16 @@ function build(o){
     if(rules!=='klubb'&&ut<30)chk.push('Det skal være 30 m fra mål til TV/foto.');
   }
   if(q.kind==='start'){
-    if(q.v==='sprint'){
-      const len=+q.len,w=+q.w,h=w/2;
-      for(const s of[-1,1])add('fence',{f:'fransk',pts:L([[-len,s*h],[0,s*h]])});
-      add('fence',{f:'fransk',pts:L([[-len,-h],[-len,-h*.2]])});
-      add('red',{pts:L([[0,-h],[0,h]])});
-      add('poly',{pts:L([[-len-14,-7],[-len,-7],[-len,7],[-len-14,7]]),c:'zone2'});
-      add('text',{p:P(-len/2,-h-3),s:`Start sprint/normal · ${fmt(len)} × ${fmt(w)} m`,big:1});
-      add('text',{p:P(-len-7,0),s:'Oppvarming',sm:1});
-      box=[[-len-14,-7],[2,-7],[2,7],[-len-14,7]];
-      if(len<5||len>8)chk.push('Startområdet skal være ca. 5–8 m langt.');
-      if(w<1.5)chk.push('Startområdet skal være minst 1,5 m bredt.');
-    }
-    if(q.v==='jakt'){
-      const b=Math.max(1,Math.round(q.baner)),bw=+q.bw,len=+q.jl,h=(b+1)*bw/2;
-      for(let i=1;i<=b;i++){const v=-h+i*bw;add('mone',{pts:L([[-len,v],[0,v]]),gap:0})}
-      for(const s of[-1,1]){add('fence',{f:'fransk',pts:L([[-len-5,s*h],[0,s*h]])});add('fence',{f:'fransk',pts:L([[1.5,s*4],[50,s*4]])})}
-      add('red',{pts:L([[0,-h],[0,h]])});
-      add('text',{p:P(-len/2,-h-3),s:`Jaktstart · ${b} baner + reserve · ${fmt(len)} m`,big:1});
-      add('text',{p:P(-len-2.5,0),s:'Oppstilling',sm:1});add('text',{p:P(27,0),s:'Løype 8 m',sm:1});
-      box=[[-len-5,-h-1],[50,-h-1],[50,h+1],[-len-5,h+1]];
-      if(b<4)chk.push('Jaktstart skal ha minst 4 baner pluss reservebane.');
-      if(bw<1.5||bw>2)chk.push('Banebredden skal være 1,5–2,0 m.');
-      if(len<18)chk.push('Startbanene skal være minst 18 m lange.');
-    }
-    if(q.v==='felles'){
-      const N=Math.max(1,Math.round(q.N)),rows=Math.ceil(N/3),len=rows*3;
-      for(const s of[-1,1])add('fence',{f:'fransk',pts:L([[-len-2,s*4.5],[50,s*4.5],[60,s*3]])});
-      for(let i=1;i<3;i++)add('line',{pts:L([[-len,-4.5+i*3],[0,-4.5+i*3]]),c:'corr'});
-      for(let r=0;r<rows;r++)for(let c=0;c<3;c++)if(r*3+c<N)add('dot',{p:P(-1.5-r*3,(1-c)*3)});
-      add('red',{pts:L([[0,-4.5],[0,4.5]])});
-      add('text',{p:P(-len/2,-7),s:`Fellesstart · ${N} løpere · ${rows} rader`,big:1});
-      add('text',{p:P(54,0),s:'9 m → 6 m',sm:1});
-      box=[[-len-2,-5.5],[60,-5.5],[60,5.5],[-len-2,5.5]];
-    }
+    const types=startTypes(),E=startEnv(q,types),{back,half,ht,front,taper}=E;
+    for(const sg of[-1,1]){const pts=[[-back,sg*half],[0,sg*half]];if(Math.abs(half-ht)>.01)pts.push([3,sg*ht]);pts.push([taper?50:front,sg*ht]);if(taper)pts.push([60,sg*3]);
+      add('fence',{f:'fransk',pts:L(pts)});add('fence',{f:'fransk',pts:L([[-back,sg*half],[-back,sg*1.5]])})}
+    add('poly',{pts:L([[-back-14,-half-3],[-back,-half-3],[-back,half+3],[-back-14,half+3]]),c:'zone2'});
+    add('text',{p:P(-back-7,0),s:'Oppvarming',sm:1});
+    add('text',{p:P(-back/2,-half-3.5),s:`Startfelt ${fmt(back)} × ${fmt(half*2)} m`,big:1});
+    const show=!q.inn?[]:ac==='all'?types:[compType()],gh=ac==='all'&&types.length>1?1:0;
+    for(const ty of show)startInner(q,ty,(k,x)=>add(k,Object.assign(x,{mv:1,ghost:gh})),L,P);
+    box=[[-back-14,-half-4],[front,-half-4],[front,half+4],[-back-14,half+4]];
+    for(const ty of types)startChk(q,ty,chk);
   }
   if(q.kind==='straff'){
     const [Ls,D]=q.m==='egen'?[+q.L,+q.D]:STRAFF[q.m],R=D/2,P0=2*Ls+Math.PI*D,tgt=q.u16?100:150;
@@ -364,7 +388,7 @@ function build(o){
 
 /* ---------- uttrekk og regler ---------- */
 function compute(){
-  const t={fransk:{m:0,n:0},plast:{m:0,r:0},toy:{},rek:{},mone:{m:0,n:0}},W=[],B={};
+  const t={fransk:{m:0,n:0},plast:{m:0,r:0},toy:{},rek:{},mone:{m:0,n:0},flytt:{f:0,fm:0,m:0}},W=[],B={};
   const addMone=(L,gap,closed)=>{const n=moneN(L,gap,closed);t.mone.n+=n;t.mone.m+=n;};
   const malBox=objs.filter(o=>o.type==='mal'&&o.props.kind==='mal').map(o=>(B[o.id]||(B[o.id]=build(o))).box);
   for(const o of objs){
@@ -377,7 +401,9 @@ function compute(){
     if(o.type==='mone'||o.type==='ring')addMone(plen(linePts(o)),+o.props.gap,o.type==='ring');
     if(o.type==='omrade'){const a=areaFence(o);if(a.L){t.fransk.m+=a.L;t.fransk.n+=Math.ceil(a.L/2.3-1e-6)}}
     if(o.type==='mal'){const b=B[o.id]||(B[o.id]=build(o));
-      for(const p of b.parts){if(p.k==='fence'){const L=plen(p.pts);t.fransk.m+=L;t.fransk.n+=Math.ceil(L/2.3-1e-6)}if(p.k==='mone')addMone(plen(p.pts),p.gap,p.closed)}
+      for(const p of b.parts){if(p.mv)continue;if(p.k==='fence'){const L=plen(p.pts);t.fransk.m+=L;t.fransk.n+=Math.ceil(L/2.3-1e-6)}if(p.k==='mone')addMone(plen(p.pts),p.gap,p.closed)}
+      if(o.props.kind==='start'&&o.props.inn){const mx={f:0,fm:0,m:0};for(const ty of startTypes()){const c=innerCount(o.props,ty);for(const k in mx)mx[k]=Math.max(mx[k],c[k])}
+        t.fransk.m+=mx.fm;t.fransk.n+=mx.f;t.mone.n+=mx.m;t.mone.m+=mx.m;t.flytt.f+=mx.f;t.flytt.fm+=mx.fm;t.flytt.m+=mx.m}
       b.chk.forEach(m=>W.push({id:o.id,m}))}
   }
   t.plast.r=Math.ceil(t.plast.r-1e-6);for(const k in t.toy)t.toy[k].r=Math.ceil(t.toy[k].r-1e-6);
@@ -422,7 +448,7 @@ function labelPt(o){
 function objSvg(o,B){
   let s='';
   if(o.type==='mal'){const b=B[o.id]||build(o);
-    for(const p of b.parts){
+    for(const p of b.parts){const s0=s.length;
       if(p.k==='poly')s+=`<path d="${pth(p.pts,1)}" class="${p.c}"/>`;
       if(p.k==='ring2')s+=`<path d="${pth(p.a,1)}${pth(p.b,1)}" class="track"/>`;
       if(p.k==='line')s+=p.c==='redl'?`<path d="${pth(p.pts)}" fill="none" stroke="#d62828" stroke-width="2"/>`:`<path d="${pth(p.pts)}" fill="none" class="${p.c}"/>`;
@@ -430,8 +456,9 @@ function objSvg(o,B){
       if(p.k==='fence')s+=fenceSvg(p.pts,p.f);
       if(p.k==='mone')s+=moneSvg(p.pts,p.gap,p.closed);
       if(p.k==='dot'){const q=scr(p.p);s+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${Math.max(2.5,Math.min(7,.45*view.k))}" class="dot"/>`}
+      if(p.ghost&&s.length>s0)s=s.slice(0,s0)+'<g opacity=".3">'+s.slice(s0)+'</g>';
     }
-    if(view.k>=1.6)for(const p of b.parts)if(p.k==='text'&&(!p.sm||view.k>=3.5))s+=txt(p.p,p.s,p.big?'lbl big':'lbl sm',p.dy||0);
+    if(view.k>=1.6)for(const p of b.parts)if(p.k==='text'&&!p.ghost&&(!p.sm||view.k>=3.5))s+=txt(p.p,p.s,p.big?'lbl big':'lbl sm',p.dy||0);
     return s;
   }
   if(o.type==='fransk'||o.type==='plast'||o.type==='toy')s+=fenceSvg(o.pts,o.type,spCol(o.props.msg||''));
@@ -523,6 +550,7 @@ function rowsOf(C){
   for(const k in t.toy)r.push(['Tøygjerde – '+k,fmt(t.toy[k].m)+' m',t.toy[k].r+' ruller','ca. 25 m per rull']);
   for(const k of Object.keys(t.rek).sort())r.push(['Reklame – '+k,fmt(t.rek[k].m)+' m',t.rek[k].n+' rammer','4 × 1 m']);
   r.push(['Mønepanner',fmt(t.mone.m)+' m',t.mone.n+' stk',fmtI(t.mone.n)+' kg']);
+  if(t.flytt.f||t.flytt.m)r.push(['Herav i startområdet, flyttes mellom konkurransene',fmt(t.flytt.fm)+' m',t.flytt.f+' franskgjerder, '+t.flytt.m+' mønepanner','Største konkurranse, inkludert over']);
   return r;
 }
 function sumbar(C){
@@ -567,10 +595,13 @@ function panel(){
   if(o.type==='mal'){
     if(q.kind==='skytebane')f+=`<div class="row2">${num('n','Antall skiver',q.n,1,1)}${num('w','Banebredde',q.w,.05,2,'m')}</div>${num('d','Avstand til skiver',q.d,.5,40,'m')}`;
     if(q.kind==='mal')f+=`<div class="row2">${num('inn','Innkomst før mål',q.inn,1,10,'m')}${num('ut','Mål til TV/foto',q.ut,1,5,'m')}</div>${num('w','Bredde',q.w,.5,3,'m')}`;
-    if(q.kind==='start'){f+=`<label class="f"><span>Startform</span><select data-k="v"><option value="sprint"${q.v==='sprint'?' selected':''}>Sprint / normal</option><option value="jakt"${q.v==='jakt'?' selected':''}>Jaktstart</option><option value="felles"${q.v==='felles'?' selected':''}>Fellesstart</option></select></label>`;
-      if(q.v==='sprint')f+=`<div class="row2">${num('len','Lengde',q.len,.5,1,'m')}${num('w','Bredde',q.w,.5,.5,'m')}</div>`;
-      if(q.v==='jakt')f+=`<div class="row2">${num('baner','Baner (+ reserve)',q.baner,1,1)}${num('bw','Banebredde',q.bw,.05,1,'m')}</div>${num('jl','Banelengde',q.jl,1,5,'m')}`;
-      if(q.v==='felles')f+=num('N','Antall løpere',q.N,1,1);}
+    if(q.kind==='start'){const ty=startTypes();
+      f+=`<div class="info">Feltet er bygget stort nok for: <b>${ty.map(t=>STYPE[t]).join(', ')}</b>. Feltet ser likt ut hele helgen. <a href="#" id="editc">Endre konkurranser</a></div>`;
+      if(ty.includes('ind'))f+=`<h3>${STYPE.ind}</h3><div class="row2">${num('len','Lengde',q.len,.5,1,'m')}${num('w','Bredde',q.w,.5,.5,'m')}</div>`;
+      if(ty.includes('jakt'))f+=`<h3>Jaktstart</h3><div class="row2">${num('baner','Baner (+ reserve)',q.baner,1,1)}${num('bw','Banebredde',q.bw,.05,1,'m')}</div>${num('jl','Banelengde',q.jl,1,5,'m')}`;
+      if(ty.includes('felles'))f+=`<h3>Fellesstart / stafett</h3>${num('N','Antall løpere / lag',q.N,1,1)}`;
+      f+=`<label class="chk"><input type="checkbox" data-k="inn"${q.inn?' checked':''}> Vis innredning (baner, startplasser)</label>`;
+      f+=`<h3>Ekstra plass i feltet</h3><div class="row2">${num('xb','Ekstra lengde',q.xb||0,1,0,'m')}${num('xw','Ekstra bredde',q.xw||0,.5,0,'m')}</div>`;}
     if(q.kind==='straff'){f+=`<label class="f"><span>NSSF-mal</span><select data-k="m">${Object.keys(STRAFF).map(k=>`<option value="${k}"${q.m===k?' selected':''}>${k==='para'?'Para':'Mal '+k} – ${STRAFF[k][0]} × ${STRAFF[k][1]} m</option>`).join('')}<option value="egen"${q.m==='egen'?' selected':''}>Egen</option></select></label>`;
       if(q.m==='egen')f+=`<div class="row2">${num('L','Langside',q.L,1,5,'m')}${num('D','Bredde',q.D,1,5,'m')}</div>`;
       f+=`<label class="chk"><input type="checkbox" data-k="u16"${q.u16?' checked':''}> 16 år og yngre (100 m)</label>`;}
@@ -594,7 +625,10 @@ function pread(){
   if(o.type==='reklame'){const f=frames(o);r=[[f.n,'rammer'],[fmt(f.L),'meter'],[f.runs.length,'sponsorblokker'],[fmt(f.rest),'m ledig på slutten']]}
   if(o.type==='mone'||o.type==='ring'){const L=plen(linePts(o)),n=moneN(L,+q.gap,o.type==='ring');r=[[n,'mønepanner'],[fmt(L),o.type==='ring'?'meter omkrets':'meter'],[fmtI(n),'kg'],[fmt(+q.gap),'m mellomrom']]}
   if(o.type==='omrade'){const a=areaFence(o);r=[[fmtI(areaOf(o.pts)),'m²'],[fmt(a.P),'m omkrets']];if(a.L)r.push([Math.ceil(a.L/2.3-1e-6),'franskgjerder'],[fmt(a.op),'m åpning'])}
-  if(o.type==='mal'){const b=C.B[o.id]||build(o);let fn=0,mn=0;b.parts.forEach(p=>{if(p.k==='fence')fn+=Math.ceil(plen(p.pts)/2.3-1e-6);if(p.k==='mone')mn+=moneN(plen(p.pts),p.gap,p.closed)});r=[[fn,'franskgjerder'],[mn,'mønepanner']];
+  if(o.type==='mal'&&q.kind==='start'){const ty=startTypes(),E=startEnv(q,ty);let fn=0;build(o).parts.forEach(p=>{if(p.k==='fence'&&!p.mv)fn+=Math.ceil(plen(p.pts)/2.3-1e-6)});
+    r=[[`${fmt(E.back)} × ${fmt(E.half*2)}`,'m startfelt (før startlinjen)'],[fn,'franskgjerder i fast rigg']];
+    if(q.inn)for(const t of ty){const c=innerCount(q,t);r.push([c.f+c.m,`flyttes inn ved ${STYPE[t].toLowerCase()}${c.m?' ('+c.m+' mønepanner)':c.f?' (franskgjerder)':''}`])}}
+  else if(o.type==='mal'){const b=C.B[o.id]||build(o);let fn=0,mn=0;b.parts.forEach(p=>{if(p.k==='fence')fn+=Math.ceil(plen(p.pts)/2.3-1e-6);if(p.k==='mone')mn+=moneN(plen(p.pts),p.gap,p.closed)});r=[[fn,'franskgjerder'],[mn,'mønepanner']];
     if(q.kind==='straff'){const [Ls,D]=q.m==='egen'?[+q.L,+q.D]:STRAFF[q.m];r.push([fmt(2*Ls+Math.PI*D),'m innerside']);if(q._dist!=null)r.push([fmt(q._dist),'m til skytebanen'])}
     if(q.kind==='skytebane')r.push([fmt(q.n*q.w),'m standplass'],[fmt(q.d),'m til skivene'])}
   el.innerHTML=`<div class="read">${r.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`+W.map(w=>`<div class="warn">⚠ ${esc(w.m)}</div>`).join('');
@@ -652,21 +686,40 @@ document.addEventListener('click',e=>{
   const v=e.target.closest('[data-vis]');if(v){const g=v.dataset.vis;hidden.has(g)?hidden.delete(g):hidden.add(g);render();return}
   const s=e.target.closest('[data-sel]');if(s){e.preventDefault();select(s.dataset.sel);center(labelPt(objs.find(o=>o.id===s.dataset.sel)));render();return}
   if(e.target.id==='dbtn'){detailOn=!detailOn;render();return}
+  if(e.target.id==='editc'){e.preventDefault();compUI();document.getElementById('cmodal').classList.add('on');return}
   if(e.target.id==='copycsv'){const csv=[['Utstyr','Meter','Antall','Merknad'],...rowsOf(lastC)].map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');
     try{navigator.clipboard.writeText(csv).then(()=>{document.getElementById('copied').textContent='Kopiert.'},()=>{document.getElementById('copied').textContent='Kopiering ble ikke tillatt.'})}catch(x){document.getElementById('copied').textContent='Kopiering ble ikke tillatt.'}}
 });
 function select(id){sel=id;panel();render()}
 function delSel(){if(!sel)return;commit();objs=objs.filter(o=>o.id!==sel);sel=null;panel();render();save()}
 
+/* ---------- konkurranser ---------- */
+function compUI(){
+  const c=document.getElementById('comp');
+  c.innerHTML=`<option value="all">Hele helgen (rigg)</option>`+comps.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');c.value=ac;
+  document.getElementById('clist').innerHTML=comps.map(x=>`<div class="row2" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;margin:6px 0;align-items:end">
+   <label class="f"><span>Navn</span><input type="text" data-c="${esc(x.id)}" data-ck="name" value="${esc(x.name)}"></label>
+   <label class="f"><span>Startform</span><select data-c="${esc(x.id)}" data-ck="start">${Object.keys(STYPE).map(k=>`<option value="${k}"${x.start===k?' selected':''}>${STYPE[k]}</option>`).join('')}</select></label>
+   <button class="btn" data-crm="${esc(x.id)}" aria-label="Fjern ${esc(x.name)}">✕</button></div>`).join('')||'<p class="note">Ingen konkurranser. Startfeltet dimensjoneres da for sprint/normal.</p>';
+}
+document.getElementById('comp').onchange=e=>{ac=e.target.value;render();panel();save()};
+document.getElementById('compb').onclick=()=>{compUI();document.getElementById('cmodal').classList.add('on')};
+document.getElementById('cclose').onclick=()=>{document.getElementById('cmodal').classList.remove('on');compUI();render();panel()};
+document.getElementById('cmodal').onclick=e=>{if(e.target.id==='cmodal'){e.target.classList.remove('on');compUI();render();panel()}};
+document.getElementById('cadd').onclick=()=>{commit();comps.push({id:'c'+Date.now().toString(36),name:'Ny konkurranse',start:'felles'});compUI();render();panel();save()};
+document.getElementById('clist').addEventListener('input',e=>{const id=e.target.dataset.c;if(!id)return;const c=comps.find(x=>x.id===id);c[e.target.dataset.ck]=e.target.value;
+  const o=document.querySelector(`#comp option[value="${CSS.escape(id)}"]`);if(o)o.textContent=c.name;render();panel();save()});
+document.getElementById('clist').addEventListener('click',e=>{const id=e.target.dataset.crm;if(!id)return;comps=comps.filter(x=>x.id!==id);if(ac===id)ac='all';compUI();render();panel();save()});
+
 /* ---------- historikk og lagring ---------- */
 function commit(){hist.push(JSON.stringify(objs));if(hist.length>100)hist.shift();redo=[]}
 function undo(){if(!hist.length)return;redo.push(JSON.stringify(objs));objs=JSON.parse(hist.pop());if(!objs.find(o=>o.id===sel))sel=null;panel();render();save()}
 function redoF(){if(!redo.length)return;hist.push(JSON.stringify(objs));objs=JSON.parse(redo.pop());panel();render();save()}
-const KEY='stadionplan-skisse-geilo-v1';
-function save(){try{localStorage.setItem(KEY,JSON.stringify({objs,rules}))}catch(x){}}
+const KEY='stadionplan-skisse-geilo-v2';
+function save(){try{localStorage.setItem(KEY,JSON.stringify({objs,rules,comps,ac}))}catch(x){}}
 document.getElementById('undo').onclick=undo;document.getElementById('redo').onclick=redoF;
 document.getElementById('rules').onchange=e=>{rules=e.target.value;render();panel();save()};
-document.getElementById('reset').onclick=()=>{commit();objs=seed();sel=null;panel();render();save()};
+document.getElementById('reset').onclick=()=>{commit();objs=seed();comps=seedComps();ac='all';compUI();sel=null;panel();render();save()};
 document.getElementById('share').onclick=()=>document.getElementById('modal').classList.add('on');
 document.getElementById('mclose').onclick=()=>document.getElementById('modal').classList.remove('on');
 document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')e.target.classList.remove('on')};
@@ -681,7 +734,7 @@ function finish(){
   draft=null;tool='velg';toolsUI();panel();render();save();
 }
 function addTpl(kind,p){
-  commit();const base={skytebane:{n:30,w:2.875,d:50,a:-39},mal:{inn:50,ut:30,w:9,a:-42},start:{v:'sprint',len:6.5,w:2,baner:4,bw:1.75,jl:18,N:30,a:-42},straff:{m:'3',L:37,D:24,u16:false,a:-90}}[kind];
+  commit();const base={skytebane:{n:30,w:2.875,d:50,a:-39},mal:{inn:50,ut:30,w:9,a:-42},start:{len:6.5,w:2,baner:4,bw:1.75,jl:18,N:30,xb:0,xw:0,a:-42},straff:{m:'3',L:37,D:24,u16:false,a:-90}}[kind];
   const o={id:'o'+(++nid),type:'mal',name:MALER[kind],locked:true,props:Object.assign({kind,o:p},base)};objs.push(o);sel=o.id;tool='velg';toolsUI();panel();render();save();
 }
 function addRing(p){commit();const pts=[...Array(8)].map((_,i)=>[p[0]+12*Math.cos(i*Math.PI/4),p[1]+8*Math.sin(i*Math.PI/4)]);const o={id:'o'+(++nid),type:'ring',name:nameFor('ring'),pts,props:{gap:0},locked:false};objs.push(o);sel=o.id;tool='velg';toolsUI();panel();render();save()}
@@ -741,13 +794,14 @@ document.addEventListener('keydown',e=>{
 new ResizeObserver(()=>render()).observe(svg);
 
 /* ---------- eksempeldata (Geilo) ---------- */
+function seedComps(){return[{id:'c1',name:'Lørdag – sprint',start:'ind'},{id:'c2',name:'Søndag – jaktstart',start:'jakt'}]}
 function seed(){
   let i=0;const id=()=>'o'+(++i),W=a=>a.map(([x,y])=>[x*S,y*S]),P=(x,y)=>[x*S,y*S];
   const ring=[...Array(8)].map((_,k)=>[1300*S+14*Math.cos(k*Math.PI/4),350*S+9*Math.sin(k*Math.PI/4)]);
   return[
     {id:id(),type:'mal',name:'Skytebane',locked:true,props:{kind:'skytebane',o:P(975,675),a:-39,n:30,w:2.875,d:50}},
     {id:id(),type:'mal',name:'Målområde',locked:true,props:{kind:'mal',o:P(870,490),a:-42,inn:50,ut:30,w:9}},
-    {id:id(),type:'mal',name:'Startområde',locked:true,props:{kind:'start',o:P(1010,500),a:-42,v:'sprint',len:6.5,w:2,baner:4,bw:1.75,jl:18,N:30}},
+    {id:id(),type:'mal',name:'Startområde',locked:true,props:{kind:'start',o:P(1010,500),a:-42,len:6.5,w:2,baner:4,bw:1.75,jl:18,N:30,xb:0,xw:0}},
     {id:id(),type:'mal',name:'Strafferunde',locked:true,props:{kind:'straff',o:P(688,905),a:-90,m:'3',L:37,D:24,u16:false}},
     {id:id(),type:'omrade',name:'Våpendepot',locked:false,pts:W([[690,470],[745,420],[790,468],[735,518]]),props:{kind:'Våpendepot',fence:true,open:3,cap:120}},
     {id:id(),type:'reklame',name:'Reklame publikum',locked:false,pts:W([[735,757],[895,627]]),props:{fl:4,pat:'ASKO×4, BAMA×3, Meny×3'}},
@@ -758,12 +812,13 @@ function seed(){
     {id:id(),type:'ring',name:'Ring oppvarming',locked:false,pts:ring,props:{gap:2}}
   ];
 }
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.objs)){objs=d.objs;rules=d.rules||'klubb'}}catch(x){}
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.objs)){objs=d.objs;rules=d.rules||'klubb';if(Array.isArray(d.comps))comps=d.comps;ac=d.ac||'all'}}catch(x){}
+if(!comps.length)comps=seedComps();if(ac!=='all'&&!comps.some(c=>c.id===ac))ac='all';
 if(!objs.length)objs=seed();
 nid=Math.max(100,...objs.map(o=>+String(o.id).slice(1)||0));
 document.getElementById('rules').value=rules;
 if(innerWidth>860&&objs.find(o=>o.id==='o6'))sel='o6';
-toolsUI();fit();panel();render();
+compUI();toolsUI();fit();panel();render();
 }
 </script>
 </body>
