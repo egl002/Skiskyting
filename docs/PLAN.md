@@ -278,7 +278,7 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - Hvert punkt kan ha navn på personene (ett per linje) og en merknad, f.eks. tidsrom eller radiokanal.
 - Uttrekket viser antall personer per rolle og totalt. Kontrollpunkter merket med vakt vises for seg.
 - **Fast oppsett på standplass:** skytebanemalen har en liste over personell, hentet fra standplasslista for ASKO/Buskerud 2026. Den inneholder ansvarlig skytebane, assisterende standplassleder, skytebanekontroll (Kurvinen), avtrekkskontroll, visitasjon innskyting og mål, innmelding til Kurvinen (headset), forvarsel, kostere, tastere, ekstrakontroll og våpenutlegging. Hver rolle kan krysses inn og ut. Faste roller har antall som kan endres.
-- Tastere og ekstrakontroll beregnes som én per tre skiver, og våpenutlegging som én per fire skiver. Tastere og ekstrakontroll tegnes bak hver gruppe på tre skiver, og våpenutlegging bak hver gruppe på fire. Antallet gjelder per pulje.
+- Tastere og ekstrakontroll beregnes som én per tre skiver, og våpenutlegging som én per fire skiver. Tastere og ekstrakontroll tegnes bak hver gruppe på tre skiver, og våpenutlegging bak hver gruppe på fire. Antallet gjelder per pulje. Hver person kan dras til riktig sted, også når skytebanen er låst, og kan settes tilbake på standardplass.
 - Åpent: rollelisten og hvor mange som kreves per konkurransetype skal avklares med arrangøren. Den kan senere brukes til varsler, som med regelsettene.
 
 **Publikumsflyt**
