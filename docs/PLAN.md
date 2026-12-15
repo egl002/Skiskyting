@@ -262,6 +262,11 @@ Datamodellen lages med deling og koordinater for øye allerede i Fase 1. Da slip
 - Strafferunden og mønepanne-korridorer fylles med blått for å vise hvor løypa går.
 - Fargen kan slås av og på for hvert objekt i panelet. Den kan også slås av og på for hele kartet med «Løypefarge» øverst i lagpanelet.
 
+**Løype**
+- Eget verktøy (tast L): tegn midtlinjen med myke svinger og velg bredden (standard 6 m). Løypa fylles med blått og tas ikke med i materialuttrekket. Lengde og flate vises.
+- Det kommer et varsel hvis løypa er smalere enn 6 m.
+- Med én avkrysning kan en løype bli en korridor med mønepanner på begge sider, og tilbake igjen.
+
 **Publikumsflyt**
 - Egen linjetype i lilla med piler som viser retning. Den kan være en myk kurve, kan gå begge veier og kan snus.
 - Ligger i et eget lag («Publikum») som kan skjules. Den tas ikke med i materialuttrekket.
