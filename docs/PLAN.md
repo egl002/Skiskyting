@@ -68,7 +68,7 @@ Den kan **utvides** ved behov, f.eks. lengre korridor eller flere rader. Den kan
 |---|---|---|
 | Målområde | Lengde inn/ut, bredde, byggemateriale per side og del | 9 m bredt, 3 × 3 m korridorer, 50 m før mål, 30 m til TV/foto. Bare selve målområdet. Hver side (innkomst og etter mål) bygges av franskgjerde, reklamerammer (med sponsorrekkefølge), plastgjerde, tøygjerde eller ingenting |
 | Startfelt | Helgens konkurranser, ekstra lengde/bredde, byggemateriale per side | Ett inngjerdet felt fram til startlinjen, dimensjonert for den største startformen i helgen. Løypa etter start er ikke med |
-| Strafferunde | NSSF-mal 1–5/Para eller egen | Innerside 150 ± 5 m (100 m ≤16 år), 6 m bred, inn/ut 15 m, maks. 60 m fra skytebane |
+| Strafferunde | NSSF-mal 1–5/Para eller egen | Innerside 150 ± 5 m (100 m ≤16 år), 6 m bred, inn/ut 15 m, maks. 60 m fra skytebane. Mønepanner legges ut automatisk: indre ring tett i tett, ytre ring med én mellom (begge kan endres) |
 | Skytebane | Antall skiver (standard 30) | 50 m ± 1 m, baner 2,75–3,0 m, 12 m til lagleder, publikum min. 3 m bak |
 
 **Regelsett kan velges per plan:** *Klubbrenn* (bare grunnkrav), *ASKO Cup* og *NM* er med fra start.

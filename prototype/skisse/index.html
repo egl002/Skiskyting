@@ -389,9 +389,8 @@ function build(o){
     const ring=r=>{const p=[];for(let i=0;i<=16;i++){const t=-Math.PI/2+Math.PI*i/16;p.push([Ls/2+r*Math.cos(t),r*Math.sin(t)])}for(let i=0;i<=16;i++){const t=Math.PI/2+Math.PI*i/16;p.push([-Ls/2+r*Math.cos(t),r*Math.sin(t)])}p.push(p[0]);return L(p)};
     const inner=ring(R),outer=ring(R+6);
     add('ring2',{a:outer,b:inner});
-    add('line',{pts:outer,c:'redl'});add('line',{pts:inner,c:'redl'});
-    add('mone',{pts:inner,gap:0,closed:1});
-    add('mone',{pts:L([[-Ls/2,R+6],[Ls/2,R+6]]),gap:1});
+    add('mone',{pts:inner,gap:q.gi==null?0:+q.gi,closed:1});
+    add('mone',{pts:outer,gap:q.go==null?1:+q.go,closed:1});
     add('text',{p:P(0,0),dy:-9,s:`Strafferunde ${q.m==='egen'?'':'mal '+q.m.toUpperCase()}`,big:1});
     add('text',{p:P(0,0),dy:9,s:`Innerside ${fmt(P0)} m · 6 m bred`,sm:1});
     add('text',{p:P(0,0),dy:24,s:'Inngang/utgang min. 15 m mot løypa',sm:1});
@@ -449,7 +448,7 @@ function fenceSvg(pts,f,col){
 }
 function moneSvg(pts,gap,closed){
   const c=cum(pts),L=c.at(-1)||0,n=moneN(L,gap,closed),p=1+gap;let d='';
-  for(let i=0;i<n;i++){const a=at(pts,c,i*p).p,b=at(pts,c,Math.min(L,i*p+1)).p,A=scr(a),Bq=scr(b);d+=`M${A[0].toFixed(1)} ${A[1].toFixed(1)}L${Bq[0].toFixed(1)} ${Bq[1].toFixed(1)}`}
+  const e=gap<.1&&view.k>=6?.06:0;for(let i=0;i<n;i++){const a=at(pts,c,i*p+e).p,b=at(pts,c,Math.min(L,i*p+1-e)).p,A=scr(a),Bq=scr(b);d+=`M${A[0].toFixed(1)} ${A[1].toFixed(1)}L${Bq[0].toFixed(1)} ${Bq[1].toFixed(1)}`}
   return`<path d="${d}" stroke="#1f6feb" stroke-width="${Math.max(2.5,Math.min(6,.25*view.k*1.6))}" stroke-linecap="butt"/>`;
 }
 function barSvg(p){if(p.mat==='ingen')return'';if(p.mat==='reklame')return rekSvg({pts:p.pts,props:p.pr});return fenceSvg(p.pts,p.mat,spCol(p.pr.msg||''))}
@@ -631,7 +630,9 @@ function panel(){
       f+=`<h3>Ekstra plass i feltet</h3><div class="row2">${num('xb','Ekstra lengde',q.xb||0,1,0,'m')}${num('xw','Ekstra bredde',q.xw||0,.5,0,'m')}</div>`;}
     if(q.kind==='straff'){f+=`<label class="f"><span>NSSF-mal</span><select data-k="m">${Object.keys(STRAFF).map(k=>`<option value="${k}"${q.m===k?' selected':''}>${k==='para'?'Para':'Mal '+k} – ${STRAFF[k][0]} × ${STRAFF[k][1]} m</option>`).join('')}<option value="egen"${q.m==='egen'?' selected':''}>Egen</option></select></label>`;
       if(q.m==='egen')f+=`<div class="row2">${num('L','Langside',q.L,1,5,'m')}${num('D','Bredde',q.D,1,5,'m')}</div>`;
-      f+=`<label class="chk"><input type="checkbox" data-k="u16"${q.u16?' checked':''}> 16 år og yngre (100 m)</label>`;}
+      f+=`<label class="chk"><input type="checkbox" data-k="u16"${q.u16?' checked':''}> 16 år og yngre (100 m)</label>`;
+      const gs=(k,lab,d)=>`<label class="f"><span>${lab}</span><select data-k="${k}">${GAPS.map(([v,t])=>`<option value="${v}"${(q[k]==null?d:+q[k])===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
+      f+=`<h3>Mønepanner</h3><div class="row2">${gs('gi','Indre ring',0)}${gs('go','Ytre ring',1)}</div>`;}
     f+=`<label class="f"><span>Rotasjon ${o.locked?'(låst)':''}</span><input type="range" data-k="a" min="-180" max="180" step="1" value="${q.a}"${o.locked?' disabled':''}></label>`;
   }
   const lp=labelPt(o),u=utm(o.type==='mal'?q.o:o.pts[0]);
