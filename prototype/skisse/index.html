@@ -390,10 +390,14 @@ function build(o){
     const inner=ring(R),outer=ring(R+6);
     add('ring2',{a:outer,b:inner});
     add('mone',{pts:inner,gap:q.gi==null?0:+q.gi,closed:1});
-    add('mone',{pts:outer,gap:q.go==null?1:+q.go,closed:1});
+    const op=Math.max(0,Math.min(Ls,q.op==null?15:+q.op)),oc=cum(outer),Po=oc.at(-1),sbm=Math.PI*(R+6)+Ls/2;
+    if(op>0){const a=slice(outer,oc,sbm+op/2,Po),b=slice(outer,oc,0,sbm-op/2);add('mone',{pts:[...a,...b.slice(1)],gap:q.go==null?1:+q.go});
+      for(const u of[-op/2,op/2])add('red',{pts:L([[u,R+4.5],[u,R+7.5]])})}
+    else add('mone',{pts:outer,gap:q.go==null?1:+q.go,closed:1});
+    if(op<15)chk.push(`Inngang/utgang skal være minst 15 m (nå ${fmt(op)} m).`);
     add('text',{p:P(0,0),dy:-9,s:`Strafferunde ${q.m==='egen'?'':'mal '+q.m.toUpperCase()}`,big:1});
     add('text',{p:P(0,0),dy:9,s:`Innerside ${fmt(P0)} m · 6 m bred`,sm:1});
-    add('text',{p:P(0,0),dy:24,s:'Inngang/utgang min. 15 m mot løypa',sm:1});
+    add('text',{p:P(0,R+10),s:`Inngang/utgang ${fmt(Math.max(0,Math.min(Ls,q.op==null?15:+q.op)))} m`,sm:1});
     box=[[-Ls/2-R-6,-R-6],[Ls/2+R+6,-R-6],[Ls/2+R+6,R+11],[-Ls/2-R-6,R+11]];
     if(Math.abs(P0-tgt)>5)chk.push(`Innersiden skal være ${tgt} m ± 5 m (nå ${fmt(P0)} m).`);
     const sb=objs.find(x=>x.type==='mal'&&x.props.kind==='skytebane');
@@ -632,7 +636,7 @@ function panel(){
       if(q.m==='egen')f+=`<div class="row2">${num('L','Langside',q.L,1,5,'m')}${num('D','Bredde',q.D,1,5,'m')}</div>`;
       f+=`<label class="chk"><input type="checkbox" data-k="u16"${q.u16?' checked':''}> 16 år og yngre (100 m)</label>`;
       const gs=(k,lab,d)=>`<label class="f"><span>${lab}</span><select data-k="${k}">${GAPS.map(([v,t])=>`<option value="${v}"${(q[k]==null?d:+q[k])===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
-      f+=`<h3>Mønepanner</h3><div class="row2">${gs('gi','Indre ring',0)}${gs('go','Ytre ring',1)}</div>`;}
+      f+=`<h3>Mønepanner</h3><div class="row2">${gs('gi','Indre ring',0)}${gs('go','Ytre ring',1)}</div>${num('op','Åpning i ytre ring (inngang/utgang)',q.op==null?15:q.op,1,0,'m')}`;}
     f+=`<label class="f"><span>Rotasjon ${o.locked?'(låst)':''}</span><input type="range" data-k="a" min="-180" max="180" step="1" value="${q.a}"${o.locked?' disabled':''}></label>`;
   }
   const lp=labelPt(o),u=utm(o.type==='mal'?q.o:o.pts[0]);
