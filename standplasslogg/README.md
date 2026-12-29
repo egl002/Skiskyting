@@ -1,0 +1,52 @@
+# Standplasslogg
+
+En enkel app for å logge skyting på trening og renn i skiskyting, med et skiskytterkort og en renndagbok for hver utøver. Den er laget for intern bruk i klubben og trenger verken lisens eller innlogging.
+
+## Hva appen kan
+
+- **Standplass:** treffpunkt i blinken (trykk eller dra) eller rask treff/bom, liggende og stående, innskyting, trening og konkurranse. I tillegg tid på matta, vind, bukk per serie og siktejustering i knepp.
+- **Hurtigstart og maler:** velg antall utøvere (oftest to), skyteretning og bukk. En fast mal fyller ut skjemaet av seg selv.
+- **Skiskytterkort per utøver:** innstillinger, samlet skytestatistikk (trening, siste 5 renn, sesong eller alle sesonger) og renndagbok.
+  - Renn-økter fra standplass kommer inn i dagboka av seg selv.
+  - Andre renn, også fra tidligere sesonger, føres raskt for hånd med plassering, tid og bom per skyting.
+- **Resultater og live-visning** for økta.
+- **Virker uten nett:** når appen er åpnet én gang med dekning, kan den brukes på standplass uten dekning.
+
+## Slik åpner du den på telefonen
+
+Appen er én HTML-fil og trenger bare en vanlig nettside for å kjøre. Med GitHub Pages:
+
+1. Gå til repoet på GitHub og velg **Settings → Pages**.
+2. Under **Build and deployment**: velg **Deploy from a branch**, velg branchen som skal brukes og mappen **/ (root)**, og trykk **Save**.
+3. Etter et par minutter ligger appen på
+   `https://egl002.github.io/Skiskyting/standplasslogg/`
+4. Åpne adressen på telefonen og legg den på hjemskjermen:
+   - **iPhone (Safari):** Del-knappen → **Legg til på Hjem-skjerm**.
+   - **Android (Chrome):** menyen ⋮ → **Installer app** eller **Legg til på startskjermen**.
+
+Den åpnes da som en egen app i fullskjerm, med eget ikon.
+
+## Hvor dataene ligger
+
+- Alt lagres **bare på telefonen**, i nettleserens lagring for denne nettsiden. Ingenting sendes til GitHub eller andre steder.
+- Hver telefon har sine egne data. To trenere ser ikke hverandres serier.
+- **Ta sikkerhetskopi jevnlig:** Utøvere → Lagring → **Lagre sikkerhetskopi**. Fila kan gjenopprettes på samme eller en ny telefon med **Gjenopprett fra fil**.
+- Tømmer du nettleserdata for siden, eller avinstallerer appen, forsvinner dataene som ikke er sikkerhetskopiert.
+- Repoet er offentlig, men det inneholder bare koden. Utøvernavn og resultater du legger inn, ligger ikke i repoet.
+
+## Oppdatere appen
+
+- Endringer gjøres i `index.html`.
+- Øk versjonen i `sw.js` (`standplasslogg-1` → `standplasslogg-2`), så telefonene henter den nye utgaven.
+- Appen henter alltid nyeste utgave når det er dekning, og bruker lagret kopi ellers.
+
+## Filer
+
+| Fil | Hva |
+|---|---|
+| `index.html` | Hele appen |
+| `manifest.webmanifest` | Navn, ikon og farger når appen legges på hjemskjermen |
+| `sw.js` | Offline-støtte |
+| `icon.svg`, `icon-192.png`, `icon-512.png` | Ikon |
+
+Skissen som appen er laget fra, ligger i `prototype/standplass/`.
