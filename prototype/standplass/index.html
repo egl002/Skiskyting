@@ -115,6 +115,9 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 #zoom[hidden]{display:none}
 #zoom .zt{flex:1;min-height:0;display:grid;place-items:center}
 #zoom .zt svg{width:min(100%,calc(100vh - 230px));height:auto;aspect-ratio:1;border-radius:14px}
+.tag.bk{background:#e8f6ee;color:#16683f;border-color:#a6dcbc}
+.bkchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;cursor:pointer;min-height:36px;background:var(--panel)}
+.bkchip.on{background:#16683f;color:#fff;border-color:#16683f}
 .edit-flag{background:var(--warn);color:#111;border-radius:8px;padding:6px 10px;font-weight:600;font-size:14px}
 </style>
 </head>
@@ -288,7 +291,7 @@ function vStand(){
   const a=ath(S.aid),idx=P.findIndex(x=>x.id==a.id),list=serOf(s.id,a.id);
   const prev=S.edit?null:[...list].reverse().find(x=>x.pos==S.pos);
   // Tidligere serier i samme fase og stilling i denne økta (ikke den som vises nå).
-  const same=list.filter(x=>x.pos==S.pos&&x.ph==S.ph&&x.id!=S.lastSaved&&x.id!=S.edit);
+  const same=list.filter(x=>x.pos==S.pos&&x.ph==S.ph&&!!x.bukk==bukkNow(a)&&x.id!=S.lastSaved&&x.id!=S.edit);
   const pm=S.pm||(S.ph=='konk'?'forrige':'alle');
   const earlier=S.edit||pm=='av'?[]:(pm=='forrige'?same.slice(-1):same.slice(-6));
   const legend=S.mode=='pkt'&&earlier.length?`<div class="row" style="justify-content:center;gap:6px">${earlier.map((x,j)=>`<span class="tag" style="border-color:${pCol(j)};color:${pCol(j)};font-size:13px;opacity:${Math.max(.55,pOp(j,earlier.length))}">${pSym(j)} Serie ${same.indexOf(x)+1} · ${hits(x)}/5</span>`).join('')}<span class="tag" style="border-color:#e5383b;color:#e5383b;font-size:13px">● Nå</span></div>`:'';
@@ -314,7 +317,8 @@ function vStand(){
     <div class="card stack" style="gap:10px">
       ${S.edit?`<div class="edit-flag">Retter en lagret serie. Dra skudd for å flytte dem, eller trykk på et nummer for å slette det og legg inn et nytt. Lagre når serien har fem skudd.</div>`:''}
       <div class="seg red">${PHS(s.type).map(p=>`<button data-ph="${p}" class="${S.ph==p?'on':''}">${PH[p]}</button>`).join('')}</div>
-      <div class="seg">${['L','S'].map(p=>`<button data-pos="${p}" class="${S.pos==p?'on':''}">${POS[p]}</button>`).join('')}</div>
+      <div class="row" style="flex-wrap:nowrap"><div class="seg" style="flex:1">${['L','S'].map(p=>`<button data-pos="${p}" class="${S.pos==p?'on':''}">${POS[p]}</button>`).join('')}</div>
+        <button class="bkchip${bukkNow(a)?' on':''}" data-act="bukk" aria-pressed="${bukkNow(a)}" title="Skutt med bukk under våpenet. Huskes for ${esc(a.name)}.">${bukkNow(a)?'✓ ':''}Bukk</button></div>
       <div class="row" style="justify-content:space-between">
         <div class="seg" style="flex:1;max-width:320px"><button data-mode="pkt" class="${S.mode=='pkt'?'on':''}">Treffpunkt</button><button data-mode="rask" class="${S.mode=='rask'?'on':''}">Rask treff/bom</button></div>
         ${S.mode=='pkt'?`<div class="seg" style="flex:0 0 auto"><button data-place="trykk" class="${PLACE()=='trykk'?'on':''}" style="padding:6px 12px">Trykk</button><button data-place="dra" class="${PLACE()=='dra'?'on':''}" style="padding:6px 12px">Dra</button></div>`:''}
@@ -352,13 +356,15 @@ function vStand(){
     </details>
     <div class="card">
       <h2>Serier i dag <span class="sub">${esc(a.name.split(' ')[0])}</span></h2><p class="note" style="margin:-4px 0 6px">Hvit = treff, svart = bom, stripet = ikke avfyrt. Øverste tid er til siste skudd, nederste er hele tiden på matta.</p>
-      ${list.length?`<table><tr><th>#</th><th>Type</th><th>Treff</th><th class="num">Mattid</th><th></th></tr>${list.map((x,i)=>`<tr${S.edit==x.id?' style="background:var(--sel)"':''}><td>${i+1}</td><td><span class="tag ${x.ph=='konk'?'renn':''}">${PH[x.ph]}</span> <span class="tag ${x.pos}">${x.pos}</span>${x.note?` <span title="${esc(x.note)}">💬</span>`:''}</td><td>${dots(x.shots,x.pos,'sm',-1,false,a.dir)}</td><td class="num">${fmtT(x.last)}${x.mat?'<br><span class="note">'+fmtT(x.mat)+'</span>':''}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-editser="${x.id}">Rett</button><button class="btn sm" data-delser="${x.id}" aria-label="Slett serie ${i+1}" title="Slett serien">🗑</button></div></td></tr>`).join('')}</table>`:`<p class="empty">Ingen serier ennå.</p>`}
+      ${list.length?`<table><tr><th>#</th><th>Type</th><th>Treff</th><th class="num">Mattid</th><th></th></tr>${list.map((x,i)=>`<tr${S.edit==x.id?' style="background:var(--sel)"':''}><td>${i+1}</td><td><span class="tag ${x.ph=='konk'?'renn':''}">${PH[x.ph]}</span> <span class="tag ${x.pos}">${x.pos}</span>${x.bukk?'<span class="tag bk" title="Skutt med bukk">Bukk</span>':''}${x.note?` <span title="${esc(x.note)}">💬</span>`:''}</td><td>${dots(x.shots,x.pos,'sm',-1,false,a.dir)}</td><td class="num">${fmtT(x.last)}${x.mat?'<br><span class="note">'+fmtT(x.mat)+'</span>':''}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-editser="${x.id}">Rett</button><button class="btn sm" data-delser="${x.id}" aria-label="Slett serie ${i+1}" title="Slett serien">🗑</button></div></td></tr>`).join('')}</table>`:`<p class="empty">Ingen serier ennå.</p>`}
     </div>
    </div>
   </div></div>`;
   bindTarget();
 }
 
+// Bukk per serie: huskes per utøver (a.bukk) og lagres på hver serie (x.bukk). Ved retting gjelder S.eb.
+const bukkNow=a=>S.edit?!!S.eb:!!(a&&a.bukk);
 function zoomSer(){const s=ses();if(S.cur.length)return{shots:S.cur,pos:S.pos,ph:S.ph,cur:true};const L=serOf(s.id,S.aid);return L[L.length-1]||null}
 function openZoom(){
   const x=zoomSer();if(!x)return;const a=ath(S.aid);
@@ -387,7 +393,7 @@ function addShot(sh){
 function commit(){
   const s=ses(),now=Date.now();
   const last=S.mat.start?Math.round((now-S.mat.start)/1000):null;
-  const x={id:uid(),sid:s.id,aid:S.aid,ph:S.ph,pos:S.pos,shots:S.cur.map(q=>({...q})),t:now,last,mat:null,wind:{...S.wind},note:S.note.trim()};
+  const x={id:uid(),sid:s.id,aid:S.aid,ph:S.ph,pos:S.pos,bukk:!!(ath(S.aid)||{}).bukk,shots:S.cur.map(q=>({...q})),t:now,last,mat:null,wind:{...S.wind},note:S.note.trim()};
   D.ser.push(x);save();S.lastSaved=x.id;S.note='';
   toast(`Serie lagret · ${hits(x)} av 5 treff`);
 }
@@ -480,7 +486,7 @@ function vLive(){
     return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${s.type=='renn'&&s.start[a.id]?`<span class="sub">#${s.start[a.id]}</span> `:''}${esc(a.name)}</h2>
       <span class="note">${L.length?`${L.length} ${L.length==1?'skyting':'skytinger'} · <b style="color:var(--ink)">${bom} bom</b>`:'ikke skutt ennå'}</span></div>
       ${L.map((x,i)=>{const fresh=now-x.t<120000;return `<div class="row" style="gap:10px;margin-top:8px;${fresh?'background:var(--sel);border-radius:10px;padding:4px 6px':''}">
-        <span style="min-width:92px"><b>${s.type=='renn'?'Skyting '+(i+1):'Serie '+(i+1)}</b> <span class="tag ${x.pos}">${x.pos}</span></span>
+        <span style="min-width:92px"><b>${s.type=='renn'?'Skyting '+(i+1):'Serie '+(i+1)}</b> <span class="tag ${x.pos}">${x.pos}</span>${x.bukk?'<span class="tag bk" title="Skutt med bukk">Bukk</span>':''}</span>
         ${dots(x.shots,x.pos,'',-1,false,a.dir)}<b>${hits(x)}/5</b><span class="note">${fresh?'nå':new Date(x.t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</span></div>`}).join('')}</div>`}).join('');
   $('#main').innerHTML=`<div class="stack" style="max-width:720px;margin:0 auto">
     <div class="row" style="justify-content:space-between"><button class="btn" data-view="stand">‹ Tilbake til standplass</button><span class="note">Oppdatert ${new Date().toLocaleTimeString('nb-NO')}</span></div>
@@ -558,7 +564,7 @@ function vRes(){
     const k=st(all.filter(x=>x.ph=='konk'),'L'),k2=st(all.filter(x=>x.ph=='konk'),'S');
     hist=`<div class="card"><h2>${esc(ra.name)} <span class="sub">hele sesongen</span></h2>
     <p class="note" style="margin:0 0 8px">Konkurranseskyting fra renn: liggende <b>${k.p??'–'} %</b> (${k.h}/${k.sh}), stående <b>${k2.p??'–'} %</b> (${k2.h}/${k2.sh}). Innskyting og trening står i lista, men er ikke med i disse tallene.</p>
-    <table class="hist"><tr><th>Økt</th><th>Serier</th></tr>${bySes.map(z=>`<tr><td><b>${esc(z.name)}</b><br><span class="note">${fmtD(z.date)}</span></td><td>${all.filter(x=>x.sid==z.id).sort((a,b)=>a.t-b.t).map(x=>`<div class="row" style="gap:6px;margin:2px 0"><span class="tag ${x.ph=='konk'?'renn':''}" style="min-width:86px">${PH[x.ph]}</span><span class="tag ${x.pos}">${x.pos}</span>${dots(x.shots,x.pos,'sm',-1,false,ra.dir)}${x.wind&&x.wind.d!=null?`<span class="note" title="Vind ${WDN[x.wind.d]}">${WD[x.wind.d]}${'·'.repeat(x.wind.s)}${x.wind.ms!=null?' '+msTxt(x.wind.ms):''}</span>`:''}${x.note?`<span class="note">💬 ${esc(x.note)}</span>`:''}</div>`).join('')}</td></tr>`).join('')}</table></div>`}
+    <table class="hist"><tr><th>Økt</th><th>Serier</th></tr>${bySes.map(z=>`<tr><td><b>${esc(z.name)}</b><br><span class="note">${fmtD(z.date)}</span></td><td>${all.filter(x=>x.sid==z.id).sort((a,b)=>a.t-b.t).map(x=>`<div class="row" style="gap:6px;margin:2px 0"><span class="tag ${x.ph=='konk'?'renn':''}" style="min-width:86px">${PH[x.ph]}</span><span class="tag ${x.pos}">${x.pos}</span>${x.bukk?'<span class="tag bk" title="Skutt med bukk">Bukk</span>':''}${dots(x.shots,x.pos,'sm',-1,false,ra.dir)}${x.wind&&x.wind.d!=null?`<span class="note" title="Vind ${WDN[x.wind.d]}">${WD[x.wind.d]}${'·'.repeat(x.wind.s)}${x.wind.ms!=null?' '+msTxt(x.wind.ms):''}</span>`:''}${x.note?`<span class="note">💬 ${esc(x.note)}</span>`:''}</div>`).join('')}</td></tr>`).join('')}</table></div>`}
   $('#main').innerHTML=`<div class="stack"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${esc(s.name)}</h2>
     <div class="seg rseg">${rfOpts(s.type).map(p=>`<button data-rf="${p}" class="${f==p?'on':''}">${p=='alle'?'Alle':PH[p]}</button>`).join('')}</div></div>
     <div style="overflow-x:auto"><table><tr><th>Utøver</th><th class="num">Liggende</th><th class="num">Stående</th><th class="num">Totalt</th><th class="num" title="Snitt fra inn på matta til siste skudd">Mattid</th></tr>${rows}</table></div>
@@ -593,12 +599,13 @@ document.addEventListener('click',e=>{
   if(d.ra){S.rAid=d.ra;render();return}
   if(d.nt){document.querySelectorAll('#ntype button').forEach(x=>x.classList.toggle('on',x==b));return}
   if(d.open){D.cur=d.open;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
-  if(d.editser){const x=D.ser.find(q=>q.id==d.editser);S.edit=x.id;S.cur=x.shots.map(q=>({...q}));S.pos=x.pos;S.ph=x.ph;S.mode=x.shots.some(q=>!q.skip&&!q.q)?'pkt':'rask';render();scrollTo(0,0);return}
+  if(d.editser){const x=D.ser.find(q=>q.id==d.editser);S.edit=x.id;S.eb=!!x.bukk;S.cur=x.shots.map(q=>({...q}));S.pos=x.pos;S.ph=x.ph;S.mode=x.shots.some(q=>!q.skip&&!q.q)?'pkt':'rask';render();scrollTo(0,0);return}
   if(d.delath){const a=ath(d.delath);ask(`Slette ${a.name}? Seriene til utøveren slettes også.`,'Slett',()=>{D.ath=D.ath.filter(x=>x.id!=a.id);D.ser=D.ser.filter(x=>x.aid!=a.id);D.ses.forEach(z=>z.parts=z.parts.filter(p=>p!=a.id));save();render()});return}
   const A=d.act;if(!A)return;
   if(A=='dirTog'){const a=ath(S.aid);a.dir=a.dir=='HV'?'VH':'HV';save();render();toast(a.name+(a.dir=='HV'?' skyter fra høyre mot venstre':' skyter fra venstre mot høyre'));return}
   if(A=='zoom'){openZoom();return}
   if(A=='zclose'){$('#zoom').hidden=true;return}
+  if(A=='bukk'){if(S.edit){S.eb=!S.eb}else{const a=ath(S.aid);a.bukk=!a.bukk;save()/* gjelder neste serie; en lagret serie endres med «Rett» */}render();return}
   if(A=='unsel'){S.sel=null;render();return}
   if(A=='delShot'){const i=S.sel;if(i==null)return;
     if(!S.edit&&S.cur.length==5&&S.lastSaved){D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save()}
@@ -615,7 +622,7 @@ document.addEventListener('click',e=>{
   if(A=='skip'){const k=S.cur.filter(q=>q.skip).length;if(k>=2){toast('Høyst to skudd uten treffpunkt per serie');return}addShot({skip:1});return}
   if(A=='undo'){S.sel=null;if(S.cur.length==5&&!S.edit&&S.lastSaved){D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save();toast('Serien er åpnet igjen')}S.cur.pop();render();return}
   if(A=='clear'){if(S.edit){S.cur=[];render();return}if(S.cur.length==5&&S.lastSaved){S.cur=[];S.lastSaved=null;render();return}S.cur=[];render();return}
-  if(A=='saveEdit'){const x=D.ser.find(q=>q.id==S.edit);x.shots=S.cur.map(q=>({...q}));x.pos=S.pos;x.ph=S.ph;save();S.edit=null;S.cur=[];toast('Serien er rettet');render();return}
+  if(A=='saveEdit'){const x=D.ser.find(q=>q.id==S.edit);x.shots=S.cur.map(q=>({...q}));x.bukk=!!S.eb;x.pos=S.pos;x.ph=S.ph;save();S.edit=null;S.cur=[];toast('Serien er rettet');render();return}
   if(A=='cancelEdit'){S.edit=null;S.cur=[];render();return}
   if(A=='matIn'){S.mat={start:Date.now(),stopped:null};if(S.cur.length==5&&!S.edit){S.cur=[];S.lastSaved=null}render();tick();return}
   if(A=='matOut'){S.mat.stopped=Date.now();const tot=Math.round((S.mat.stopped-S.mat.start)/1000);if(S.lastSaved){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.mat=tot;save()}}toast('Tid på matta: '+fmtT(tot));render();return}
@@ -628,8 +635,8 @@ document.addEventListener('click',e=>{
   if(A=='addAth'){const L=$('#athIn').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0;
     L.forEach(l=>{const [nm,g]=l.split(/[;\t]/).map(x=>(x||'').trim());if(!nm||/^navn$/i.test(nm))return;if(D.ath.some(a=>a.name.toLowerCase()==nm.toLowerCase()))return;D.ath.push({id:uid(),name:nm,grp:g||'',hand:'H',click:2.5});n++});
     save();render();toast(n+' utøvere lagt til');return}
-  if(A=='csv'){const rows=[['dato','okt','utover','fase','stilling','skudd','treff','x_mm','y_mm','tid_siste_skudd','mattid','vind','vind_ms','kommentar']];
-    D.ser.forEach(x=>{const z=D.ses.find(q=>q.id==x.sid),a=ath(x.aid);if(!z||!a)return;x.shots.forEach((q,i)=>rows.push([z.date,z.name,a.name,PH[x.ph],POS[x.pos],i+1,q.skip?'ikke avfyrt':isHit(q,x.pos)?1:0,q.skip||q.q?'':q.x,q.skip||q.q?'':q.y,x.last??'',x.mat??'',x.wind&&x.wind.d!=null?WDN[x.wind.d]+' '+x.wind.s:'',x.wind&&x.wind.ms!=null?x.wind.ms:'',x.note||'']))});
+  if(A=='csv'){const rows=[['dato','okt','utover','fase','stilling','skudd','treff','x_mm','y_mm','tid_siste_skudd','mattid','vind','vind_ms','bukk','kommentar']];
+    D.ser.forEach(x=>{const z=D.ses.find(q=>q.id==x.sid),a=ath(x.aid);if(!z||!a)return;x.shots.forEach((q,i)=>rows.push([z.date,z.name,a.name,PH[x.ph],POS[x.pos],i+1,q.skip?'ikke avfyrt':isHit(q,x.pos)?1:0,q.skip||q.q?'':q.x,q.skip||q.q?'':q.y,x.last??'',x.mat??'',x.wind&&x.wind.d!=null?WDN[x.wind.d]+' '+x.wind.s:'',x.wind&&x.wind.ms!=null?x.wind.ms:'',x.bukk?'ja':'',x.note||'']))});
     const csv=rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n');
     const o=$('#csvOut');o.hidden=false;o.value=csv;o.select();navigator.clipboard?.writeText(csv).then(()=>toast('CSV er kopiert. Lim inn i Excel.'),()=>toast('Merk teksten og kopier den'));return}
   if(A=='reset'){ask('Erstatte alt på denne enheten med eksempeldata?','Erstatt',()=>{D=example();save();Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render()});return}
