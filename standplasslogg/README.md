@@ -12,6 +12,10 @@ En enkel app for å logge skyting på trening og renn i skiskyting, med et skisk
 - **Resultater og live-visning** for økta.
 - **Virker uten nett:** når appen er åpnet én gang med dekning, kan den brukes på standplass uten dekning.
 
+## Kommende renn
+
+Legg inn et renn før det går, fra «+ Nytt renn» på skiskytterkortet: dato, starttid, sted, distanse og, for langrenn, skøyting eller klassisk. Rennet ligger øverst på startsiden og under Utøvere med nedtelling til start. Når starten har gått, står det «Legg inn resultat» i en uke, eller til resultatet er lagt inn.
+
 ## Skitest
 
 Fanen «Skitest» har en skipark per utøver (navn, merke, slip, hva paret er best på) og tester:
