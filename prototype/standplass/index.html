@@ -220,8 +220,16 @@ function shape(k,x,y,r,attrs){
   return `<polygon points="${P}" ${attrs}/>`;
 }
 // Tidligere serier: egen farge og egen form per serie. Bom vises hul når «skill på form» er på.
-function prevMarks(list,pos){let h='';list.forEach((x,j)=>{const c=PCOL[j%6],k=PSH[j%6];x.shots.forEach(q=>{if(q.skip||q.q)return;const hit=isHit(q,x.pos);
-  h+=shape(k,q.x,q.y,2.6,FORM()&&!hit?`fill="none" stroke="${c}" stroke-width="1"`:`fill="${c}" stroke="#fff" stroke-width=".5" opacity=".9"`)})});return h}
+// D.sermode: 'begge' (farge og form), 'farge' (bare farge, sirkler) eller 'form' (bare form, én farge).
+const SMODE=()=>D.sermode||'begge';
+const pCol=j=>SMODE()=='form'?'#7aa2f7':PCOL[j%6];
+const pSh=j=>SMODE()=='farge'?'circ':PSH[j%6];
+const pSym=j=>({circ:'●',...PSYM})[pSh(j)];
+// Eldre serier blir mer gjennomsiktige: nyeste tidligere 0,9, så 0,15 mindre per serie, minst 0,3.
+const pOp=(j,n)=>Math.max(.3,.9-(n-1-j)*.15);
+function prevMarks(list,pos){let h='';const n=list.length;list.forEach((x,j)=>{const c=pCol(j),k=pSh(j),op=pOp(j,n).toFixed(2);x.shots.forEach(q=>{if(q.skip||q.q)return;const hit=isHit(q,x.pos);
+  const at=FORM()&&!hit?`fill="none" stroke="${c}" stroke-width="1" opacity="${op}"`:`fill="${c}" stroke="#fff" stroke-width=".5" opacity="${op}"`;
+  h+=k=='circ'?`<circle cx="${q.x}" cy="${q.y}" r="2.7" ${at}/>`:shape(k,q.x,q.y,2.6,at)})});return h}
 function tgtSvg(cur,prev,pos,opt={}){
   const r=R[pos],o=R[pos=='L'?'S':'L'];const vb=opt.vb||'-80 -80 160 160',k=opt.k||1;
   let h=`<svg ${opt.id===''?'':'id="'+(opt.id||'tg')+'"'} viewBox="${vb}" role="img" aria-label="${opt.label||'Blink, trykk der skuddet traff'}" ${opt.style?'style="'+opt.style+'"':''}>
@@ -269,7 +277,7 @@ function vStand(){
   const same=list.filter(x=>x.pos==S.pos&&x.ph==S.ph&&x.id!=S.lastSaved&&x.id!=S.edit);
   const pm=S.pm||(S.ph=='konk'?'forrige':'alle');
   const earlier=S.edit||pm=='av'?[]:(pm=='forrige'?same.slice(-1):same.slice(-6));
-  const legend=S.mode=='pkt'&&earlier.length?`<div class="row" style="justify-content:center;gap:6px">${earlier.map((x,j)=>`<span class="tag" style="border-color:${PCOL[j%6]};color:${PCOL[j%6]};font-size:13px">${PSYM[PSH[j%6]]} Serie ${same.indexOf(x)+1} · ${hits(x)}/5</span>`).join('')}<span class="tag" style="border-color:#e5383b;color:#e5383b;font-size:13px">● Nå</span></div>`:'';
+  const legend=S.mode=='pkt'&&earlier.length?`<div class="row" style="justify-content:center;gap:6px">${earlier.map((x,j)=>`<span class="tag" style="border-color:${pCol(j)};color:${pCol(j)};font-size:13px;opacity:${Math.max(.55,pOp(j,earlier.length))}">${pSym(j)} Serie ${same.indexOf(x)+1} · ${hits(x)}/5</span>`).join('')}<span class="tag" style="border-color:#e5383b;color:#e5383b;font-size:13px">● Nå</span></div>`:'';
   const n=S.cur.length,done=n>=5;
   const sg=sight(S.cur.length?S.cur:(prev?prev.shots:[]),a);
   const matRun=S.mat.start&&!S.mat.stopped;
@@ -487,7 +495,10 @@ function vAth(){
     <textarea id="athIn" placeholder="Ingrid Haug; 15–16 år&#10;Sander Lie; 15–16 år"></textarea>
     <div class="row" style="margin-top:6px"><button class="btn pri" data-act="addAth">Legg til</button></div></div>
    <div class="card"><h2>Visning</h2>
-    <label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" data-act="formTog" ${FORM()?'checked':''} style="width:24px;height:24px"><span><b>Skill treff og bom på form</b><br><span class="note">Treff vises som sirkel og bom som firkant, i blinken og i skuddrekka. Lettere å se i sterkt sollys.</span></span></label></div>
+    <label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" data-act="formTog" ${FORM()?'checked':''} style="width:24px;height:24px"><span><b>Skill treff og bom på form</b><br><span class="note">Treff vises som sirkel og bom som firkant, i blinken og i skuddrekka. Lettere å se i sterkt sollys.</span></span></label>
+    <h3>Tidligere serier i blinken skilles på</h3>
+    <div class="seg">${[['begge','Farge og form'],['farge','Bare farge'],['form','Bare form']].map(([k,l])=>`<button data-smode="${k}" class="${SMODE()==k?'on':''}">${l}</button>`).join('')}</div>
+    <p class="note" style="margin:6px 0 0">Eldre serier blir gradvis mer gjennomsiktige, så den siste er tydeligst.</p></div>
    <div class="card"><h2>Lagring</h2>
     <p class="note" style="margin:0 0 8px">I skissen lagres alt på denne enheten, også uten nett. I den ferdige løsningen synkroniseres seriene mellom trenernes telefoner når dekningen er tilbake.</p>
     <div class="row"><button class="btn" data-act="csv">Kopier alle serier (CSV)</button><button class="btn" data-act="reset">Tilbakestill til eksempel</button></div><textarea id="csvOut" hidden readonly style="margin-top:8px;font-size:12px;min-height:140px"></textarea></div>
@@ -529,6 +540,7 @@ document.addEventListener('click',e=>{
   if(d.rf){S.rf=d.rf;render();return}
   if(d.qn){D.qn=+d.qn;save();render();return}
   if(d.pm){S.pm=d.pm;render();return}
+  if(d.smode){D.sermode=d.smode;save();render();return}
   if(d.dsel){S.sel=S.sel===+d.dsel?null:+d.dsel;render();return}
   if(d.delser){const x=D.ser.find(q=>q.id==d.delser);if(!x)return;ask(`Slette serien (${PH[x.ph].toLowerCase()}, ${POS[x.pos].toLowerCase()}, ${hits(x)} av 5 treff)?`,'Slett',()=>{
     D.ser=D.ser.filter(q=>q.id!=x.id);if(S.edit==x.id){S.edit=null;S.cur=[]}if(S.lastSaved==x.id){S.lastSaved=null;S.cur=[]}S.sel=null;save();render();toast('Serien er slettet')});return}
