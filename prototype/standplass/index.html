@@ -236,7 +236,7 @@ const pSh=j=>SMODE()=='farge'?'circ':PSH[j%6];
 const pSym=j=>({circ:'●',...PSYM})[pSh(j)];
 // Eldre serier blir mer gjennomsiktige: nyeste tidligere 0,9, så 0,15 mindre per serie, minst 0,3.
 const pOp=(j,n)=>Math.max(.3,.9-(n-1-j)*.15);
-function prevMarks(list,pos){let h='';const n=list.length;list.forEach((x,j)=>{const c=pCol(j),k=pSh(j),op=pOp(j,n).toFixed(2);x.shots.forEach(q=>{if(q.skip||q.q)return;const hit=isHit(q,x.pos);
+function prevMarks(list,pos){let h='';list.forEach((x,jj)=>{const j=x._j??jj,n=x._n??list.length;const c=pCol(j),k=pSh(j),op=pOp(j,n).toFixed(2);x.shots.forEach(q=>{if(q.skip||q.q)return;const hit=isHit(q,x.pos);
   const at=FORM()&&!hit?`fill="none" stroke="${c}" stroke-width="1" opacity="${op}"`:`fill="${c}" stroke="#fff" stroke-width=".5" opacity="${op}"`;
   h+=k=='circ'?`<circle cx="${q.x}" cy="${q.y}" r="2.7" ${at}/>`:shape(k,q.x,q.y,2.6,at)})});return h}
 // Plassering av skudd: 'trykk' = trykk der skuddet traff; 'dra' = dra et nummerert skudd på plass.
@@ -291,10 +291,14 @@ function vStand(){
   const a=ath(S.aid),idx=P.findIndex(x=>x.id==a.id),list=serOf(s.id,a.id);
   const prev=S.edit?null:[...list].reverse().find(x=>x.pos==S.pos);
   // Tidligere serier i samme fase og stilling i denne økta (ikke den som vises nå).
-  const same=list.filter(x=>x.pos==S.pos&&x.ph==S.ph&&!!x.bukk==bukkNow(a)&&x.id!=S.lastSaved&&x.id!=S.edit);
+  const same=list.filter(x=>x.pos==S.pos&&x.ph==S.ph&&x.id!=S.lastSaved&&x.id!=S.edit);
+  // Hver tidligere serie kan slås inn og ut med et trykk i forklaringen. Standard: bare serier med samme bukk-valg som nå.
+  S.hid=S.hid||{};const shown=x=>S.hid[x.id]!=null?!S.hid[x.id]:!!x.bukk==bukkNow(a);
   const pm=S.pm||(S.ph=='konk'?'forrige':'alle');
-  const earlier=S.edit||pm=='av'?[]:(pm=='forrige'?same.slice(-1):same.slice(-6));
-  const legend=S.mode=='pkt'&&earlier.length?`<div class="row" style="justify-content:center;gap:6px">${earlier.map((x,j)=>`<span class="tag" style="border-color:${pCol(j)};color:${pCol(j)};font-size:13px;opacity:${Math.max(.55,pOp(j,earlier.length))}">${pSym(j)} Serie ${same.indexOf(x)+1} · ${hits(x)}/5</span>`).join('')}<span class="tag" style="border-color:#e5383b;color:#e5383b;font-size:13px">● Nå</span></div>`:'';
+  const cand=S.edit||pm=='av'?[]:(pm=='forrige'?same.filter(x=>!!x.bukk==bukkNow(a)).slice(-1):same.slice(-6));
+  const cand2=cand.map((x,j)=>({...x,_j:j,_n:cand.length}));cand.length=0;cand.push(...cand2);
+  const earlier=pm=='forrige'?cand:cand.filter(shown);
+  const legend=S.mode=='pkt'&&cand.length?`<div class="row" style="justify-content:center;gap:6px">${cand.map((x,j)=>{const on=pm=='forrige'||shown(x);return `<button class="tag" data-hid="${x.id}" aria-pressed="${on}" title="${on?'Skjul':'Vis'} serie ${same.findIndex(q=>q.id==x.id)+1}" style="cursor:pointer;min-height:30px;border-color:${pCol(j)};color:${on?pCol(j):'var(--mute)'};font-size:13px;opacity:${on?Math.max(.55,pOp(j,cand.length)):.5};${on?'':'text-decoration:line-through;'}background:var(--panel)">${pSym(j)} Serie ${same.findIndex(q=>q.id==x.id)+1} · ${hits(x)}/5${x.bukk?' · B':''}</button>`}).join('')}<span class="tag" style="border-color:#e5383b;color:#e5383b;font-size:13px">● Nå${bukkNow(a)?' · B':''}</span></div>${pm=='alle'&&same.some(x=>!!x.bukk!=bukkNow(a))?`<div class="note" style="text-align:center">Trykk på en serie for å vise eller skjule den. B = bukk.</div>`:''}`:'';
   const n=S.cur.length,done=n>=5;
   const sg=sight(S.cur.length?S.cur:(prev?prev.shots:[]),a);
   const matRun=S.mat.start&&!S.mat.stopped;
@@ -331,7 +335,7 @@ function vStand(){
       <div class="row" style="justify-content:center;gap:6px;margin-top:4px"><button class="btn sm" data-act="dirTog" title="Skyteretning for ${esc(a.name)}, huskes til neste gang">${a.dir=='HV'?'← Skyter fra høyre mot venstre':'→ Skyter fra venstre mot høyre'}</button></div>
       ${S.mode=='pkt'&&PLACE()=='dra'&&!done?`<div class="note" style="text-align:center;margin-top:-4px">Dra fra hvor som helst i blinken. Skuddet ligger litt over fingeren. Slipp der det traff.</div>`:''}
       ${dots(S.cur,S.pos,'',n,true,a.dir)}
-      ${S.sel!=null&&S.cur[S.sel]?`<div class="row" style="justify-content:center"><button class="btn pri" data-act="delShot">Slett skudd ${S.sel+1}</button><button class="btn" data-act="unsel">Avbryt</button></div>`:(n?`<div class="note" style="text-align:center">Trykk på et nummer for å slette det skuddet.</div>`:'')}
+      ${S.sel!=null&&S.cur[S.sel]?`<div class="adv" style="text-align:center">${S.mode=='pkt'?`<b>Skudd ${S.sel+1} er valgt.</b> ${PLACE()=='dra'?'Dra':'Trykk eller dra'} i blinken for å flytte det.`:`<b>Skudd ${S.sel+1} er valgt.</b>`}</div><div class="row" style="justify-content:center"><button class="btn pri" data-act="delShot">Slett skudd ${S.sel+1}</button><button class="btn" data-act="unsel">Ferdig</button></div>`:(n?`<div class="note" style="text-align:center">Trykk på et nummer for å flytte eller slette det skuddet.</div>`:'')}
       <div class="count">${done?`<b>${hits({shots:S.cur,pos:S.pos})} av 5</b> treff`:`<b>${5-n}</b> skudd igjen i serien`}</div>
       ${legend}
       <div class="row">
@@ -405,11 +409,13 @@ function bindTarget(){
     // som kan dras på plass før du slipper.
     const g=e.target.closest('[data-shot]');
     if(g&&S.edit){S.drag={i:+g.dataset.shot,moved:false};svg.setPointerCapture(e.pointerId);return}
-    if(S.cur.length>=5&&S.edit)return;
+    const mv=S.sel!=null&&S.cur[S.sel]?S.sel:null;   // valgt skudd: trykk/dra i blinken flytter det
+    if(mv==null&&S.cur.length>=5&&S.edit)return;
+    if(mv!=null&&PLACE()!='dra'){S.drag={i:mv,moved:true,mv:1};S.cur[mv]=pt(e);try{svg.setPointerCapture(e.pointerId)}catch(_){}render();return}
     if(S.mode=='pkt'&&PLACE()=='dra'){
       const [x0,y0,w]=svg.getAttribute('viewBox').split(' ').map(Number);const upp=w/svg.getBoundingClientRect().width;
-      const n=S.cur.length>=5?1:S.cur.length+1;
-      S.pl={off:OFFPX*upp,upp,x0,y0,w,sx:e.clientX,sy:e.clientY,moved:false,m:null};
+      const n=mv!=null?mv+1:(S.cur.length>=5?1:S.cur.length+1);
+      S.pl={mv,off:OFFPX*upp,upp,x0,y0,w,sx:e.clientX,sy:e.clientY,moved:false,m:null};
       const NS='http://www.w3.org/2000/svg';const g=document.createElementNS(NS,'g');g.id='plm';g.setAttribute('pointer-events','none');
       g.innerHTML=`<line stroke="#fff" stroke-width="${.5}" stroke-dasharray="1.5 1.5" opacity=".8"/><circle r="7" fill="none" stroke="#fff" stroke-width=".6"/><circle r="3.2" fill="#e5383b" stroke="#fff" stroke-width=".9"/><text font-size="6.5" font-weight="700" fill="#fff" stroke="#000" stroke-width=".25" font-family="Barlow">${n}</text>`;
       svg.appendChild(g);const t=svg.querySelector('#tok');if(t)t.style.display='none';
@@ -431,22 +437,28 @@ function movePl(e){
   ring.setAttribute('cx',m.x);ring.setAttribute('cy',m.y);ring.setAttribute('stroke',hit?'#3ddc84':'#fff');
   dot.setAttribute('cx',m.x);dot.setAttribute('cy',m.y);tx.setAttribute('x',m.x+4.2);tx.setAttribute('y',m.y-4.5);
 }
+// Flyttet skudd i en serie som nettopp er lagret: oppdater den lagrede serien med en gang.
+function savedMove(){if(!S.edit&&S.lastSaved&&S.cur.length==5){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.shots=S.cur.map(q=>({...q}));save();toast('Skuddet er flyttet')}}}
 function tgPt(e){const svg=$('#tg');const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:+Math.max(-80,Math.min(80,q.x)).toFixed(1),y:+Math.max(-80,Math.min(80,q.y)).toFixed(1)}}
 {
   document.addEventListener('pointermove',e=>{if(S.pl){movePl(e);return}if(!S.drag||!$('#tg'))return;const svg=$('#tg');const p=tgPt(e);S.cur[S.drag.i]=p;S.drag.moved=true;
     const g=svg.querySelector(`[data-shot="${S.drag.i}"]`);if(!g)return;g.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',p.x);c.setAttribute('cy',p.y)});g.querySelectorAll('rect').forEach(c=>{const w=+c.getAttribute('width');c.setAttribute('x',p.x-w/2);c.setAttribute('y',p.y-w/2)});const t=g.querySelector('text');t.setAttribute('x',p.x+4.2);t.setAttribute('y',p.y-3.2)});
   document.addEventListener('pointercancel',()=>{if(S.pl){S.pl=null;render()}});
-  document.addEventListener('pointerup',e=>{if(S.pl){movePl(e);const m=S.pl.m;S.pl=null;if(m)addShot(m);else render();return}if(!S.drag)return;const m=S.drag.moved,dr=S.drag;S.drag=null;
+  document.addEventListener('pointerup',e=>{if(S.pl){movePl(e);const m=S.pl.m,mv=S.pl.mv;S.pl=null;
+      if(m&&mv!=null){S.cur[mv]=m;S.sel=null;savedMove();render();return}
+      if(m)addShot(m);else render();return}if(!S.drag)return;const m=S.drag.moved,dr=S.drag;S.drag=null;
     if(!m&&!dr.fresh){S.sel=S.sel===dr.i?null:dr.i;render();return}
-    if(m){if(!S.edit&&S.lastSaved&&S.cur.length==5){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.shots=S.cur.map(q=>({...q}));save()}}render()}});
+    if(dr.mv)S.sel=null;
+    if(m){savedMove();render()}});
 }
 
-function applyTpl(t){D.qn=t.n;S.qt=t.type;S.qnames=[...t.names];S.qdirs=[...(t.dirs||[])];S.qtpl=t.id}
+function applyTpl(t){D.qn=t.n;S.qt=t.type;S.qnames=[...t.names];S.qdirs=[...(t.dirs||[])];S.qbukk=[...(t.bukk||[])];S.qtpl=t.id}
 // Skyteretning i skjemaet: eget valg, ellers det utøveren har fra før, ellers venstre mot høyre.
+function qBukk(k){const v=(S.qbukk||[])[k];if(v!=null)return v;const nm=((S.qnames||[])[k]||'').trim().toLowerCase();const a=nm&&D.ath.find(x=>x.name.toLowerCase()==nm);return !!(a&&a.bukk)}
 function qDir(k){const v=(S.qdirs||[])[k];if(v)return v;const nm=((S.qnames||[])[k]||'').trim().toLowerCase();const a=nm&&D.ath.find(x=>x.name.toLowerCase()==nm);return a&&a.dir||'VH'}
-function startSes(type,names,dirs=[]){
+function startSes(type,names,dirs=[],bukk=[]){
   const ids=[];names.forEach((raw,k)=>{const nm=(raw||'').trim()||('Utøver '+(k+1));let a=D.ath.find(x=>x.name.toLowerCase()==nm.toLowerCase());
-    if(!a){a={id:uid(),name:nm,grp:'',hand:'H',dir:'VH',click:2.5};D.ath.push(a)}if(dirs[k])a.dir=dirs[k];if(!ids.includes(a.id))ids.push(a.id)});
+    if(!a){a={id:uid(),name:nm,grp:'',hand:'H',dir:'VH',click:2.5};D.ath.push(a)}if(dirs[k])a.dir=dirs[k];if(bukk[k]!=null)a.bukk=!!bukk[k];if(!ids.includes(a.id))ids.push(a.id)});
   const z={id:uid(),type,name:(type=='renn'?'Renn ':'Trening ')+fmtD(today()),date:today(),skiver:ids.length,parts:ids,skive:{},start:{},live:false};ids.forEach((a,i)=>z.skive[a]=i+1);
   D.ses.push(z);D.cur=z.id;save();Object.assign(S,{view:'stand',aid:ids[0],ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();scrollTo(0,0);
 }
@@ -454,7 +466,7 @@ function vQuick(){
   D.tpls=D.tpls||[];
   if(S.qnames==null){const d=D.tpls.find(t=>t.def);if(d)applyTpl(d);else S.qnames=[]}
   const n=D.qn||2,t=S.qt||'tren';
-  const tl=D.tpls.map(x=>`<div class="item${x.def?' cur':''}"><div style="flex:1"><b>${esc(x.name)}</b> ${x.def?'<span class="tag" style="color:var(--ok);border-color:var(--ok)">Fast</span>':''}<div class="note">${x.type=='renn'?'Renn':'Trening'} · ${x.names.map((q,k)=>esc(q||'–')+' '+((x.dirs||[])[k]=='HV'?'←':'→')).join(', ')}</div></div>
+  const tl=D.tpls.map(x=>`<div class="item${x.def?' cur':''}"><div style="flex:1"><b>${esc(x.name)}</b> ${x.def?'<span class="tag" style="color:var(--ok);border-color:var(--ok)">Fast</span>':''}<div class="note">${x.type=='renn'?'Renn':'Trening'} · ${x.names.map((q,k)=>esc(q||'–')+' '+((x.dirs||[])[k]=='HV'?'←':'→')+((x.bukk||[])[k]?' (bukk)':'')).join(', ')}</div></div>
     <button class="btn pri" data-tstart="${x.id}">Start</button><button class="btn sm" data-tmenu="${x.id}" aria-label="Mer for ${esc(x.name)}">⋯</button></div>
     ${S.tmenu==x.id?`<div class="row" style="margin:-4px 0 4px 12px">${x.def?'':`<button class="btn sm" data-tdef="${x.id}">Gjør til fast mal</button>`}<button class="btn sm" data-tload="${x.id}">Endre</button><button class="btn sm" data-tdel="${x.id}" style="color:var(--acc)">Slett</button></div>`:''}`).join('');const known=[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb'));
   const last=ses();
@@ -465,7 +477,7 @@ function vQuick(){
     <div class="seg red"><button data-qt="tren" class="${t=='tren'?'on':''}">Trening</button><button data-qt="renn" class="${t=='renn'?'on':''}">Renn</button></div>
     <div><div class="note" style="margin-bottom:6px">Hvor mange utøvere skal du følge?</div>
       <div class="qn">${[1,2,3,4,5,6].map(k=>`<button data-qn="${k}" class="${k==n?'on':''}">${k}</button>`).join('')}</div></div>
-    <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>{const dr=qDir(k);return `<div class="f"><label for="qn${k}">Utøver ${k+1}</label><div class="row" style="flex-wrap:nowrap"><input type="text" id="qn${k}" data-qname="${k}" list="knownAth" value="${esc((S.qnames||[])[k]||'')}" placeholder="Navn (kan stå tomt)"><button class="btn" data-qdir="${k}" style="min-width:118px" title="Skyteretning">${dr=='HV'?'← Fra høyre':'→ Fra venstre'}</button></div></div>`}).join('')}</div>
+    <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>{const dr=qDir(k);return `<div class="f"><label for="qn${k}">Utøver ${k+1}</label><div class="row" style="flex-wrap:nowrap"><input type="text" id="qn${k}" data-qname="${k}" list="knownAth" value="${esc((S.qnames||[])[k]||'')}" placeholder="Navn (kan stå tomt)"><button class="btn" data-qdir="${k}" style="min-width:118px" title="Skyteretning">${dr=='HV'?'← Fra høyre':'→ Fra venstre'}</button><button class="bkchip${qBukk(k)?' on':''}" data-qbk="${k}" aria-pressed="${qBukk(k)}" title="Bukk som standard">${qBukk(k)?'✓ ':''}Bukk</button></div></div>`}).join('')}</div>
     <datalist id="knownAth">${known.map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist>
     <button class="btn big pri" data-act="qstart">Start på standplass</button>
     <div class="row"><input type="text" id="tplName" placeholder="Navn på malen, f.eks. Tirsdagstrening" style="flex:1 1 200px" value="${esc(S.qtpl?(D.tpls.find(x=>x.id==S.qtpl)||{}).name||'':'')}"><button class="btn" data-act="tsave">${S.qtpl&&D.tpls.some(x=>x.id==S.qtpl)?'Oppdater malen':'Lagre som mal'}</button></div>
@@ -527,10 +539,11 @@ function vAth(){
   const A=[...D.ath].sort((a,b)=>(a.grp||'').localeCompare(b.grp||'','nb')||a.name.localeCompare(b.name,'nb'));
   $('#main').innerHTML=`<div class="cols">
   <div class="card"><h2>Utøvere <span class="sub">${A.length}</span></h2>
-   <table><tr><th>Navn</th><th>Gruppe</th><th>Skyter</th><th title="Rekkefølgen utøveren skyter de fem blinkene i">Retning</th><th class="num" title="Hvor mye treffet flytter seg per knepp på 50 m">mm/knepp</th><th></th></tr>
+   <table><tr><th>Navn</th><th>Gruppe</th><th>Skyter</th><th title="Rekkefølgen utøveren skyter de fem blinkene i">Retning</th><th title="Bukk som standard">Bukk</th><th class="num" title="Hvor mye treffet flytter seg per knepp på 50 m">mm/knepp</th><th></th></tr>
    ${A.map(a=>`<tr><td><input type="text" data-af="name" data-id="${a.id}" value="${esc(a.name)}" style="min-height:36px"></td><td><input type="text" data-af="grp" data-id="${a.id}" value="${esc(a.grp||'')}" style="min-height:36px"></td>
    <td><select data-af="hand" data-id="${a.id}" style="min-height:36px;width:auto"><option value="H"${a.hand!='V'?' selected':''}>Høyre</option><option value="V"${a.hand=='V'?' selected':''}>Venstre</option></select></td>
    <td><select data-af="dir" data-id="${a.id}" style="min-height:36px;width:auto"><option value="VH"${a.dir!='HV'?' selected':''}>Venstre → høyre</option><option value="HV"${a.dir=='HV'?' selected':''}>Høyre → venstre</option></select></td>
+   <td><input type="checkbox" data-abk="${a.id}" ${a.bukk?'checked':''} style="width:22px;height:22px" aria-label="Bukk som standard for ${esc(a.name)}"></td>
    <td class="num"><input type="number" step="0.5" min="0.5" data-af="click" data-id="${a.id}" value="${a.click||2.5}" style="width:70px;min-height:36px"></td>
    <td><button class="btn sm" data-delath="${a.id}" aria-label="Slett ${esc(a.name)}">✕</button></td></tr>`).join('')}</table></div>
   <div class="stack">
@@ -584,12 +597,14 @@ document.addEventListener('click',e=>{
   if(d.rf){S.rf=d.rf;render();return}
   if(d.qn){D.qn=+d.qn;save();render();return}
   if(d.pm){S.pm=d.pm;render();return}
+  if(d.hid){const x=D.ser.find(q=>q.id==d.hid);const a=ath(S.aid);S.hid=S.hid||{};const cur=S.hid[x.id]!=null?!S.hid[x.id]:!!x.bukk==bukkNow(a);S.hid[x.id]=cur;render();return}
   if(d.place){D.place=Object.assign({inn:'dra',tren:'trykk',konk:'trykk'},D.place||{});D.place[S.ph]=d.place;save();render();toast(d.place=='dra'?'Dra: skuddet ligger over fingeren. Slipp der det traff.':'Trykk: trykk der skuddet traff.');return}
   if(d.smode){D.sermode=d.smode;save();render();return}
   if(d.dsel){S.sel=S.sel===+d.dsel?null:+d.dsel;render();return}
   if(d.delser){const x=D.ser.find(q=>q.id==d.delser);if(!x)return;ask(`Slette serien (${PH[x.ph].toLowerCase()}, ${POS[x.pos].toLowerCase()}, ${hits(x)} av 5 treff)?`,'Slett',()=>{
     D.ser=D.ser.filter(q=>q.id!=x.id);if(S.edit==x.id){S.edit=null;S.cur=[]}if(S.lastSaved==x.id){S.lastSaved=null;S.cur=[]}S.sel=null;save();render();toast('Serien er slettet')});return}
-  if(d.tstart){const t=D.tpls.find(x=>x.id==d.tstart);startSes(t.type,t.names.slice(0,t.n),(t.dirs||[]).slice(0,t.n));return}
+  if(d.tstart){const t=D.tpls.find(x=>x.id==d.tstart);startSes(t.type,t.names.slice(0,t.n),(t.dirs||[]).slice(0,t.n),(t.bukk||[]).slice(0,t.n));return}
+  if(d.qbk){const k=+d.qbk;(S.qbukk=S.qbukk||[])[k]=!qBukk(k);render();return}
   if(d.qdir){const k=+d.qdir;(S.qdirs=S.qdirs||[])[k]=qDir(k)=='HV'?'VH':'HV';render();return}
   if(d.tmenu){S.tmenu=S.tmenu==d.tmenu?null:d.tmenu;render();return}
   if(d.tdef){D.tpls.forEach(x=>x.def=x.id==d.tdef);S.tmenu=null;save();render();return}
@@ -611,11 +626,11 @@ document.addEventListener('click',e=>{
     if(!S.edit&&S.cur.length==5&&S.lastSaved){D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save()}
     S.cur.splice(i,1);S.sel=null;render();toast(`Skudd ${i+1} er slettet. Trykk på blinken for å legge inn et nytt.`);return}
   if(A=='liveView'){S.view='live';render();scrollTo(0,0);return}
-  if(A=='quick'){S.view='quick';S.qnames=null;S.qdirs=null;render();scrollTo(0,0);return}
+  if(A=='quick'){S.view='quick';S.qnames=null;S.qdirs=null;S.qbukk=null;render();scrollTo(0,0);return}
   if(A=='qcont'){S.view='stand';S.aid=null;S.ph=null;save();render();return}
-  if(A=='qstart'){const n=D.qn||2;startSes(S.qt||'tren',Array.from({length:n},(_,k)=>(S.qnames||[])[k]||''),Array.from({length:n},(_,k)=>(S.qdirs||[])[k]||null));return}
-  if(A=='tsave'){D.tpls=D.tpls||[];const n=D.qn||2;const nm=$('#tplName').value.trim()||((S.qt=='renn'?'Renn':'Trening')+' · '+n+' utøvere');const names=Array.from({length:n},(_,k)=>((S.qnames||[])[k]||'').trim());const dirs=Array.from({length:n},(_,k)=>qDir(k));
-    let t=D.tpls.find(x=>x.id==S.qtpl);if(t)Object.assign(t,{name:nm,type:S.qt||'tren',n,names,dirs});else{t={id:uid(),name:nm,type:S.qt||'tren',n,names,dirs,def:!D.tpls.length};D.tpls.push(t);S.qtpl=t.id}
+  if(A=='qstart'){const n=D.qn||2;startSes(S.qt||'tren',Array.from({length:n},(_,k)=>(S.qnames||[])[k]||''),Array.from({length:n},(_,k)=>(S.qdirs||[])[k]||null),Array.from({length:n},(_,k)=>(S.qbukk||[])[k]??null));return}
+  if(A=='tsave'){D.tpls=D.tpls||[];const n=D.qn||2;const nm=$('#tplName').value.trim()||((S.qt=='renn'?'Renn':'Trening')+' · '+n+' utøvere');const names=Array.from({length:n},(_,k)=>((S.qnames||[])[k]||'').trim());const dirs=Array.from({length:n},(_,k)=>qDir(k));const bukk=Array.from({length:n},(_,k)=>qBukk(k));
+    let t=D.tpls.find(x=>x.id==S.qtpl);if(t)Object.assign(t,{name:nm,type:S.qt||'tren',n,names,dirs,bukk});else{t={id:uid(),name:nm,type:S.qt||'tren',n,names,dirs,bukk,def:!D.tpls.length};D.tpls.push(t);S.qtpl=t.id}
     save();render();toast(t.def?'Lagret som fast mal':'Malen er lagret');return}
   if(A=='prevA'||A=='nextA'){const P=parts(s),i=P.findIndex(x=>x.id==S.aid)+(A=='nextA'?1:-1);if(P[i])switchAth(P[i].id);return}
   if(A=='qhit'||A=='qmiss'){addShot(A=='qhit'?{x:0,y:0,q:1}:{x:79,y:79,q:1});return}
@@ -652,6 +667,7 @@ document.addEventListener('change',e=>{
   if(d.part){if(t.checked)s.parts.push(d.part);else s.parts=s.parts.filter(p=>p!=d.part);if(t.checked&&!s.skive[d.part])s.skive[d.part]=freeSk(s);save();render();return}
   if(d.sk){s.skive[d.sk]=Math.max(1,Math.min(s.skiver,+t.value||1));save();return}
   if(d.stnr){s.start[d.stnr]=t.value===''?null:+t.value;save();return}
+  if(d.abk){ath(d.abk).bukk=t.checked;save();return}
   if(d.af){const a=ath(d.id);a[d.af]=d.af=='click'?Math.max(.5,+t.value||2.5):t.value;save();return}
 });
 document.addEventListener('input',e=>{if(e.target.id=='note')S.note=e.target.value;if(e.target.id=='wms'){const v=parseFloat(e.target.value.replace(',','.'));S.wind.ms=isNaN(v)?null:Math.max(0,Math.min(40,v))}if(e.target.dataset.qname!=null){(S.qnames=S.qnames||[])[+e.target.dataset.qname]=e.target.value}});
