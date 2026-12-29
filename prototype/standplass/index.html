@@ -91,7 +91,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .item.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .bar{height:10px;border-radius:5px;background:var(--hover);overflow:hidden;min-width:60px}
 .bar i{display:block;height:100%;background:var(--ok)}
-.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:12px;font-weight:600;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:12px;font-weight:600;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 .note{font-size:14px;color:var(--mute)}
 .empty{color:var(--mute);text-align:center;padding:24px}
@@ -211,6 +211,17 @@ function sight(shots,a){
 // Skill på form: treff = sirkel, bom = firkant (lettere å se i sollys enn farge).
 const FORM=()=>D.form!==false;
 function mark(x,y,r,hit,attrs){return FORM()&&!hit?`<rect x="${(x-r*.9).toFixed(2)}" y="${(y-r*.9).toFixed(2)}" width="${(r*1.8).toFixed(2)}" height="${(r*1.8).toFixed(2)}" ${attrs}/>`:`<circle cx="${x}" cy="${y}" r="${r}" ${attrs}/>`}
+const PCOL=['#3b82f6','#16a34a','#f59e0b','#a855f7','#06b6d4','#ec4899'];
+const PSH=['tri','dia','hex','tri2','dia','hex'];
+const PSYM={tri:'▲',dia:'◆',hex:'⬢',tri2:'▼'};
+function shape(k,x,y,r,attrs){
+  const pts=(n,rot)=>Array.from({length:n},(_,i)=>{const a=rot+i*2*Math.PI/n;return (x+r*1.15*Math.cos(a)).toFixed(2)+','+(y+r*1.15*Math.sin(a)).toFixed(2)}).join(' ');
+  const P={tri:pts(3,-Math.PI/2),tri2:pts(3,Math.PI/2),dia:pts(4,0),hex:pts(6,0)}[k];
+  return `<polygon points="${P}" ${attrs}/>`;
+}
+// Tidligere serier: egen farge og egen form per serie. Bom vises hul når «skill på form» er på.
+function prevMarks(list,pos){let h='';list.forEach((x,j)=>{const c=PCOL[j%6],k=PSH[j%6];x.shots.forEach(q=>{if(q.skip||q.q)return;const hit=isHit(q,x.pos);
+  h+=shape(k,q.x,q.y,2.6,FORM()&&!hit?`fill="none" stroke="${c}" stroke-width="1"`:`fill="${c}" stroke="#fff" stroke-width=".5" opacity=".9"`)})});return h}
 function tgtSvg(cur,prev,pos,opt={}){
   const r=R[pos],o=R[pos=='L'?'S':'L'];const vb=opt.vb||'-80 -80 160 160',k=opt.k||1;
   let h=`<svg ${opt.id===''?'':'id="'+(opt.id||'tg')+'"'} viewBox="${vb}" role="img" aria-label="${opt.label||'Blink, trykk der skuddet traff'}" ${opt.style?'style="'+opt.style+'"':''}>
@@ -220,7 +231,7 @@ function tgtSvg(cur,prev,pos,opt={}){
   <circle r="${r}" fill="none" stroke="${pos=='L'?'#fff':'#d62828'}" stroke-width="${pos=='L'?1:1.4}"/>
   <path d="M-80 0H80M0-80V80" stroke="#888" stroke-width=".25" opacity=".7"/>
   ${opt.vb?'':`<text x="-76" y="-72" font-size="6" fill="#555" font-family="Barlow">${POS[pos]} · treff innenfor Ø${r*2} mm</text>`}`;
-  if(prev)prev.shots.forEach(s=>{if(!s.skip&&!s.q)h+=mark(s.x,s.y,2.8,isHit(s,pos),'fill="#6f95e8" opacity=".55"')});
+  if(prev&&prev.length)h+=prevMarks(prev,pos);
   cur.forEach((s,i)=>{if(s.skip||s.q)return;const hit=isHit(s,pos);
     h+=`<g data-shot="${i}"><circle cx="${s.x}" cy="${s.y}" r="5" fill="transparent"/>${S.sel===i?`<circle cx="${s.x}" cy="${s.y}" r="6" fill="none" stroke="#4d8dff" stroke-width="1.4"/>`:''}${mark(s.x,s.y,3.2*k,hit,`fill="#e5383b" stroke="#fff" stroke-width="${.9*k}"`)}
     <text x="${s.x+4.2*k}" y="${s.y-3.2*k}" font-size="${6.5*k}" font-weight="700" fill="${hit?'#fff':'#e5383b'}" stroke="${hit?'#000':'#fff'}" stroke-width=".25" font-family="Barlow" pointer-events="none">${i+1}</text></g>`});
@@ -254,6 +265,11 @@ function vStand(){
   if(!S.ph||(s.type=='renn'&&S.ph=='tren')||(s.type!='renn'&&S.ph!='tren'))S.ph=defPh();
   const a=ath(S.aid),idx=P.findIndex(x=>x.id==a.id),list=serOf(s.id,a.id);
   const prev=S.edit?null:[...list].reverse().find(x=>x.pos==S.pos);
+  // Tidligere serier i samme fase og stilling i denne økta (ikke den som vises nå).
+  const same=list.filter(x=>x.pos==S.pos&&x.ph==S.ph&&x.id!=S.lastSaved&&x.id!=S.edit);
+  const pm=S.pm||(S.ph=='konk'?'forrige':'alle');
+  const earlier=S.edit||pm=='av'?[]:(pm=='forrige'?same.slice(-1):same.slice(-6));
+  const legend=S.mode=='pkt'&&earlier.length?`<div class="row" style="justify-content:center;gap:6px">${earlier.map((x,j)=>`<span class="tag" style="border-color:${PCOL[j%6]};color:${PCOL[j%6]};font-size:13px">${PSYM[PSH[j%6]]} Serie ${same.indexOf(x)+1} · ${hits(x)}/5</span>`).join('')}<span class="tag" style="border-color:#e5383b;color:#e5383b;font-size:13px">● Nå</span></div>`:'';
   const n=S.cur.length,done=n>=5;
   const sg=sight(S.cur.length?S.cur:(prev?prev.shots:[]),a);
   const matRun=S.mat.start&&!S.mat.stopped;
@@ -285,17 +301,18 @@ function vStand(){
         ${matRun?`<button class="btn big" data-act="matOut" style="flex:1">Ut av matta</button>`:`<button class="btn big pri" data-act="matIn" style="flex:1">Inn på matta</button>`}
         <div style="text-align:center;min-width:92px"><span class="timer${matRun?' run':''}" id="timer">${matTxt}</span><div class="note" style="font-size:12px;line-height:1.1">${matRun?'på matta':S.mat.start?'stoppet':'mattid'}</div></div>
       </div>
-      ${S.mode=='pkt'?tgtSvg(S.cur,S.showPrev?prev:null,S.pos):`<div class="grid2"><button class="btn big" style="background:#fff;color:#111;border:3px solid #111" data-act="qhit" ${done?'disabled':''}>Treff</button><button class="btn big" style="background:#111;color:#fff;border-color:#111" data-act="qmiss" ${done?'disabled':''}>Bom</button></div>`}
+      ${S.mode=='pkt'?tgtSvg(S.cur,earlier,S.pos):`<div class="grid2"><button class="btn big" style="background:#fff;color:#111;border:3px solid #111" data-act="qhit" ${done?'disabled':''}>Treff</button><button class="btn big" style="background:#111;color:#fff;border-color:#111" data-act="qmiss" ${done?'disabled':''}>Bom</button></div>`}
       <div class="row" style="justify-content:center;gap:6px;margin-top:4px"><button class="btn sm" data-act="dirTog" title="Skyteretning for ${esc(a.name)}, huskes til neste gang">${a.dir=='HV'?'← Skyter fra høyre mot venstre':'→ Skyter fra venstre mot høyre'}</button></div>
       ${dots(S.cur,S.pos,'',n,true,a.dir)}
       ${S.sel!=null&&S.cur[S.sel]?`<div class="row" style="justify-content:center"><button class="btn pri" data-act="delShot">Slett skudd ${S.sel+1}</button><button class="btn" data-act="unsel">Avbryt</button></div>`:(n?`<div class="note" style="text-align:center">Trykk på et nummer for å slette det skuddet.</div>`:'')}
-      <div class="count">${done?`<b>${hits({shots:S.cur,pos:S.pos})} av 5</b> treff`:`<b>${5-n}</b> skudd igjen i serien`}${S.mode=='pkt'&&prev&&S.showPrev?' · blå = forrige serie':''}</div>
+      <div class="count">${done?`<b>${hits({shots:S.cur,pos:S.pos})} av 5</b> treff`:`<b>${5-n}</b> skudd igjen i serien`}</div>
+      ${legend}
       <div class="row">
         <button class="btn" data-act="undo" ${n?'':'disabled'}>↶ Angre skudd</button>
         <button class="btn" data-act="skip" ${done?'disabled':''} title="Skuddet ble ikke avfyrt eller kan ikke plasseres">Ikke avfyrt</button>
         <button class="btn" data-act="clear" ${n||S.edit?'':'disabled'}>Nullstill</button>
         <button class="btn" data-act="zoom" ${zoomSer()?'':'disabled'}>⤢ Forstørr</button>
-        ${S.mode=='pkt'?`<label class="row note" style="gap:4px;margin-left:auto"><input type="checkbox" data-act="prevtog" ${S.showPrev?'checked':''}> Vis forrige</label>`:''}
+        ${S.mode=='pkt'&&!S.edit?`<div class="row" style="gap:4px;margin-left:auto;flex-wrap:nowrap"><span class="note">Tidligere:</span><div class="seg" style="border-radius:10px">${[['av','Ingen'],['forrige','Forrige'],['alle','Alle']].map(([k,l])=>`<button data-pm="${k}" class="${pm==k?'on':''}" style="min-height:36px;font-size:14px;padding:4px 10px">${l}</button>`).join('')}</div></div>`:''}
       </div>
       ${S.edit?`<div class="row"><button class="btn pri" data-act="saveEdit" ${done?'':'disabled'}>Lagre rettet serie</button><button class="btn" data-act="cancelEdit">Avbryt</button><button class="btn" data-delser="${S.edit}" style="color:var(--acc);margin-left:auto">Slett hele serien</button></div>`:''}
       ${sg&&S.mode=='pkt'?`<div class="adv"><b>Siktejustering${S.cur.length?'':' (forrige serie)'}:</b> ${sg.txt} ${sg.mv} <span class="note">Veiledning, ${String(a.click||2.5).replace('.',',')} mm per knepp.</span></div>`:''}
@@ -354,10 +371,10 @@ function bindTarget(){
   const svg=$('#tg');if(!svg)return;
   const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:+Math.max(-80,Math.min(80,q.x)).toFixed(1),y:+Math.max(-80,Math.min(80,q.y)).toFixed(1)}};
   svg.addEventListener('pointerdown',e=>{
-    // Full serie eller retting: trykk nær et skudd flytter det. Ellers blir trykket et nytt skudd,
+    // Ved retting: trykk på et skudd flytter eller velger det. Ellers blir trykket et nytt skudd (etter en full serie starter neste),
     // som kan dras på plass før du slipper.
     const g=e.target.closest('[data-shot]');
-    if(g&&(S.edit||S.cur.length>=5)){S.drag={i:+g.dataset.shot,moved:false};svg.setPointerCapture(e.pointerId);return}
+    if(g&&S.edit){S.drag={i:+g.dataset.shot,moved:false};svg.setPointerCapture(e.pointerId);return}
     if(S.cur.length>=5&&S.edit)return;
     const p0=pt(e);addShot(p0);
     const sv=$('#tg');if(sv&&S.cur.length&&S.cur.length<=5){S.drag={i:S.cur.length-1,moved:false,fresh:1};try{sv.setPointerCapture(e.pointerId)}catch(_){}}
@@ -511,6 +528,7 @@ document.addEventListener('click',e=>{
   if(d.ws){S.wind.s=+d.ws;render();return}
   if(d.rf){S.rf=d.rf;render();return}
   if(d.qn){D.qn=+d.qn;save();render();return}
+  if(d.pm){S.pm=d.pm;render();return}
   if(d.dsel){S.sel=S.sel===+d.dsel?null:+d.dsel;render();return}
   if(d.delser){const x=D.ser.find(q=>q.id==d.delser);if(!x)return;ask(`Slette serien (${PH[x.ph].toLowerCase()}, ${POS[x.pos].toLowerCase()}, ${hits(x)} av 5 treff)?`,'Slett',()=>{
     D.ser=D.ser.filter(q=>q.id!=x.id);if(S.edit==x.id){S.edit=null;S.cur=[]}if(S.lastSaved==x.id){S.lastSaved=null;S.cur=[]}S.sel=null;save();render();toast('Serien er slettet')});return}
@@ -572,7 +590,6 @@ document.addEventListener('change',e=>{
   if(t.id=='sesSel'){D.cur=t.value;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
   if(d.act=='formTog'){D.form=t.checked;save();render();return}
   if(d.act=='liveTog'){s.live=t.checked;save();render();toast(s.live?'Skytingen deles live':'Deling er slått av');return}
-  if(d.act=='prevtog'){S.showPrev=t.checked;render();return}
   if(d.sf){let v=t.value;if(d.sf=='skiver')v=Math.max(1,+v||1);s[d.sf]=v;if(d.sf=='type'&&v=='renn')s.parts.forEach((a,i)=>{if(s.start[a]==null)s.start[a]=101+i});save();render();return}
   if(d.part){if(t.checked)s.parts.push(d.part);else s.parts=s.parts.filter(p=>p!=d.part);if(t.checked&&!s.skive[d.part])s.skive[d.part]=freeSk(s);save();render();return}
   if(d.sk){s.skive[d.sk]=Math.max(1,Math.min(s.skiver,+t.value||1));save();return}

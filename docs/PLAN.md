@@ -382,10 +382,11 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - **Treffpunkt:** trykk på blinken der skuddet traff. Treff regnes ut fra treffområdet: Ø45 mm liggende og Ø115 mm stående. Et skudd kan dras på plass før du slipper. Forrige serie vises blått.
 - **Forstørr:** viser serien som pågår, eller den siste lagrede, i fullskjerm. Bildet er zoomet inn på skuddene, med treff og bom, antall treff og siktejustering. Praktisk når utøveren skal se treffbildet.
 - **Skill på form** (på som standard, kan slås av under Utøvere → Visning): treff vises som sirkel og bom som firkant, i blinken, skuddrekka og forstørret visning, fordi sollys vasker ut farger.
+- **Flere serier i blinken:** i innskyting og trening vises alle tidligere serier i samme stilling (inntil 6), hver med egen farge og egen form (▲ ◆ ⬢ ▼). Serien som pågår er rød. Bom vises hult når «skill på form» er på. Forklaring med treff per serie under blinken. Valget «Tidligere: Ingen / Forrige / Alle»; konkurranse viser bare forrige som standard.
 - **Rask treff/bom:** to store knapper når det ikke er tid til treffpunkt.
 - **Ikke avfyrt:** høyst to per serie. Telles som bom.
 - Serien lagres av seg selv ved femte skudd. «Angre skudd» åpner den igjen. «Rett» på en lagret serie lar deg flytte skudd i ettertid.
-- **Slette:** trykk på nummeret til et skudd (eller på skuddet i blinken når serien er full) og velg «Slett skudd». Er serien lagret, åpnes den igjen til et nytt skudd er lagt inn. Hele serier slettes med søppelkassen i lista eller med «Slett hele serien» når du retter.
+- **Slette:** trykk på nummeret til et skudd og velg «Slett skudd». Etter en full serie starter et trykk i blinken alltid neste serie. Er serien lagret, åpnes den igjen til et nytt skudd er lagt inn. Hele serier slettes med søppelkassen i lista eller med «Slett hele serien» når du retter.
 - **Mattid:** knappen ligger rett over blinken. «Inn på matta» starter klokka. Tiden til siste skudd lagres med serien, og «Ut av matta» lagrer hele tiden.
 - **Vind:** retning (8 piler) og styrke, valgfri vindhastighet i m/s (komma eller punktum), og en kommentar per serie. Vinden blir stående til neste serie.
 - **Siktejustering:** forslag ut fra midtpunktet i serien, med mm per knepp per utøver (standard 2,5 mm, oppgitt av arrangøren: 2–3 mm på 50 m).
