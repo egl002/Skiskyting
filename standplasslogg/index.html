@@ -33,6 +33,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;margin:0;line-height:1.1}
 header{position:relative;flex:none;z-index:5;background-color:light-dark(#ffffff,#0e1521);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* Fra hjemskjermen legger iPhone et uskarpt felt under klokka: litt mer luft, så tittelen står utenfor */
+@media (display-mode: standalone){header{padding-top:calc(22px + env(safe-area-inset-top))}}
 header h1{font-size:22px;font-style:italic;letter-spacing:.2px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .tgt{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#111 19% 48%,#fff 49% 58%,#111 59%);flex:none}
 .sp{flex:1}
@@ -170,7 +172,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=14;   // samme tall som i sw.js (standplasslogg-14). Øk begge ved hver endring.
+const APPV=15;   // samme tall som i sw.js (standplasslogg-15). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
