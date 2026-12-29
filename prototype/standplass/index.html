@@ -109,6 +109,12 @@ details.card summary{cursor:pointer;min-height:28px;list-style-position:inside}
 #ask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:grid;place-items:center;padding:16px}#ask[hidden]{display:none}#ask .card{max-width:420px;width:100%}
 button.dot{cursor:pointer;padding:0;font:inherit;font-weight:700;font-size:13px}
 .dot.selx{outline:4px solid var(--blue);outline-offset:3px}
+body.form .dot.miss,body.form .dot.skip{border-radius:6px}
+body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
+#zoom{position:fixed;inset:0;z-index:15;background:var(--panel);display:flex;flex-direction:column;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));gap:8px}
+#zoom[hidden]{display:none}
+#zoom .zt{flex:1;min-height:0;display:grid;place-items:center}
+#zoom .zt svg{width:min(100%,calc(100vh - 230px));height:auto;aspect-ratio:1;border-radius:14px}
 .edit-flag{background:var(--warn);color:#111;border-radius:8px;padding:6px 10px;font-weight:600;font-size:14px}
 </style>
 </head>
@@ -128,6 +134,7 @@ button.dot{cursor:pointer;padding:0;font:inherit;font-weight:700;font-size:13px}
   <button data-view="res"><b>▤</b>Resultater</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div id="zoom" hidden></div>
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplass-skisse-v1';
@@ -201,19 +208,22 @@ function sight(shots,a){
 }
 
 /* ---------- blink (SVG, mm) ---------- */
-function tgtSvg(cur,prev,pos){
-  const r=R[pos],o=R[pos=='L'?'S':'L'];
-  let h=`<svg id="tg" viewBox="-80 -80 160 160" role="img" aria-label="Blink, trykk der skuddet traff">
+// Skill på form: treff = sirkel, bom = firkant (lettere å se i sollys enn farge).
+const FORM=()=>D.form!==false;
+function mark(x,y,r,hit,attrs){return FORM()&&!hit?`<rect x="${(x-r*.9).toFixed(2)}" y="${(y-r*.9).toFixed(2)}" width="${(r*1.8).toFixed(2)}" height="${(r*1.8).toFixed(2)}" ${attrs}/>`:`<circle cx="${x}" cy="${y}" r="${r}" ${attrs}/>`}
+function tgtSvg(cur,prev,pos,opt={}){
+  const r=R[pos],o=R[pos=='L'?'S':'L'];const vb=opt.vb||'-80 -80 160 160',k=opt.k||1;
+  let h=`<svg ${opt.id===''?'':'id="'+(opt.id||'tg')+'"'} viewBox="${vb}" role="img" aria-label="${opt.label||'Blink, trykk der skuddet traff'}" ${opt.style?'style="'+opt.style+'"':''}>
   <rect x="-80" y="-80" width="160" height="160" fill="#f3f0e6"/>
   <circle r="57.5" fill="#141414"/>
   <circle r="${o}" fill="none" stroke="#8a8a8a" stroke-width=".5" stroke-dasharray="2 2"/>
   <circle r="${r}" fill="none" stroke="${pos=='L'?'#fff':'#d62828'}" stroke-width="${pos=='L'?1:1.4}"/>
   <path d="M-80 0H80M0-80V80" stroke="#888" stroke-width=".25" opacity=".7"/>
-  <text x="-76" y="-72" font-size="6" fill="#555" font-family="Barlow">${POS[pos]} · treff innenfor Ø${r*2} mm</text>`;
-  if(prev)prev.shots.forEach(s=>{if(!s.skip&&!s.q)h+=`<circle cx="${s.x}" cy="${s.y}" r="2.8" fill="#6f95e8" opacity=".55"/>`});
+  ${opt.vb?'':`<text x="-76" y="-72" font-size="6" fill="#555" font-family="Barlow">${POS[pos]} · treff innenfor Ø${r*2} mm</text>`}`;
+  if(prev)prev.shots.forEach(s=>{if(!s.skip&&!s.q)h+=mark(s.x,s.y,2.8,isHit(s,pos),'fill="#6f95e8" opacity=".55"')});
   cur.forEach((s,i)=>{if(s.skip||s.q)return;const hit=isHit(s,pos);
-    h+=`<g data-shot="${i}"><circle cx="${s.x}" cy="${s.y}" r="5" fill="transparent"/>${S.sel===i?`<circle cx="${s.x}" cy="${s.y}" r="6" fill="none" stroke="#4d8dff" stroke-width="1.4"/>`:''}<circle cx="${s.x}" cy="${s.y}" r="3.2" fill="#e5383b" stroke="#fff" stroke-width=".9"/>
-    <text x="${s.x+4.2}" y="${s.y-3.2}" font-size="6.5" font-weight="700" fill="${hit?'#fff':'#e5383b'}" stroke="${hit?'#000':'#fff'}" stroke-width=".25" font-family="Barlow" pointer-events="none">${i+1}</text></g>`});
+    h+=`<g data-shot="${i}"><circle cx="${s.x}" cy="${s.y}" r="5" fill="transparent"/>${S.sel===i?`<circle cx="${s.x}" cy="${s.y}" r="6" fill="none" stroke="#4d8dff" stroke-width="1.4"/>`:''}${mark(s.x,s.y,3.2*k,hit,`fill="#e5383b" stroke="#fff" stroke-width="${.9*k}"`)}
+    <text x="${s.x+4.2*k}" y="${s.y-3.2*k}" font-size="${6.5*k}" font-weight="700" fill="${hit?'#fff':'#e5383b'}" stroke="${hit?'#000':'#fff'}" stroke-width=".25" font-family="Barlow" pointer-events="none">${i+1}</text></g>`});
   return h+'</svg>';
 }
 // dir 'HV' = utøveren skyter fra høyre mot venstre: skudd 1 vises lengst til høyre.
@@ -228,6 +238,7 @@ function dots(shots,pos,cls='',nextIdx=-1,sel=false,dir='VH'){
 
 /* ---------- visninger ---------- */
 function render(){
+  document.body.classList.toggle('form',FORM());
   const s=ses();
   $('#sesSel').innerHTML=[...D.ses].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<option value="${x.id}"${x.id==s.id?' selected':''}>${esc(x.name)} · ${fmtD(x.date)}</option>`).join('');
   $('#hsub').textContent=(s.type=='renn'?'Renn':'Trening')+' · '+s.parts.length+' utøvere · '+s.skiver+' skiver';
@@ -283,6 +294,7 @@ function vStand(){
         <button class="btn" data-act="undo" ${n?'':'disabled'}>↶ Angre skudd</button>
         <button class="btn" data-act="skip" ${done?'disabled':''} title="Skuddet ble ikke avfyrt eller kan ikke plasseres">Ikke avfyrt</button>
         <button class="btn" data-act="clear" ${n||S.edit?'':'disabled'}>Nullstill</button>
+        <button class="btn" data-act="zoom" ${zoomSer()?'':'disabled'}>⤢ Forstørr</button>
         ${S.mode=='pkt'?`<label class="row note" style="gap:4px;margin-left:auto"><input type="checkbox" data-act="prevtog" ${S.showPrev?'checked':''}> Vis forrige</label>`:''}
       </div>
       ${S.edit?`<div class="row"><button class="btn pri" data-act="saveEdit" ${done?'':'disabled'}>Lagre rettet serie</button><button class="btn" data-act="cancelEdit">Avbryt</button><button class="btn" data-delser="${S.edit}" style="color:var(--acc);margin-left:auto">Slett hele serien</button></div>`:''}
@@ -306,6 +318,24 @@ function vStand(){
   bindTarget();
 }
 
+function zoomSer(){const s=ses();if(S.cur.length)return{shots:S.cur,pos:S.pos,ph:S.ph,cur:true};const L=serOf(s.id,S.aid);return L[L.length-1]||null}
+function openZoom(){
+  const x=zoomSer();if(!x)return;const a=ath(S.aid);
+  const P=x.shots.filter(q=>!q.skip&&!q.q);
+  let vb='-80 -80 160 160',k=1;
+  if(P.length){const xs=P.map(q=>q.x),ys=P.map(q=>q.y);const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+    const span=Math.min(160,Math.max(R[x.pos]*2+8,Math.max(...xs)-Math.min(...xs)+24,Math.max(...ys)-Math.min(...ys)+24));
+    vb=`${(cx-span/2).toFixed(1)} ${(cy-span/2).toFixed(1)} ${span.toFixed(1)} ${span.toFixed(1)}`;k=Math.max(.55,span/160*1.6)}
+  const sg=sight(x.shots,a);const h=hits(x);
+  const z=$('#zoom');z.innerHTML=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap">
+      <div><div class="nm" style="font-family:'Barlow Semi Condensed',sans-serif;font-size:26px;font-weight:700">${esc(a.name)}</div><div class="note">${POS[x.pos]} · ${PH[x.ph]}${x.cur&&x.shots.length<5?' · pågår':''}</div></div>
+      <button class="btn big" data-act="zclose" style="min-width:110px">Lukk</button></div>
+    <div class="zt">${tgtSvg(x.shots.map(q=>({...q})),null,x.pos,{id:'',vb,k,label:'Forstørret treffbilde'})}</div>
+    ${dots(x.shots,x.pos,'',-1,false,a.dir)}
+    <div class="count" style="font-size:20px"><b style="font-size:30px">${h} av ${x.shots.length}</b> treff${FORM()?' · ● treff ■ bom':''}</div>
+    ${sg&&P.length>=3?`<div class="adv">${sg.txt} ${sg.mv}</div>`:''}`;
+  z.hidden=false;
+}
 function addShot(sh){
   if(S.cur.length>=5){if(S.edit)return;S.cur=[];S.lastSaved=null}
   if(S.cur.length==0&&!S.edit&&S.mat.start&&S.mat.stopped){S.mat={start:null,last:null,stopped:null}}
@@ -336,7 +366,7 @@ function bindTarget(){
 function tgPt(e){const svg=$('#tg');const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:+Math.max(-80,Math.min(80,q.x)).toFixed(1),y:+Math.max(-80,Math.min(80,q.y)).toFixed(1)}}
 {
   document.addEventListener('pointermove',e=>{if(!S.drag||!$('#tg'))return;const svg=$('#tg');const p=tgPt(e);S.cur[S.drag.i]=p;S.drag.moved=true;
-    const g=svg.querySelector(`[data-shot="${S.drag.i}"]`);if(!g)return;g.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',p.x);c.setAttribute('cy',p.y)});const t=g.querySelector('text');t.setAttribute('x',p.x+4.2);t.setAttribute('y',p.y-3.2)});
+    const g=svg.querySelector(`[data-shot="${S.drag.i}"]`);if(!g)return;g.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',p.x);c.setAttribute('cy',p.y)});g.querySelectorAll('rect').forEach(c=>{const w=+c.getAttribute('width');c.setAttribute('x',p.x-w/2);c.setAttribute('y',p.y-w/2)});const t=g.querySelector('text');t.setAttribute('x',p.x+4.2);t.setAttribute('y',p.y-3.2)});
   document.addEventListener('pointerup',()=>{if(!S.drag)return;const m=S.drag.moved,dr=S.drag;S.drag=null;
     if(!m&&!dr.fresh){S.sel=S.sel===dr.i?null:dr.i;render();return}
     if(m){if(!S.edit&&S.lastSaved&&S.cur.length==5){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.shots=S.cur.map(q=>({...q}));save()}}render()}});
@@ -439,6 +469,8 @@ function vAth(){
     <p class="note" style="margin:0 0 6px">Én per linje. Gruppe kan stå etter semikolon eller tabulator, for eksempel «Ingrid Haug; 15–16 år». Du kan lime inn rett fra Excel.</p>
     <textarea id="athIn" placeholder="Ingrid Haug; 15–16 år&#10;Sander Lie; 15–16 år"></textarea>
     <div class="row" style="margin-top:6px"><button class="btn pri" data-act="addAth">Legg til</button></div></div>
+   <div class="card"><h2>Visning</h2>
+    <label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" data-act="formTog" ${FORM()?'checked':''} style="width:24px;height:24px"><span><b>Skill treff og bom på form</b><br><span class="note">Treff vises som sirkel og bom som firkant, i blinken og i skuddrekka. Lettere å se i sterkt sollys.</span></span></label></div>
    <div class="card"><h2>Lagring</h2>
     <p class="note" style="margin:0 0 8px">I skissen lagres alt på denne enheten, også uten nett. I den ferdige løsningen synkroniseres seriene mellom trenernes telefoner når dekningen er tilbake.</p>
     <div class="row"><button class="btn" data-act="csv">Kopier alle serier (CSV)</button><button class="btn" data-act="reset">Tilbakestill til eksempel</button></div><textarea id="csvOut" hidden readonly style="margin-top:8px;font-size:12px;min-height:140px"></textarea></div>
@@ -496,6 +528,8 @@ document.addEventListener('click',e=>{
   if(d.delath){const a=ath(d.delath);ask(`Slette ${a.name}? Seriene til utøveren slettes også.`,'Slett',()=>{D.ath=D.ath.filter(x=>x.id!=a.id);D.ser=D.ser.filter(x=>x.aid!=a.id);D.ses.forEach(z=>z.parts=z.parts.filter(p=>p!=a.id));save();render()});return}
   const A=d.act;if(!A)return;
   if(A=='dirTog'){const a=ath(S.aid);a.dir=a.dir=='HV'?'VH':'HV';save();render();toast(a.name+(a.dir=='HV'?' skyter fra høyre mot venstre':' skyter fra venstre mot høyre'));return}
+  if(A=='zoom'){openZoom();return}
+  if(A=='zclose'){$('#zoom').hidden=true;return}
   if(A=='unsel'){S.sel=null;render();return}
   if(A=='delShot'){const i=S.sel;if(i==null)return;
     if(!S.edit&&S.cur.length==5&&S.lastSaved){D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save()}
@@ -536,6 +570,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,s=ses();
   if(t.id=='sesSel'){D.cur=t.value;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
+  if(d.act=='formTog'){D.form=t.checked;save();render();return}
   if(d.act=='liveTog'){s.live=t.checked;save();render();toast(s.live?'Skytingen deles live':'Deling er slått av');return}
   if(d.act=='prevtog'){S.showPrev=t.checked;render();return}
   if(d.sf){let v=t.value;if(d.sf=='skiver')v=Math.max(1,+v||1);s[d.sf]=v;if(d.sf=='type'&&v=='renn')s.parts.forEach((a,i)=>{if(s.start[a]==null)s.start[a]=101+i});save();render();return}

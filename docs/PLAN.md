@@ -380,6 +380,8 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - **Enkel standplass:** med 1–4 utøvere vises de som store faner øverst. Trening har ikke eget fasevalg. Mattid er én knapp, og vind og kommentar ligger sammenfoldet.
 - **Standplass:** velg utøver med piler eller startnummer/skive-knapper. Velg innskyting/konkurranse (renn) eller trening, og liggende/stående.
 - **Treffpunkt:** trykk på blinken der skuddet traff. Treff regnes ut fra treffområdet: Ø45 mm liggende og Ø115 mm stående. Et skudd kan dras på plass før du slipper. Forrige serie vises blått.
+- **Forstørr:** viser serien som pågår, eller den siste lagrede, i fullskjerm. Bildet er zoomet inn på skuddene, med treff og bom, antall treff og siktejustering. Praktisk når utøveren skal se treffbildet.
+- **Skill på form** (på som standard, kan slås av under Utøvere → Visning): treff vises som sirkel og bom som firkant, i blinken, skuddrekka og forstørret visning, fordi sollys vasker ut farger.
 - **Rask treff/bom:** to store knapper når det ikke er tid til treffpunkt.
 - **Ikke avfyrt:** høyst to per serie. Telles som bom.
 - Serien lagres av seg selv ved femte skudd. «Angre skudd» åpner den igjen. «Rett» på en lagret serie lar deg flytte skudd i ettertid.
