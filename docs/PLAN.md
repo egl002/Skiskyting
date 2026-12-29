@@ -382,7 +382,7 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - Serien lagres av seg selv ved femte skudd. «Angre skudd» åpner den igjen. «Rett» på en lagret serie lar deg flytte skudd i ettertid.
 - **Mattid:** «Inn på matta» starter klokka. Tiden til siste skudd lagres med serien, og «Ut av matta» lagrer hele tiden.
 - **Vind:** retning (8 piler) og styrke, og en kommentar per serie.
-- **Siktejustering:** forslag ut fra midtpunktet i serien, med mm per knepp per utøver (standard 6 mm, må sjekkes mot våpenet).
+- **Siktejustering:** forslag ut fra midtpunktet i serien, med mm per knepp per utøver (standard 2,5 mm, oppgitt av arrangøren: 2–3 mm på 50 m).
 - **Økter:** trening eller renn, dato, antall skiver, deltakere, automatisk skivefordeling. For renn kan en startliste limes inn («101 Navn»).
 - **Utøvere:** liste, innliming fra Excel med gruppe, høyre-/venstreskytter.
 - **Resultater:** treffprosent liggende/stående/totalt og snitt mattid per utøver. Filter på konkurranse/innskyting. Sesongoversikt per utøver der bare konkurranseskyting fra renn teller. Kopier som tekst og CSV-uttrekk.

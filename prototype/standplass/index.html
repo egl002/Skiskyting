@@ -137,7 +137,7 @@ function example(){
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const gs=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(2*Math.PI*rnd());
   const names=[['Ingrid Haug','15–16 år'],['Sander Lie','15–16 år'],['Mia Berg','15–16 år'],['Jonas Dahl','15–16 år'],['Emma Strand','13–14 år'],['Henrik Moe','13–14 år'],['Sofie Lund','13–14 år'],['Elias Bakken','13–14 år']];
-  const ath=names.map(([n,g],i)=>({id:'a'+i,name:n,grp:g,hand:i==3?'V':'H',click:6,ox:gs()*6,oy:gs()*6,sk:i<4?1:1.4}));
+  const ath=names.map(([n,g],i)=>({id:'a'+i,name:n,grp:g,hand:i==3?'V':'H',click:2.5,ox:gs()*6,oy:gs()*6,sk:i<4?1:1.4}));
   const d=new Date();const iso=k=>{const x=new Date(d);x.setDate(x.getDate()+k);return x.toISOString().slice(0,10)};
   const ses=[
     {id:'s1',type:'tren',name:'Fellestrening tirsdag',date:iso(-7),skiver:8,parts:ath.map(a=>a.id),skive:{},start:{}},
@@ -160,7 +160,7 @@ function example(){
   ser.find(x=>x.aid=='a1'&&x.ph=='konk').note='Sterk vind fra venstre, stresset inn.';
   return {ath,ses,ser,cur:'s2'};
 }
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.ath&&d.ses)return d}catch(e){}return example()}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.ath&&d.ses){d.ath.forEach(a=>{if(a.click==6)a.click=2.5});return d}}catch(e){}return example()}
 let D=load();if(!localStorage.getItem(KEY))save();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 
@@ -180,7 +180,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 function sight(shots,a){
   const p=shots.filter(s=>!s.skip&&!s.q);if(p.length<3)return null;
   const mx=p.reduce((s,q)=>s+q.x,0)/p.length,my=p.reduce((s,q)=>s+q.y,0)/p.length;
-  const c=(a&&a.click)||6;const kx=Math.round(Math.abs(mx)/c),ky=Math.round(Math.abs(my)/c);
+  const c=(a&&a.click)||2.5;const kx=Math.round(Math.abs(mx)/c),ky=Math.round(Math.abs(my)/c);
   const pos=[];if(Math.abs(my)>=1)pos.push(Math.round(Math.abs(my))+' mm '+(my>0?'lavt':'høyt'));if(Math.abs(mx)>=1)pos.push(Math.round(Math.abs(mx))+' mm til '+(mx>0?'høyre':'venstre'));
   const mv=[];if(ky)mv.push(ky+' knepp '+(my>0?'opp':'ned'));if(kx)mv.push(kx+' knepp '+(mx>0?'til venstre':'til høyre'));
   return {txt:'Midtpunktet ligger '+(pos.join(' og ')||'midt i')+'.',mv:mv.length?'Flytt treffet '+mv.join(' og ')+'.':'Ingen justering nødvendig.'};
@@ -261,7 +261,7 @@ function vStand(){
         ${S.mode=='pkt'?`<label class="row note" style="gap:4px;margin-left:auto"><input type="checkbox" data-act="prevtog" ${S.showPrev?'checked':''}> Vis forrige</label>`:''}
       </div>
       ${S.edit?`<div class="row"><button class="btn pri" data-act="saveEdit" ${done?'':'disabled'}>Lagre rettet serie</button><button class="btn" data-act="cancelEdit">Avbryt</button></div>`:''}
-      ${sg&&S.mode=='pkt'?`<div class="adv"><b>Siktejustering${S.cur.length?'':' (forrige serie)'}:</b> ${sg.txt} ${sg.mv} <span class="note">Veiledning, ${a.click||6} mm per knepp.</span></div>`:''}
+      ${sg&&S.mode=='pkt'?`<div class="adv"><b>Siktejustering${S.cur.length?'':' (forrige serie)'}:</b> ${sg.txt} ${sg.mv} <span class="note">Veiledning, ${a.click||2.5} mm per knepp.</span></div>`:''}
     </div>
    </div>
    <div class="stack">
@@ -359,7 +359,7 @@ function vAth(){
    <table><tr><th>Navn</th><th>Gruppe</th><th>Skyter</th><th class="num" title="Hvor mye treffet flytter seg per knepp på 50 m">mm/knepp</th><th></th></tr>
    ${A.map(a=>`<tr><td><input type="text" data-af="name" data-id="${a.id}" value="${esc(a.name)}" style="min-height:36px"></td><td><input type="text" data-af="grp" data-id="${a.id}" value="${esc(a.grp||'')}" style="min-height:36px"></td>
    <td><select data-af="hand" data-id="${a.id}" style="min-height:36px;width:auto"><option value="H"${a.hand!='V'?' selected':''}>Høyre</option><option value="V"${a.hand=='V'?' selected':''}>Venstre</option></select></td>
-   <td class="num"><input type="number" step="0.5" min="1" data-af="click" data-id="${a.id}" value="${a.click||6}" style="width:70px;min-height:36px"></td>
+   <td class="num"><input type="number" step="0.5" min="0.5" data-af="click" data-id="${a.id}" value="${a.click||2.5}" style="width:70px;min-height:36px"></td>
    <td><button class="btn sm" data-delath="${a.id}" aria-label="Slett ${esc(a.name)}">✕</button></td></tr>`).join('')}</table></div>
   <div class="stack">
    <div class="card"><h2>Legg til utøvere</h2>
@@ -427,7 +427,7 @@ document.addEventListener('click',e=>{
   if(A=='delSes'){if(D.ses.length<2){toast('Det må finnes minst én økt');return}if(!confirm(`Slette «${s.name}» med alle seriene?`))return;D.ser=D.ser.filter(x=>x.sid!=s.id);D.ses=D.ses.filter(x=>x.id!=s.id);D.cur=D.ses[0].id;save();render();return}
   if(A=='impStart'){impStart(s);return}
   if(A=='addAth'){const L=$('#athIn').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0;
-    L.forEach(l=>{const [nm,g]=l.split(/[;\t]/).map(x=>(x||'').trim());if(!nm||/^navn$/i.test(nm))return;if(D.ath.some(a=>a.name.toLowerCase()==nm.toLowerCase()))return;D.ath.push({id:uid(),name:nm,grp:g||'',hand:'H',click:6});n++});
+    L.forEach(l=>{const [nm,g]=l.split(/[;\t]/).map(x=>(x||'').trim());if(!nm||/^navn$/i.test(nm))return;if(D.ath.some(a=>a.name.toLowerCase()==nm.toLowerCase()))return;D.ath.push({id:uid(),name:nm,grp:g||'',hand:'H',click:2.5});n++});
     save();render();toast(n+' utøvere lagt til');return}
   if(A=='csv'){const rows=[['dato','okt','utover','fase','stilling','skudd','treff','x_mm','y_mm','tid_siste_skudd','mattid','vind','kommentar']];
     D.ser.forEach(x=>{const z=D.ses.find(q=>q.id==x.sid),a=ath(x.aid);if(!z||!a)return;x.shots.forEach((q,i)=>rows.push([z.date,z.name,a.name,PH[x.ph],POS[x.pos],i+1,q.skip?'ikke avfyrt':isHit(q,x.pos)?1:0,q.skip||q.q?'':q.x,q.skip||q.q?'':q.y,x.last??'',x.mat??'',x.wind&&x.wind.d!=null?WDN[x.wind.d]+' '+x.wind.s:'',x.note||'']))});
@@ -445,7 +445,7 @@ document.addEventListener('change',e=>{
   if(d.part){if(t.checked)s.parts.push(d.part);else s.parts=s.parts.filter(p=>p!=d.part);if(t.checked&&!s.skive[d.part])s.skive[d.part]=freeSk(s);save();render();return}
   if(d.sk){s.skive[d.sk]=Math.max(1,Math.min(s.skiver,+t.value||1));save();return}
   if(d.stnr){s.start[d.stnr]=t.value===''?null:+t.value;save();return}
-  if(d.af){const a=ath(d.id);a[d.af]=d.af=='click'?Math.max(.5,+t.value||6):t.value;save();return}
+  if(d.af){const a=ath(d.id);a[d.af]=d.af=='click'?Math.max(.5,+t.value||2.5):t.value;save();return}
 });
 document.addEventListener('input',e=>{if(e.target.id=='note')S.note=e.target.value});
 
