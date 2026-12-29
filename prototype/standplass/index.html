@@ -236,6 +236,11 @@ const pOp=(j,n)=>Math.max(.3,.9-(n-1-j)*.15);
 function prevMarks(list,pos){let h='';const n=list.length;list.forEach((x,j)=>{const c=pCol(j),k=pSh(j),op=pOp(j,n).toFixed(2);x.shots.forEach(q=>{if(q.skip||q.q)return;const hit=isHit(q,x.pos);
   const at=FORM()&&!hit?`fill="none" stroke="${c}" stroke-width="1" opacity="${op}"`:`fill="${c}" stroke="#fff" stroke-width=".5" opacity="${op}"`;
   h+=k=='circ'?`<circle cx="${q.x}" cy="${q.y}" r="2.7" ${at}/>`:shape(k,q.x,q.y,2.6,at)})});return h}
+// Plassering av skudd: 'trykk' = trykk der skuddet traff; 'dra' = dra et nummerert skudd på plass.
+// I dra-modus ligger skuddet litt over fingeren, så fingeren ikke dekker treffpunktet. Standard: dra på innskyting.
+const PLACE=()=>(Object.assign({inn:'dra',tren:'trykk',konk:'trykk'},D.place||{}))[S.ph]||'trykk';
+const DRAVB='-60 -60 120 120';   // litt zoomet inn i dra-modus (hele den svarte blinken synes)
+const OFFPX=56;                  // hvor langt over fingeren skuddet ligger, i skjermpunkter
 function tgtSvg(cur,prev,pos,opt={}){
   const r=R[pos],o=R[pos=='L'?'S':'L'];const vb=opt.vb||'-80 -80 160 160',k=opt.k||1;
   let h=`<svg ${opt.id===''?'':'id="'+(opt.id||'tg')+'"'} viewBox="${vb}" role="img" aria-label="${opt.label||'Blink, trykk der skuddet traff'}" ${opt.style?'style="'+opt.style+'"':''}>
@@ -244,11 +249,14 @@ function tgtSvg(cur,prev,pos,opt={}){
   <circle r="${o}" fill="none" stroke="#8a8a8a" stroke-width=".5" stroke-dasharray="2 2"/>
   <circle r="${r}" fill="none" stroke="${pos=='L'?'#fff':'#d62828'}" stroke-width="${pos=='L'?1:1.4}"/>
   <path d="M-80 0H80M0-80V80" stroke="#888" stroke-width=".25" opacity=".7"/>
+  ${opt.help?`<circle r="${r/2}" fill="none" stroke="#9aa" stroke-width=".3" opacity=".6"/><circle r="${pos=='L'?40:r*.75}" fill="none" stroke="#9aa" stroke-width=".3" opacity=".6"/>`:''}
   ${opt.vb?'':`<text x="-76" y="-72" font-size="6" fill="#555" font-family="Barlow">${POS[pos]} · treff innenfor Ø${r*2} mm</text>`}`;
   if(prev&&prev.length)h+=prevMarks(prev,pos);
   cur.forEach((s,i)=>{if(s.skip||s.q)return;const hit=isHit(s,pos);
     h+=`<g data-shot="${i}"><circle cx="${s.x}" cy="${s.y}" r="5" fill="transparent"/>${S.sel===i?`<circle cx="${s.x}" cy="${s.y}" r="6" fill="none" stroke="#4d8dff" stroke-width="1.4"/>`:''}${mark(s.x,s.y,3.2*k,hit,`fill="#e5383b" stroke="#fff" stroke-width="${.9*k}"`)}
     <text x="${s.x+4.2*k}" y="${s.y-3.2*k}" font-size="${6.5*k}" font-weight="700" fill="${hit?'#fff':'#e5383b'}" stroke="${hit?'#000':'#fff'}" stroke-width=".25" font-family="Barlow" pointer-events="none">${i+1}</text></g>`});
+  if(opt.token){const [x0,y0,w]=vb.split(' ').map(Number);const tx=x0+w*.88,ty=y0+w*.88,tr=w*.05;
+    h+=`<g id="tok" pointer-events="none"><circle cx="${tx}" cy="${ty}" r="${tr}" fill="#1f6feb" stroke="#fff" stroke-width="${w*.008}"/><text x="${tx}" y="${ty+tr*.38}" text-anchor="middle" font-size="${tr*1.1}" font-weight="700" fill="#fff" font-family="Barlow">${opt.token}</text></g>`}
   return h+'</svg>';
 }
 // dir 'HV' = utøveren skyter fra høyre mot venstre: skudd 1 vises lengst til høyre.
@@ -301,7 +309,6 @@ function vStand(){
     </div>
     <div class="chips" style="margin-top:8px">${chips}</div>
   </div>`}
-  ${liveCard(s)}
   <div class="stand">
    <div class="stack">
     <div class="card stack" style="gap:10px">
@@ -310,13 +317,15 @@ function vStand(){
       <div class="seg">${['L','S'].map(p=>`<button data-pos="${p}" class="${S.pos==p?'on':''}">${POS[p]}</button>`).join('')}</div>
       <div class="row" style="justify-content:space-between">
         <div class="seg" style="flex:1;max-width:320px"><button data-mode="pkt" class="${S.mode=='pkt'?'on':''}">Treffpunkt</button><button data-mode="rask" class="${S.mode=='rask'?'on':''}">Rask treff/bom</button></div>
+        ${S.mode=='pkt'?`<div class="seg" style="flex:0 0 auto"><button data-place="trykk" class="${PLACE()=='trykk'?'on':''}" style="padding:6px 12px">Trykk</button><button data-place="dra" class="${PLACE()=='dra'?'on':''}" style="padding:6px 12px">Dra</button></div>`:''}
       </div>
       <div class="row matrow" style="flex-wrap:nowrap">
         ${matRun?`<button class="btn big" data-act="matOut" style="flex:1">Ut av matta</button>`:`<button class="btn big pri" data-act="matIn" style="flex:1">Inn på matta</button>`}
         <div style="text-align:center;min-width:92px"><span class="timer${matRun?' run':''}" id="timer">${matTxt}</span><div class="note" style="font-size:12px;line-height:1.1">${matRun?'på matta':S.mat.start?'stoppet':'mattid'}</div></div>
       </div>
-      ${S.mode=='pkt'?tgtSvg(S.cur,earlier,S.pos):`<div class="grid2"><button class="btn big" style="background:#fff;color:#111;border:3px solid #111" data-act="qhit" ${done?'disabled':''}>Treff</button><button class="btn big" style="background:#111;color:#fff;border-color:#111" data-act="qmiss" ${done?'disabled':''}>Bom</button></div>`}
+      ${S.mode=='pkt'?tgtSvg(S.cur,earlier,S.pos,PLACE()=='dra'?{vb:DRAVB,help:1,token:(S.cur.length>=5&&!S.edit?1:(S.cur.length<5?S.cur.length+1:0))}:{}):`<div class="grid2"><button class="btn big" style="background:#fff;color:#111;border:3px solid #111" data-act="qhit" ${done?'disabled':''}>Treff</button><button class="btn big" style="background:#111;color:#fff;border-color:#111" data-act="qmiss" ${done?'disabled':''}>Bom</button></div>`}
       <div class="row" style="justify-content:center;gap:6px;margin-top:4px"><button class="btn sm" data-act="dirTog" title="Skyteretning for ${esc(a.name)}, huskes til neste gang">${a.dir=='HV'?'← Skyter fra høyre mot venstre':'→ Skyter fra venstre mot høyre'}</button></div>
+      ${S.mode=='pkt'&&PLACE()=='dra'&&!done?`<div class="note" style="text-align:center;margin-top:-4px">Dra fra hvor som helst i blinken. Skuddet ligger litt over fingeren. Slipp der det traff.</div>`:''}
       ${dots(S.cur,S.pos,'',n,true,a.dir)}
       ${S.sel!=null&&S.cur[S.sel]?`<div class="row" style="justify-content:center"><button class="btn pri" data-act="delShot">Slett skudd ${S.sel+1}</button><button class="btn" data-act="unsel">Avbryt</button></div>`:(n?`<div class="note" style="text-align:center">Trykk på et nummer for å slette det skuddet.</div>`:'')}
       <div class="count">${done?`<b>${hits({shots:S.cur,pos:S.pos})} av 5</b> treff`:`<b>${5-n}</b> skudd igjen i serien`}</div>
@@ -333,6 +342,7 @@ function vStand(){
     </div>
    </div>
    <div class="stack">
+    ${liveCard(s)}
     <details class="card" id="more" ${S.more?'open':''}>
       <summary><b>Vind og kommentar</b> <span class="note">${S.wind.d!=null||S.wind.ms!=null?'vind '+(S.wind.d!=null?WDN[S.wind.d]:'')+(S.wind.s?' · '+['','svak','middels','sterk'][S.wind.s]:'')+(S.wind.ms!=null?' · '+msTxt(S.wind.ms):''):'valgfritt'}${S.note?' · 💬':''}</span></summary>
       <div class="wind" style="margin-top:10px">${WD.map((w,i)=>`<button data-wd="${i}" class="${S.wind.d===i?'on':''}" title="Vind ${WDN[i]}">${w}</button>`).join('')}<button data-wd="-1" class="${S.wind.d==null?'on':''}" title="Ingen vind registrert" style="width:auto;padding:0 10px;font-size:15px">Ingen</button></div>
@@ -390,15 +400,37 @@ function bindTarget(){
     const g=e.target.closest('[data-shot]');
     if(g&&S.edit){S.drag={i:+g.dataset.shot,moved:false};svg.setPointerCapture(e.pointerId);return}
     if(S.cur.length>=5&&S.edit)return;
+    if(S.mode=='pkt'&&PLACE()=='dra'){
+      const [x0,y0,w]=svg.getAttribute('viewBox').split(' ').map(Number);const upp=w/svg.getBoundingClientRect().width;
+      const n=S.cur.length>=5?1:S.cur.length+1;
+      S.pl={off:OFFPX*upp,upp,x0,y0,w,sx:e.clientX,sy:e.clientY,moved:false,m:null};
+      const NS='http://www.w3.org/2000/svg';const g=document.createElementNS(NS,'g');g.id='plm';g.setAttribute('pointer-events','none');
+      g.innerHTML=`<line stroke="#fff" stroke-width="${.5}" stroke-dasharray="1.5 1.5" opacity=".8"/><circle r="7" fill="none" stroke="#fff" stroke-width=".6"/><circle r="3.2" fill="#e5383b" stroke="#fff" stroke-width=".9"/><text font-size="6.5" font-weight="700" fill="#fff" stroke="#000" stroke-width=".25" font-family="Barlow">${n}</text>`;
+      svg.appendChild(g);const t=svg.querySelector('#tok');if(t)t.style.display='none';
+      try{svg.setPointerCapture(e.pointerId)}catch(_){}
+      movePl(e);return}
     const p0=pt(e);addShot(p0);
     const sv=$('#tg');if(sv&&S.cur.length&&S.cur.length<=5){S.drag={i:S.cur.length-1,moved:false,fresh:1};try{sv.setPointerCapture(e.pointerId)}catch(_){}}
   });
 }
+function movePl(e){
+  const svg=$('#tg'),P=S.pl,g=svg&&svg.querySelector('#plm');if(!P||!g)return;
+  if(Math.hypot(e.clientX-P.sx,e.clientY-P.sy)>6)P.moved=true;
+  const f=tgPt(e);const off=P.moved?P.off:0;   // et rent trykk (uten å dra) plasserer skuddet der du trykket
+  const cl=(v,a)=>Math.max(a,Math.min(a+P.w,v));
+  const m={x:+cl(f.x,P.x0).toFixed(1),y:+cl(f.y-off,P.y0).toFixed(1)};P.m=m;
+  const hit=Math.hypot(m.x,m.y)<=R[S.pos];
+  const [ln,ring,dot,tx]=g.children;
+  ln.setAttribute('x1',f.x);ln.setAttribute('y1',f.y);ln.setAttribute('x2',m.x);ln.setAttribute('y2',m.y);
+  ring.setAttribute('cx',m.x);ring.setAttribute('cy',m.y);ring.setAttribute('stroke',hit?'#3ddc84':'#fff');
+  dot.setAttribute('cx',m.x);dot.setAttribute('cy',m.y);tx.setAttribute('x',m.x+4.2);tx.setAttribute('y',m.y-4.5);
+}
 function tgPt(e){const svg=$('#tg');const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:+Math.max(-80,Math.min(80,q.x)).toFixed(1),y:+Math.max(-80,Math.min(80,q.y)).toFixed(1)}}
 {
-  document.addEventListener('pointermove',e=>{if(!S.drag||!$('#tg'))return;const svg=$('#tg');const p=tgPt(e);S.cur[S.drag.i]=p;S.drag.moved=true;
+  document.addEventListener('pointermove',e=>{if(S.pl){movePl(e);return}if(!S.drag||!$('#tg'))return;const svg=$('#tg');const p=tgPt(e);S.cur[S.drag.i]=p;S.drag.moved=true;
     const g=svg.querySelector(`[data-shot="${S.drag.i}"]`);if(!g)return;g.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',p.x);c.setAttribute('cy',p.y)});g.querySelectorAll('rect').forEach(c=>{const w=+c.getAttribute('width');c.setAttribute('x',p.x-w/2);c.setAttribute('y',p.y-w/2)});const t=g.querySelector('text');t.setAttribute('x',p.x+4.2);t.setAttribute('y',p.y-3.2)});
-  document.addEventListener('pointerup',()=>{if(!S.drag)return;const m=S.drag.moved,dr=S.drag;S.drag=null;
+  document.addEventListener('pointercancel',()=>{if(S.pl){S.pl=null;render()}});
+  document.addEventListener('pointerup',e=>{if(S.pl){movePl(e);const m=S.pl.m;S.pl=null;if(m)addShot(m);else render();return}if(!S.drag)return;const m=S.drag.moved,dr=S.drag;S.drag=null;
     if(!m&&!dr.fresh){S.sel=S.sel===dr.i?null:dr.i;render();return}
     if(m){if(!S.edit&&S.lastSaved&&S.cur.length==5){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.shots=S.cur.map(q=>({...q}));save()}}render()}});
 }
@@ -546,6 +578,7 @@ document.addEventListener('click',e=>{
   if(d.rf){S.rf=d.rf;render();return}
   if(d.qn){D.qn=+d.qn;save();render();return}
   if(d.pm){S.pm=d.pm;render();return}
+  if(d.place){D.place=Object.assign({inn:'dra',tren:'trykk',konk:'trykk'},D.place||{});D.place[S.ph]=d.place;save();render();toast(d.place=='dra'?'Dra: skuddet ligger over fingeren. Slipp der det traff.':'Trykk: trykk der skuddet traff.');return}
   if(d.smode){D.sermode=d.smode;save();render();return}
   if(d.dsel){S.sel=S.sel===+d.dsel?null:+d.dsel;render();return}
   if(d.delser){const x=D.ser.find(q=>q.id==d.delser);if(!x)return;ask(`Slette serien (${PH[x.ph].toLowerCase()}, ${POS[x.pos].toLowerCase()}, ${hits(x)} av 5 treff)?`,'Slett',()=>{
