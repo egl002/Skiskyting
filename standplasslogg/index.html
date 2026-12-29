@@ -192,7 +192,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=24;   // samme tall som i sw.js (standplasslogg-24). Øk begge ved hver endring.
+const APPV=25;   // samme tall som i sw.js (standplasslogg-25). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -481,6 +481,8 @@ function commit(){
   D.ser.push(x);save();S.lastSaved=x.id;S.note='';
   toast(`Serie lagret · ${hits(x)} av 5 treff`);
 }
+// Følsomhet på blinken: Trykk må være et rolig trykk, Dra må holdes litt før det teller.
+const TAPMOVE=10,TAPMAX=700,DRAMIN=220;
 function bindTarget(){
   const svg=$('#tg');if(!svg)return;
   const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:+Math.max(-80,Math.min(80,q.x)).toFixed(1),y:+Math.max(-80,Math.min(80,q.y)).toFixed(1)}};
@@ -495,15 +497,16 @@ function bindTarget(){
     if(S.mode=='pkt'&&PLACE()=='dra'){
       const [x0,y0,w]=svg.getAttribute('viewBox').split(' ').map(Number);const upp=w/svg.getBoundingClientRect().width;
       const n=mv!=null?mv+1:(S.cur.length>=5?1:S.cur.length+1);
-      S.pl={mv,off:OFFPX*upp,upp,x0,y0,w,sx:e.clientX,sy:e.clientY,moved:false,m:null};
+      S.pl={mv,off:OFFPX*upp,upp,x0,y0,w,sx:e.clientX,sy:e.clientY,t0:Date.now(),moved:false,m:null};
       const NS='http://www.w3.org/2000/svg';const g=document.createElementNS(NS,'g');g.id='plm';g.setAttribute('pointer-events','none');
       g.innerHTML=`<line stroke="#fff" stroke-width="${.5}" stroke-dasharray="1.5 1.5" opacity=".8"/><circle r="7" fill="none" stroke="#fff" stroke-width=".6"/><circle r="3.2" fill="#e5383b" stroke="#fff" stroke-width=".9"/><text font-size="6.5" font-weight="700" fill="#fff" stroke="#000" stroke-width=".25" font-family="Barlow">${n}</text>`;
       svg.appendChild(g);const t=svg.querySelector('#tok');if(t)t.style.display='none';
       try{svg.setPointerCapture(e.pointerId)}catch(_){}
       movePl(e);return}
-    const p0=pt(e);addShot(p0);
-    const sv=$('#tg');if(sv&&S.cur.length&&S.cur.length<=5){S.drag={i:S.cur.length-1,moved:false,fresh:1};try{sv.setPointerCapture(e.pointerId)}catch(_){}}
+    // Trykk: skuddet legges inn først når fingeren slippes, og bare hvis den sto nesten stille (ikke ved et strøk over blinken)
+    S.tap={p:pt(e),sx:e.clientX,sy:e.clientY,t0:Date.now(),id:e.pointerId};
   });
+  svg.style.touchAction=S.mode=='pkt'&&PLACE()!='dra'&&S.sel==null&&!S.edit?'pan-y':'none';
 }
 function movePl(e){
   const svg=$('#tg'),P=S.pl,g=svg&&svg.querySelector('#plm');if(!P||!g)return;
@@ -523,8 +526,11 @@ function tgPt(e){const svg=$('#tg');const p=svg.createSVGPoint();p.x=e.clientX;p
 {
   document.addEventListener('pointermove',e=>{if(S.pl){movePl(e);return}if(!S.drag||!$('#tg'))return;const svg=$('#tg');const p=tgPt(e);S.cur[S.drag.i]=p;S.drag.moved=true;
     const g=svg.querySelector(`[data-shot="${S.drag.i}"]`);if(!g)return;g.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',p.x);c.setAttribute('cy',p.y)});g.querySelectorAll('rect').forEach(c=>{const w=+c.getAttribute('width');c.setAttribute('x',p.x-w/2);c.setAttribute('y',p.y-w/2)});const t=g.querySelector('text');t.setAttribute('x',p.x+4.2);t.setAttribute('y',p.y-3.2)});
-  document.addEventListener('pointercancel',()=>{if(S.pl){S.pl=null;render()}});
-  document.addEventListener('pointerup',e=>{if(S.pl){movePl(e);const m=S.pl.m,mv=S.pl.mv;S.pl=null;
+  document.addEventListener('pointercancel',()=>{S.tap=null;if(S.pl){S.pl=null;render()}});
+  document.addEventListener('pointermove',e=>{if(S.tap&&Math.hypot(e.clientX-S.tap.sx,e.clientY-S.tap.sy)>TAPMOVE)S.tap=null},{passive:true});
+  document.addEventListener('pointerup',e=>{if(S.tap){const t=S.tap;S.tap=null;if(Date.now()-t.t0<=TAPMAX&&Math.hypot(e.clientX-t.sx,e.clientY-t.sy)<=TAPMOVE)addShot(t.p);return}
+    if(S.pl){movePl(e);const m=S.pl.m,mv=S.pl.mv,dt=Date.now()-S.pl.t0;S.pl=null;
+      if(dt<DRAMIN){render();if(!toast.lr||Date.now()-toast.lr>20000){toast.lr=Date.now();toast('Hold fingeren litt lenger for å legge inn skuddet')}return}
       if(m&&mv!=null){S.cur[mv]=m;S.sel=null;savedMove();render();return}
       if(m)addShot(m);else render();return}if(!S.drag)return;const m=S.drag.moved,dr=S.drag;S.drag=null;
     if(!m&&!dr.fresh){S.sel=S.sel===dr.i?null:dr.i;render();return}
@@ -757,8 +763,8 @@ function kForm(a){
    <div class="card"><h2>Rennet</h2>${lk||(ath(S.kid)||{}).sport=='langrenn'?'':`<div class="seg" style="margin-bottom:6px">${[['skiskyting','Skiskyting'],['langrenn','Langrenn / løp']].map(([v,t])=>`<button type="button" class="${(r.art||'skiskyting')==v?'on':''}" data-kr="art" data-kv="${esc(JSON.stringify(v))}">${t}</button>`).join('')}</div>`}${lk?`<p style="margin:0 0 4px"><b>${esc(s0.name)}</b> · ${fmtD(s0.date)}</p>${inp('distanse','Øvelse','')}`:`<div class="g2">${inp('dato','Dato','','date')}${inp('distanse',r.art=='langrenn'?'Distanse':'Øvelse')}</div>${inp('navn','Arrangement')}${r.art=='langrenn'?`<div class="kl">Stilart</div>${kBtns([['skøyting','Skøyting'],['klassisk','Klassisk']],r.stilart,'data-kr="stilart"')}`:''}`}<div class="g2">${inp('starttid','Starttid','','text','numeric')}${inp('sted','Sted','')}</div>
     ${inp('klasse','Klasse')}
     <div class="g3">${inp('plass','Plass i klassen','','text','numeric')}${inp('tid','Sluttid','','text','decimal')}${inp('etter','Etter vinner','','text','decimal')}</div>
-    <details id="kMore" style="margin-top:8px"${S.kmore||r.plassTot||r.startnr||r.skitid||r.skytetidTot||r.siste?' open':''}><summary class="sub">Flere tider og plasseringer</summary>
-     <div class="g2">${inp('plassTot','Plass totalt','','text','numeric')}${inp('startnr','Startnummer','','text','numeric')}${r.art=='langrenn'?'':inp('skitid','Skitid','','text','decimal')+inp('skytetidTot','Skytetid totalt','','text','decimal')}${inp('siste','Siste runde','','text','decimal')}</div></details>
+    <details id="kMore" style="margin-top:8px"${S.kmore||r.startnr||r.skitid||r.skytetidTot||r.siste?' open':''}><summary class="sub">Flere tider og plasseringer</summary>
+     <div class="g2">${r.plassTot?inp('plassTot','Plass totalt','','text','numeric'):''}${inp('startnr','Startnummer','','text','numeric')}${r.art=='langrenn'?'':inp('skitid','Skitid','','text','decimal')+inp('skytetidTot','Skytetid totalt','','text','decimal')}${inp('siste','Siste runde','','text','decimal')}</div></details>
     ${inp('mal','Mitt mål for dagen')}</div>
    ${skCards}
    <details class="card"><summary><b>Forhold og ski</b></summary><div class="g2">${inp('temp','Temperatur °C','','text','decimal')}${inp('fore','Føre','Nysnø, kram …')}</div>
