@@ -192,7 +192,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=23;   // samme tall som i sw.js (standplasslogg-23). Øk begge ved hver endring.
+const APPV=24;   // samme tall som i sw.js (standplasslogg-24). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -580,11 +580,11 @@ function qLForm(){
   const A=[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb'));
   if(!A.length)return '<p class="note" style="margin:0">Legg til utøverne først, under <b>Utøvere</b>.</p>';
   const on=a=>A.length==1||(S.qla?S.qla.includes(a.id):a.sport=='langrenn');
-  return `<div class="g2"><label class="kl">Dato<input type="date" id="qlDato" value="${today()}"></label><label class="kl">Sted<input type="text" id="qlSted" placeholder="Geilo skistadion"></label></div>
-   <label class="kl">Arrangement<input type="text" id="qlNavn" placeholder="F.eks. Geilo-karusellen"></label>
+  return `<div class="g2"><label class="kl">Dato<input type="date" id="qlDato" value="${today()}"></label><label class="kl">Sted<input type="text" id="qlSted"></label></div>
+   <label class="kl">Arrangement<input type="text" id="qlNavn"></label>
    <div><div class="note" style="margin-bottom:6px">Hvem skal gå? Hver kan ha sin egen starttid og distanse.</div><div class="stack" style="gap:8px">${A.map(a=>`<div class="qlrow">
      <label class="row" style="gap:8px;cursor:pointer;flex-wrap:nowrap;min-width:0"><input type="checkbox" data-qla="${a.id}" ${on(a)?'checked':''} style="width:22px;height:22px;flex:none"><b style="overflow:hidden;text-overflow:ellipsis">${esc(a.name)}</b>${a.grp?`<span class="sub">${esc(a.grp)}</span>`:''}</label>
-     <div class="g2" style="margin-top:4px"><label class="kl">Starttid<input type="text" inputmode="numeric" id="qlT_${a.id}" placeholder="11:43:20"></label><label class="kl">Distanse<input type="text" id="qlD_${a.id}" placeholder="5 km"></label></div></div>`).join('')}</div></div>
+     <div class="g2" style="margin-top:4px"><label class="kl">Starttid<input type="text" inputmode="numeric" id="qlT_${a.id}"></label><label class="kl">Distanse<input type="text" id="qlD_${a.id}"></label></div></div>`).join('')}</div></div>
    <div><div class="kl">Stilart</div><div class="row" style="gap:6px">${[['skøyting','Skøyting'],['klassisk','Klassisk']].map(([v,l])=>`<button type="button" class="btn sm${S.qls==v?' on':''}" data-qls="${v}">${l}</button>`).join('')}</div></div>
    <button class="btn big pri" data-act="qlSave">Lagre rennet</button>
    <p class="note" style="margin:0">Rennet ligger øverst på startsiden med nedtelling til start. Etter start trykker du «Legg inn resultat».</p>`;
@@ -754,11 +754,11 @@ function kForm(a){
     <div class="row" style="margin-top:10px;justify-content:space-between"><button type="button" class="btn sm" data-k="addsk">+ Skyting</button><span class="sub">${F.skyt.length?'Skyting: <b>'+kBomTxt(F.skyt)+'</b>':''}</span></div></div>`);
   return `<form class="stack" id="kForm" onsubmit="return false">
    <p class="note" style="margin:0">${lk?'Rennet er hentet fra Økter, og skytingen fra Standplass. Her legger du til resten.':'For renn som ikke er ført på standplass, også fra tidligere sesonger: velg datoen, så havner rennet i riktig sesong. '} Alt er valgfritt. Utøveren skriver sine ord før de voksne fyller ut.</p>
-   <div class="card"><h2>Rennet</h2>${lk||(ath(S.kid)||{}).sport=='langrenn'?'':`<div class="seg" style="margin-bottom:6px">${[['skiskyting','Skiskyting'],['langrenn','Langrenn / løp']].map(([v,t])=>`<button type="button" class="${(r.art||'skiskyting')==v?'on':''}" data-kr="art" data-kv="${esc(JSON.stringify(v))}">${t}</button>`).join('')}</div>`}${lk?`<p style="margin:0 0 4px"><b>${esc(s0.name)}</b> · ${fmtD(s0.date)}</p>${inp('distanse','Øvelse','Sprint')}`:`<div class="g2">${inp('dato','Dato','','date')}${inp('distanse',r.art=='langrenn'?'Distanse':'Øvelse',r.art=='langrenn'?'5 km':'Sprint')}</div>${inp('navn','Arrangement')}${r.art=='langrenn'?`<div class="kl">Stilart</div>${kBtns([['skøyting','Skøyting'],['klassisk','Klassisk']],r.stilart,'data-kr="stilart"')}`:''}`}<div class="g2">${inp('starttid','Starttid','11:43:20','text','numeric')}${inp('sted','Sted','Geilo')}</div>
-    ${inp('klasse','Klasse','J13')}
-    <div class="g3">${inp('plass','Plass i klassen','','text','numeric')}${inp('tid','Sluttid','9:57.7')}${inp('etter','Etter vinner','0:06.0')}</div>
+   <div class="card"><h2>Rennet</h2>${lk||(ath(S.kid)||{}).sport=='langrenn'?'':`<div class="seg" style="margin-bottom:6px">${[['skiskyting','Skiskyting'],['langrenn','Langrenn / løp']].map(([v,t])=>`<button type="button" class="${(r.art||'skiskyting')==v?'on':''}" data-kr="art" data-kv="${esc(JSON.stringify(v))}">${t}</button>`).join('')}</div>`}${lk?`<p style="margin:0 0 4px"><b>${esc(s0.name)}</b> · ${fmtD(s0.date)}</p>${inp('distanse','Øvelse','')}`:`<div class="g2">${inp('dato','Dato','','date')}${inp('distanse',r.art=='langrenn'?'Distanse':'Øvelse')}</div>${inp('navn','Arrangement')}${r.art=='langrenn'?`<div class="kl">Stilart</div>${kBtns([['skøyting','Skøyting'],['klassisk','Klassisk']],r.stilart,'data-kr="stilart"')}`:''}`}<div class="g2">${inp('starttid','Starttid','','text','numeric')}${inp('sted','Sted','')}</div>
+    ${inp('klasse','Klasse')}
+    <div class="g3">${inp('plass','Plass i klassen','','text','numeric')}${inp('tid','Sluttid','','text','decimal')}${inp('etter','Etter vinner','','text','decimal')}</div>
     <details id="kMore" style="margin-top:8px"${S.kmore||r.plassTot||r.startnr||r.skitid||r.skytetidTot||r.siste?' open':''}><summary class="sub">Flere tider og plasseringer</summary>
-     <div class="g2">${inp('plassTot','Plass totalt','','text','numeric')}${inp('startnr','Startnummer','','text','numeric')}${inp('skitid','Skitid','8:06.4')}${inp('skytetidTot','Skytetid totalt','1:51.2')}${inp('siste','Siste runde','2:57.2')}</div></details>
+     <div class="g2">${inp('plassTot','Plass totalt','','text','numeric')}${inp('startnr','Startnummer','','text','numeric')}${r.art=='langrenn'?'':inp('skitid','Skitid','','text','decimal')+inp('skytetidTot','Skytetid totalt','','text','decimal')}${inp('siste','Siste runde','','text','decimal')}</div></details>
     ${inp('mal','Mitt mål for dagen')}</div>
    ${skCards}
    <details class="card"><summary><b>Forhold og ski</b></summary><div class="g2">${inp('temp','Temperatur °C','','text','decimal')}${inp('fore','Føre','Nysnø, kram …')}</div>
