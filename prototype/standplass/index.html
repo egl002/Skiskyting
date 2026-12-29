@@ -120,6 +120,10 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 #zoom .zt svg{width:min(100%,calc(100vh - 230px));height:auto;aspect-ratio:1;border-radius:14px}
 .tag.bk{background:#e8f6ee;color:#16683f;border-color:#a6dcbc}
 .kl{display:block;color:var(--mute);font-size:13px;margin:10px 0 3px}.kl input,.kl select,.kl textarea{margin-top:3px;color:var(--ink);width:100%}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 8px}
+.seg.mini button{min-height:44px;min-width:40px;padding:4px 8px;font-weight:700}
+.bomrow{display:flex;gap:4px;flex:1}.bomrow button{flex:1;min-height:44px;min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font:inherit;font-weight:700;font-size:18px;cursor:pointer;padding:0}
+.bomrow button.on{background:var(--accsoft);border-color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.kort summary{cursor:pointer;min-height:30px;font-size:17px}
 .kort .btn.on{background:var(--accsoft);border-color:var(--acc);color:var(--ink);font-weight:700}
 .kitem{width:100%;cursor:pointer;color:var(--ink);font:inherit;text-align:left}.kitem:hover{background:var(--hover)}
@@ -631,37 +635,44 @@ function kForm(a){
   const skCards=lk?(F.skyt.length?F.skyt.map((s,n)=>`<div class="card"><h2>Skyting ${n+1} <span class="sub">fra standplassloggen</span></h2>
       <div>${esc(kSkTxt(s,['skytetid','skru']))}</div>${exf(s,n,[['skytetid','Skytetid (sek)','decimal'],['skru','Skru (knepp)','']])}</div>`).join('')
       :`<div class="adv">Ingen konkurranseserier er ført på standplass for dette rennet ennå. De kommer hit av seg selv når de føres.</div>`)
-    :F.skyt.map((s,n)=>`<div class="card"><h2>Skyting ${n+1}</h2>
-    <div class="kl">Stilling</div>${kBtns([['liggende','Liggende'],['stående','Stående']],s.stilling,`data-ks="${n}" data-kk="stilling"`)}
-    <div class="kl">Bukk</div>${kBtns([[true,'Med'],[false,'Uten']],s.bukk,`data-ks="${n}" data-kk="bukk"`)}
-    <div class="kl">Treff av 5</div>${kBtns([0,1,2,3,4,5].map(x=>[x,String(x)]),s.treff,`data-ks="${n}" data-kk="treff"`)}
-    <div class="kl">Hvilke blinker ble bom?</div><div class="row" style="gap:6px">${[1,2,3,4,5].map(x=>{const on=(s.bom||[]).includes(x);return `<button type="button" class="btn sm${on?' on':''}" data-kbom="${n}" data-b="${x}" aria-pressed="${on}">${x}</button>`}).join('')}</div>
-    <div class="kl">Bom på første skudd?</div>${kBtns([[true,'Ja'],[false,'Nei']],s.forste,`data-ks="${n}" data-kk="forste"`)}
-    <div class="kl">Bom på siste skudd?</div>${kBtns([[true,'Ja'],[false,'Nei']],s.siste,`data-ks="${n}" data-kk="siste"`)}
-    ${exf(s,n,[['skytetid','Skytetid (sek)','decimal'],['standtid','Mattetid (sek)','decimal'],['skru','Skru (knepp)',''],['vind','Vind','']])}
-    <div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-kdel="${n}">Fjern skyting</button></div></div>`).join('')+`<div><button type="button" class="btn" data-k="addsk">+ Skyting</button></div>`;
+    :(r.art=='langrenn'?'':`<div class="card"><h2>Skyting <span class="sub">trykk antall bom</span></h2>
+    <div class="stack" style="gap:10px">${F.skyt.map((s,n)=>{const b=Number.isInteger(s.treff)?5-s.treff:null;return `<div class="skrow">
+      <div class="row" style="gap:6px;flex-wrap:nowrap"><b style="min-width:18px">${n+1}</b>
+       <div class="seg mini">${[['liggende','L'],['stående','S']].map(([v,t])=>`<button type="button" class="${s.stilling===v?'on':''}" data-ks="${n}" data-kk="stilling" data-kv="${esc(JSON.stringify(v))}" aria-label="${v}">${t}</button>`).join('')}</div>
+       <div class="bomrow">${[0,1,2,3,4,5].map(x=>`<button type="button" class="${b===x?'on':''}" data-kbc="${n}" data-v="${x}" aria-label="${x} bom">${x}</button>`).join('')}</div>
+       <button type="button" class="btn sm" data-kdel="${n}" aria-label="Fjern skyting ${n+1}" style="min-width:36px;padding:4px 8px">✕</button></div>
+      <details style="margin:4px 0 0 24px"${S.kdet&&S.kdet[n]?' open':''} data-kdet="${n}"><summary class="sub">Flere detaljer${(s.bom||[]).length||s.forste!=null||s.skytetid?' ✓':''}</summary>
+       <div class="kl">Bukk</div>${kBtns([[true,'Med'],[false,'Uten']],s.bukk,`data-ks="${n}" data-kk="bukk"`)}
+       <div class="kl">Hvilke blinker ble bom?</div><div class="row" style="gap:6px">${[1,2,3,4,5].map(x=>{const on=(s.bom||[]).includes(x);return `<button type="button" class="btn sm${on?' on':''}" data-kbom="${n}" data-b="${x}" aria-pressed="${on}">${x}</button>`}).join('')}</div>
+       <div class="kl">Bom på første skudd?</div>${kBtns([[true,'Ja'],[false,'Nei']],s.forste,`data-ks="${n}" data-kk="forste"`)}
+       <div class="kl">Bom på siste skudd?</div>${kBtns([[true,'Ja'],[false,'Nei']],s.siste,`data-ks="${n}" data-kk="siste"`)}
+       ${exf(s,n,[['skytetid','Skytetid (sek)','decimal'],['standtid','Mattetid (sek)','decimal'],['skru','Skru (knepp)',''],['vind','Vind','']])}</details></div>`}).join('')}</div>
+    <div class="row" style="margin-top:10px;justify-content:space-between"><button type="button" class="btn sm" data-k="addsk">+ Skyting</button><span class="sub">${F.skyt.length?'Skyting: <b>'+kBomTxt(F.skyt)+'</b>':''}</span></div></div>`);
   return `<form class="stack" id="kForm" onsubmit="return false">
    <p class="note" style="margin:0">${lk?'Rennet er hentet fra Økter, og skytingen fra standplassloggen. Her legger du til resten.':'For renn som ikke er ført på standplass. '} Alt er valgfritt. Utøveren skriver sine ord før de voksne fyller ut.</p>
-   <div class="card"><h2>Rennet</h2>${lk?`<p style="margin:0 0 4px"><b>${esc(s0.name)}</b> · ${fmtD(s0.date)}</p>${inp('distanse','Øvelse','Sprint')}`:`<div class="g2">${inp('dato','Dato','','date')}${inp('distanse','Øvelse','Sprint')}</div>${inp('navn','Arrangement')}`}
+   <div class="card"><h2>Rennet</h2>${lk?'':`<div class="seg" style="margin-bottom:6px">${[['skiskyting','Skiskyting'],['langrenn','Langrenn / løp']].map(([v,t])=>`<button type="button" class="${(r.art||'skiskyting')==v?'on':''}" data-kr="art" data-kv="${esc(JSON.stringify(v))}">${t}</button>`).join('')}</div>`}${lk?`<p style="margin:0 0 4px"><b>${esc(s0.name)}</b> · ${fmtD(s0.date)}</p>${inp('distanse','Øvelse','Sprint')}`:`<div class="g2">${inp('dato','Dato','','date')}${inp('distanse','Øvelse','Sprint')}</div>${inp('navn','Arrangement')}`}
+    ${inp('klasse','Klasse','J13')}
+    <div class="g3">${inp('plass','Plassering','','text','numeric')}${inp('tid','Tid','12:24')}${inp('etter','Etter vinner','0:39')}</div>
     ${inp('mal','Mitt mål for dagen')}</div>
+   ${skCards}
    <details class="card"><summary><b>Forhold og ski</b></summary><div class="g2">${inp('temp','Temperatur °C','','text','decimal')}${inp('fore','Føre','Nysnø, kram …')}</div>
     ${inp('vaer','Vær og vind')}${inp('skipar','Skipar')}<div class="g2">${inp('glid','Glid under')}${inp('feste','Feste (klassisk)')}</div>
     <div class="kl">Hvordan var skia?</div>${kBtns([['bra','Bra'],['ok','OK'],['dårlig','Dårlig']],r.vurdering,'data-kr="vurdering"')}</details>
    <div class="card"><h2>Utøverens ord</h2><div class="kl">Følelse</div>${kBtns([['🙂','🙂'],['😐','😐'],['🙁','🙁']],r.folelse,'data-kr="folelse"')}
     ${ta('bra','Én ting som gikk bra')}${ta('ove','Én ting å øve på')}</div>
-   ${skCards}
    <details class="card"${r.obs?' open':''}><summary><b>Trener / foresatt</b></summary>${ta('obs','Kort observasjon')}</details>
    <div class="row"><button type="button" class="btn pri" data-k="lagre">Lagre</button><button type="button" class="btn" data-k="avbryt">Avbryt</button>${F.id?`<button type="button" class="btn" data-k="slett" style="color:var(--danger)">${lk?'Slett notatene':'Slett rennet'}</button>`:''}</div>
   </form>`;
 }
 const kSkTxt=(s,skip=[])=>[s.stilling,s.bukk===true?'med bukk':s.bukk===false?'uten bukk':null,Number.isInteger(s.treff)?s.treff+'/5':null,(s.bom||[]).length?'bom blink '+s.bom.join(', '):null,s.forste?'bom første':null,s.siste?'bom siste':null,!skip.includes('skytetid')&&s.skytetid&&'skytetid '+s.skytetid+' s',s.standtid&&'mattetid '+s.standtid+' s',!skip.includes('skru')&&s.skru&&'skru '+s.skru,s.vind&&'vind '+s.vind].filter(Boolean).join(', ');
+const kBomTxt=l=>l.map(s=>Number.isInteger(s.treff)?5-s.treff:'?').join('+');
 function kListe(a){
   const l=kRenn(a);if(!l.length)return'<p class="note" style="margin:0">Ingen renn ennå. Renn-økter utøveren er med på under Økter dukker opp her av seg selv.</p>';
   return `<div class="stack" style="gap:6px">${l.map(i=>{const r=i.r;
     const li=(k,v)=>v?`<div><span class="sub">${k}: </span>${esc(v)}</div>`:'';
     const notes=Object.keys(r).some(k=>!['sid','dato','navn','skx'].includes(k));
-    return `<details class="item" style="display:block"><summary><b>${esc([i.dato&&fmtD(i.dato),i.navn||r.distanse].filter(Boolean).join(' · ')||'Renn uten dato')}</b>${i.sk.length?` <span class="sub">· ${kPst(i.sk)}</span>`:''}${i.sid?' <span class="tag">Standplass</span>':''}${notes?' <span class="tag">Notater</span>':''}</summary>
-     <div style="margin-top:6px">${li('Øvelse',r.distanse)}${li('Mål',r.mal)}${li('Forhold',[r.temp&&r.temp+' °C',r.fore,r.vaer].filter(Boolean).join(', '))}
+    return `<details class="item" style="display:block"><summary><b>${esc([i.dato&&fmtD(i.dato),i.navn||r.distanse].filter(Boolean).join(' · ')||'Renn uten dato')}</b>${r.plass?` <span class="sub">· ${esc(r.plass)}. plass</span>`:''}${r.tid?` <span class="sub">· ${esc(r.tid)}${r.etter?' (+'+esc(r.etter)+')':''}</span>`:''}${i.sk.length?` <span class="sub">· ${kBomTxt(i.sk)} · ${kPst(i.sk)}</span>`:''}${r.art=='langrenn'?' <span class="tag">Langrenn</span>':''}${i.sid?' <span class="tag">Standplass</span>':''}${i.sid&&notes?' <span class="tag">Notater</span>':''}</summary>
+     <div style="margin-top:6px">${li('Klasse',r.klasse)}${li('Øvelse',r.distanse)}${li('Mål',r.mal)}${li('Forhold',[r.temp&&r.temp+' °C',r.fore,r.vaer].filter(Boolean).join(', '))}
      ${li('Ski',[r.skipar,r.glid&&'glid '+r.glid,r.feste&&'feste '+r.feste,r.vurdering].filter(Boolean).join(', '))}
      ${i.sk.map((s,n)=>li('Skyting '+(n+1),kSkTxt(s))).join('')}${i.sid&&!i.sk.length?'<div class="note">Ingen konkurranseserier ført ennå.</div>':''}
      ${li('Følelse',r.folelse)}${li('Bra',r.bra)}${li('Øve på',r.ove)}${li('Trener/foresatt',r.obs)}
@@ -690,8 +701,8 @@ function vKort(){
 function kOpen(id,sid){const a=ath(S.kid),K=KO(a.id).renn;
   if(sid){const e=Object.entries(K).find(([k,r])=>r.sid==sid);const it=kRenn(a).find(i=>i.sid==sid);
     S.kf={id:e?e[0]:null,sid,r:JSON.parse(JSON.stringify(e?e[1]:{})),skyt:JSON.parse(JSON.stringify(it?it.sk:[]))}}
-  else{const r=id?K[id]:{};S.kf={id,sid:null,r:JSON.parse(JSON.stringify(r)),skyt:id?JSON.parse(JSON.stringify(kSk(r))):[{stilling:'liggende',bukk:a.bukk?true:undefined},{stilling:'liggende',bukk:a.bukk?true:undefined}]};
-    if(!id)S.kf.r.dato=today()}
+  else{const r=id?K[id]:{};S.kf={id,sid:null,r:JSON.parse(JSON.stringify(r)),skyt:id?JSON.parse(JSON.stringify(kSk(r))):[{stilling:'liggende',bukk:!!a.bukk},{stilling:'liggende',bukk:!!a.bukk}]};
+    if(!id){S.kf.r.dato=today();if(a.grp)S.kf.r.klasse=a.grp}}S.kdet={};
   delete S.kf.r.skyting;delete S.kf.r.skx;render();$('#kForm')?.scrollIntoView({block:'start'})}
 function kClick(d){
   if(d.kort){S.view='kort';S.kid=d.kort;S.kf=null;S.kopen=false;render();scrollTo(0,0);return true}
@@ -702,17 +713,18 @@ function kClick(d){
   if(d.k=='ny'){kOpen(null);return true}
   if(!F)return false;
   if(d.k=='avbryt'){S.kf=null;render();return true}
-  if(d.k=='addsk'){F.skyt.push({});render();return true}
+  if(d.k=='addsk'){const l=F.skyt[F.skyt.length-1]||{};F.skyt.push({stilling:l.stilling||'liggende',bukk:l.bukk});render();return true}
   if(d.kdel!=null){F.skyt.splice(+d.kdel,1);render();return true}
   if(d.kr){const v=JSON.parse(d.kv);F.r[d.kr]=F.r[d.kr]===v?null:v;render();return true}
   if(d.ks!=null){const s=F.skyt[+d.ks],v=JSON.parse(d.kv);s[d.kk]=s[d.kk]===v?null:v;if(d.kk=='treff')s.bom=[];render();return true}
+  if(d.kbc!=null){const s=F.skyt[+d.kbc],x=+d.v;if(s.treff===5-x){s.treff=null;s.bom=[]}else{s.treff=5-x;if((s.bom||[]).length!=x)s.bom=[]}render();return true}
   if(d.kbom!=null){const s=F.skyt[+d.kbom],x=+d.b,A=new Set(s.bom||[]);A.has(x)?A.delete(x):A.add(x);s.bom=[...A].sort((p,q)=>p-q);s.treff=A.size?5-A.size:null;render();return true}
   if(d.k=='lagre'){const a=ath(S.kid),r={};
     for(const [k,v] of Object.entries(F.r)){if(v==null)continue;const t=typeof v=='string'?v.trim():v;if(t!=='')r[k]=t}
     const clean=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==null&&v!==''&&v!==undefined&&!(Array.isArray(v)&&!v.length)));
     if(F.sid){const s=D.ses.find(z=>z.id==F.sid);r.sid=F.sid;r.dato=s.date;r.navn=s.name;   // dato og navn tas vare på hvis økta slettes
       const skx=F.skyt.map(s=>clean({skytetid:s.skytetid,skru:s.skru}));if(skx.some(o=>Object.keys(o).length))r.skx=skx}
-    else{const rein=F.skyt.map(clean).filter(s=>Object.keys(s).some(k=>k!=='stilling'&&k!=='bukk'));if(rein.length)r.skyting=rein}
+    else if(r.art=='langrenn'){}else{const rein=F.skyt.map(clean).filter(s=>Object.keys(s).some(k=>k!=='stilling'&&k!=='bukk'));if(rein.length)r.skyting=rein}
     KO(a.id).renn[F.id||'r'+Date.now().toString(36)]=r;save();S.kf=null;render();toast('Lagret i renndagboka');return true}
   if(d.k=='slett'){const a=ath(S.kid);ask(F.sid?'Slette notatene for dette rennet? Skytingen på standplass blir liggende.':'Slette dette rennet fra dagboka?','Slett',()=>{delete KO(a.id).renn[F.id];save();S.kf=null;render()});return true}
   return false;
@@ -828,7 +840,7 @@ document.addEventListener('change',e=>{
   if(d.abk){ath(d.abk).bukk=t.checked;save();if(S.view=='kort')render();return}
   if(d.af){const a=ath(d.id);a[d.af]=d.af=='click'?Math.max(.5,+t.value||2.5):t.value;save();if(S.view=='kort')render();return}
 });
-document.addEventListener('toggle',e=>{if(e.target.id=='kOm')S.kopen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id=='kOm')S.kopen=e.target.open;if(e.target.dataset&&e.target.dataset.kdet!=null)(S.kdet=S.kdet||{})[e.target.dataset.kdet]=e.target.open},true);
 document.addEventListener('input',e=>{const kd=e.target.dataset;if(S.kf&&kd.kf){S.kf.r[kd.kf]=e.target.value;return}if(S.kf&&kd.ksf!=null){S.kf.skyt[+kd.ksf][kd.kk]=e.target.value;return}if(e.target.id=='note')S.note=e.target.value;if(e.target.id=='wms'){const v=parseFloat(e.target.value.replace(',','.'));S.wind.ms=isNaN(v)?null:Math.max(0,Math.min(40,v))}if(e.target.dataset.qname!=null){(S.qnames=S.qnames||[])[+e.target.dataset.qname]=e.target.value}});
 document.addEventListener('toggle',e=>{if(e.target.id=='more')S.more=e.target.open},true);
 

@@ -401,7 +401,9 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - **Skiskytterkortet per utøver:** trykk på en utøver under Utøvere, eller på «Skiskytterkort» under Resultater. Kortet og resten av appen bruker de samme dataene:
   - «Om utøveren» er de samme innstillingene som brukes på standplass (navn, klasse, skyter, skyteretning, bukk, mm per knepp), pluss neste start og lenke til resultater.
   - Renndagboka viser av seg selv alle renn-økter utøveren er med på under Økter. Skytingen hentes alltid fra standplassloggen, og en serie som rettes der, endres også i kortet. Kortet legger bare til notater: øvelse, mål, forhold og ski, utøverens ord, skytetid og skru per skyting, og trener/foresatt.
-  - Renn som ikke er ført på standplass, kan føres for hånd med samme felt som før.
+  - Renn som ikke er ført på standplass, føres raskt for hånd: velg skiskyting eller langrenn/løp, fyll ut plassering, tid og etter vinner, og trykk antall bom per skyting (L/S og 0–5, vist som «0+1+2»). Detaljer per skyting (bukk, hvilke blinker, første/siste skudd, tider, skru, vind) er valgfrie under «Flere detaljer». Langrenn teller ikke i skytestatistikken.
+  - Alle renn kan få plassering, tid, etter vinner og klasse, også de som kommer fra standplass.
+  - Import fra resultatlister (EQ Timing) er ikke valgt nå: det krever mye trykking for å finne skytingen. Å føre selv er raskest, særlig for nye renn.
   - Statistikken er én tabell: trening (uten innskyting), siste 5 renn og renn i sesongen, delt på liggende med/uten bukk og stående, med snitt mattetid, snitt skytetid, bom per blink og bom på første og siste skudd.
 - **Utseende:** mørkt blågrått tema med nedtonet rød aksentfarge (i retning Geilo IL-rødt) og svake diagonale striper som standard. Aksentfargen brukes sparsomt: hovedknapper, fasevalget og aktiv fane. Andre valg markeres nøytralt. Lys og «som telefonen» kan velges under Utøvere → Visning.
 - Alt lagres på enheten (localStorage) og virker uten nett.
