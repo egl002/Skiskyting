@@ -398,10 +398,11 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - **Resultater:** treffprosent liggende/stående/totalt og snitt mattetid per utøver. Filter på konkurranse/innskyting. Sesongoversikt per utøver der bare konkurranseskyting fra renn teller. Kopier som tekst og CSV-uttrekk.
 - **Påbegynte serier** tas vare på per utøver, så du kan bytte fram og tilbake midt i en serie.
 - **Del skytingen live** (av som standard, slås på per økt): følgerne ser konkurranseseriene i renn (ikke innskyting), med treff/bom og tid. Treffpunkt, kommentarer og siktejustering deles ikke. Skissen viser hvordan det ser ut for følgerne.
-- **Skiskytterkortet per utøver:** trykk på en utøver under Utøvere. Kortet har «Om utøveren» (navn, klasse, neste start, lenke til resultater, skyter, skyteretning, bukk, mm per knepp), skytestatistikk og renndagbok.
-  - Statistikken viser treff fra standplassloggen (trening og renn denne sesongen, uten innskyting, delt på liggende med/uten bukk og stående, snitt mattetid, bom per blink) og fra renndagboka (siste 5 renn og sesong).
-  - Renndagboka har de samme feltene som det separate kortet: rennet, forhold og ski, utøverens ord, skytinger og trener/foresatt. Alt er valgfritt.
-  - «Hent skytingen fra standplassloggen» fyller inn skytingene fra et renn: treff, bom per blink (ut fra skyteretningen), bom på første og siste skudd, mattetid og vind.
+- **Skiskytterkortet per utøver:** trykk på en utøver under Utøvere, eller på «Skiskytterkort» under Resultater. Kortet og resten av appen bruker de samme dataene:
+  - «Om utøveren» er de samme innstillingene som brukes på standplass (navn, klasse, skyter, skyteretning, bukk, mm per knepp), pluss neste start og lenke til resultater.
+  - Renndagboka viser av seg selv alle renn-økter utøveren er med på under Økter. Skytingen hentes alltid fra standplassloggen, og en serie som rettes der, endres også i kortet. Kortet legger bare til notater: øvelse, mål, forhold og ski, utøverens ord, skytetid og skru per skyting, og trener/foresatt.
+  - Renn som ikke er ført på standplass, kan føres for hånd med samme felt som før.
+  - Statistikken er én tabell: trening (uten innskyting), siste 5 renn og renn i sesongen, delt på liggende med/uten bukk og stående, med snitt mattetid, snitt skytetid, bom per blink og bom på første og siste skudd.
 - **Utseende:** mørkt blågrått tema med nedtonet rød aksentfarge (i retning Geilo IL-rødt) og svake diagonale striper som standard. Aksentfargen brukes sparsomt: hovedknapper, fasevalget og aktiv fane. Andre valg markeres nøytralt. Lys og «som telefonen» kan velges under Utøvere → Visning.
 - Alt lagres på enheten (localStorage) og virker uten nett.
 
