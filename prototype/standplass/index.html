@@ -106,6 +106,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 details.card summary{cursor:pointer;min-height:28px;list-style-position:inside}
 .qn{display:flex;gap:8px;flex-wrap:wrap}.qn button{width:64px;height:64px;font-size:26px;font-weight:700;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
 .qn button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#ask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:grid;place-items:center;padding:16px}#ask[hidden]{display:none}#ask .card{max-width:420px;width:100%}
 .edit-flag{background:var(--warn);color:#111;border-radius:8px;padding:6px 10px;font-weight:600;font-size:14px}
 </style>
 </head>
@@ -125,6 +126,7 @@ details.card summary{cursor:pointer;min-height:28px;list-style-position:inside}
   <button data-view="res"><b>▤</b>Resultater</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplass-skisse-v1';
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
@@ -181,6 +183,8 @@ const serOf=(sid,aid)=>D.ser.filter(x=>x.sid==sid&&x.aid==aid).sort((a,b)=>a.t-b
 const isHit=(sh,pos)=>!sh.skip&&Math.hypot(sh.x,sh.y)<=R[pos];
 const hits=x=>x.shots.filter(s=>isHit(s,x.pos)).length;
 function defPh(){return ses().type=='renn'?'inn':'tren'}
+function ask(msg,ok,fn){const w=$('#ask');w.querySelector('p').textContent=msg;const b=w.querySelector('[data-ok]');b.textContent=ok;w.hidden=false;b.focus();
+  w.onclick=e=>{if(e.target.dataset.ok!=null){w.hidden=true;fn()}else if(e.target.dataset.no!=null||e.target==w)w.hidden=true}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)}
 
 /* ---------- siktejustering ---------- */
@@ -224,7 +228,8 @@ function render(){
   $('#sesSel').innerHTML=[...D.ses].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<option value="${x.id}"${x.id==s.id?' selected':''}>${esc(x.name)} · ${fmtD(x.date)}</option>`).join('');
   $('#hsub').textContent=(s.type=='renn'?'Renn':'Trening')+' · '+s.parts.length+' utøvere · '+s.skiver+' skiver';
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view==S.view));
-  ({stand:vStand,oekt:vOekt,ath:vAth,res:vRes,quick:vQuick})[S.view]();
+  ({stand:vStand,oekt:vOekt,ath:vAth,res:vRes,quick:vQuick,live:vLive})[S.view]();
+  clearInterval(render.lh);if(S.view=='live')render.lh=setInterval(()=>{if(S.view=='live'){D=load();vLive()}},3000);
 }
 
 function vStand(){
@@ -240,7 +245,7 @@ function vStand(){
   const matTxt=S.mat.start?fmtT(((S.mat.stopped||Date.now())-S.mat.start)/1000):'0:00';
   const chips=P.map(x=>{const c=serOf(s.id,x.id).length;return `<button class="chip${x.id==a.id?' on':''}${c?' done':''}" data-aid="${x.id}">${s.type=='renn'&&s.start[x.id]?`<span class="n">${s.start[x.id]}</span>`:''}${esc(x.name.split(' ')[0])} <span class="sub">sk ${s.skive[x.id]||'–'}</span></button>`}).join('');
   const few=P.length<=4;
-  const whoCard=few?`<div class="seg wtabs">${P.map(x=>{const c=serOf(s.id,x.id).length;return `<button data-aid="${x.id}" class="${x.id==a.id?'on':''}"><span class="wn">${esc(x.name)}</span><span class="wm">${s.type=='renn'&&s.start[x.id]?'#'+s.start[x.id]+' · ':''}${c} ${c==1?'serie':'serier'}</span></button>`}).join('')}</div>`:'';
+  const whoCard=few?`<div class="seg wtabs">${P.map(x=>{const c=serOf(s.id,x.id).length;return `<button data-aid="${x.id}" class="${x.id==a.id?'on':''}"><span class="wn">${esc(x.name)}</span><span class="wm">${s.type=='renn'&&s.start[x.id]?'#'+s.start[x.id]+' · ':''}${c} ${c==1?'serie':'serier'}${S.drafts&&S.drafts[x.id]?' · påbegynt':''}</span></button>`}).join('')}</div>`:'';
   $('#main').innerHTML=`<div class="stack">
   ${few?whoCard:`<div class="card" style="padding:10px 12px">
     <div class="who">
@@ -251,6 +256,7 @@ function vStand(){
     </div>
     <div class="chips" style="margin-top:8px">${chips}</div>
   </div>`}
+  ${liveCard(s)}
   <div class="stand">
    <div class="stack">
     <div class="card stack" style="gap:10px">
@@ -329,10 +335,24 @@ function tgPt(e){const svg=$('#tg');const p=svg.createSVGPoint();p.x=e.clientX;p
     if(m){if(!S.edit&&S.lastSaved&&S.cur.length==5){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.shots=S.cur.map(q=>({...q}));save()}}render()}});
 }
 
+function applyTpl(t){D.qn=t.n;S.qt=t.type;S.qnames=[...t.names];S.qtpl=t.id}
+function startSes(type,names){
+  const ids=[];names.forEach((raw,k)=>{const nm=(raw||'').trim()||('Utøver '+(k+1));let a=D.ath.find(x=>x.name.toLowerCase()==nm.toLowerCase());
+    if(!a){a={id:uid(),name:nm,grp:'',hand:'H',click:2.5};D.ath.push(a)}if(!ids.includes(a.id))ids.push(a.id)});
+  const z={id:uid(),type,name:(type=='renn'?'Renn ':'Trening ')+fmtD(today()),date:today(),skiver:ids.length,parts:ids,skive:{},start:{},live:false};ids.forEach((a,i)=>z.skive[a]=i+1);
+  D.ses.push(z);D.cur=z.id;save();Object.assign(S,{view:'stand',aid:ids[0],ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();scrollTo(0,0);
+}
 function vQuick(){
-  const n=D.qn||2,t=S.qt||'tren';const known=[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb'));
+  D.tpls=D.tpls||[];
+  if(S.qnames==null){const d=D.tpls.find(t=>t.def);if(d)applyTpl(d);else S.qnames=[]}
+  const n=D.qn||2,t=S.qt||'tren';
+  const tl=D.tpls.map(x=>`<div class="item${x.def?' cur':''}"><div style="flex:1"><b>${esc(x.name)}</b> ${x.def?'<span class="tag" style="color:var(--ok);border-color:var(--ok)">Fast</span>':''}<div class="note">${x.type=='renn'?'Renn':'Trening'} · ${x.names.map(q=>esc(q||'–')).join(', ')}</div></div>
+    <button class="btn pri" data-tstart="${x.id}">Start</button><button class="btn sm" data-tmenu="${x.id}" aria-label="Mer for ${esc(x.name)}">⋯</button></div>
+    ${S.tmenu==x.id?`<div class="row" style="margin:-4px 0 4px 12px">${x.def?'':`<button class="btn sm" data-tdef="${x.id}">Gjør til fast mal</button>`}<button class="btn sm" data-tload="${x.id}">Endre</button><button class="btn sm" data-tdel="${x.id}" style="color:var(--acc)">Slett</button></div>`:''}`).join('');const known=[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb'));
   const last=ses();
-  $('#main').innerHTML=`<div class="card stack" style="max-width:560px;margin:0 auto;gap:14px">
+  $('#main').innerHTML=`<div class="stack" style="max-width:560px;margin:0 auto">
+  ${D.tpls.length?`<div class="card"><h2>Maler</h2><div class="list">${tl}</div><p class="note" style="margin:8px 0 0">Den faste malen fyller ut skjemaet under av seg selv hver gang appen åpnes uten en økt for i dag.</p></div>`:''}
+  <div class="card stack" style="gap:14px">
     <h2 style="margin:0">Ny økt i dag</h2>
     <div class="seg red"><button data-qt="tren" class="${t=='tren'?'on':''}">Trening</button><button data-qt="renn" class="${t=='renn'?'on':''}">Renn</button></div>
     <div><div class="note" style="margin-bottom:6px">Hvor mange utøvere skal du følge?</div>
@@ -340,9 +360,31 @@ function vQuick(){
     <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>`<label class="f">Utøver ${k+1}<input type="text" data-qname="${k}" list="knownAth" value="${esc((S.qnames||[])[k]||'')}" placeholder="Navn (kan stå tomt)"></label>`).join('')}</div>
     <datalist id="knownAth">${known.map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist>
     <button class="btn big pri" data-act="qstart">Start på standplass</button>
+    <div class="row"><input type="text" id="tplName" placeholder="Navn på malen, f.eks. Tirsdagstrening" style="flex:1 1 200px" value="${esc(S.qtpl?(D.tpls.find(x=>x.id==S.qtpl)||{}).name||'':'')}"><button class="btn" data-act="tsave">${S.qtpl&&D.tpls.some(x=>x.id==S.qtpl)?'Oppdater malen':'Lagre som mal'}</button></div>
     ${last?`<button class="btn" data-act="qcont">Fortsett med «${esc(last.name)}»</button>`:''}
-    <p class="note" style="margin:0">Navn du har brukt før, foreslås mens du skriver. Antallet huskes til neste gang. Vil du sette opp skiver og startliste for en hel gruppe, gjør du det under <b>Økter</b>.</p>
-  </div>`;
+    <p class="note" style="margin:0">Den første malen du lagrer, blir den faste. Navn du har brukt før, foreslås mens du skriver. Antallet huskes til neste gang. Vil du sette opp skiver og startliste for en hel gruppe, gjør du det under <b>Økter</b>.</p>
+  </div></div>`;
+}
+function liveCard(s){
+  return `<div class="card row" style="padding:10px 12px;gap:10px">
+    <label class="row" style="gap:8px;flex:1;cursor:pointer"><input type="checkbox" data-act="liveTog" ${s.live?'checked':''} style="width:24px;height:24px"><span><b>Del skytingen live</b><br><span class="note">${s.live?'Følgere ser '+(s.type=='renn'?'konkurranseseriene':'seriene')+' så snart de er lagret':'Av. Bare du ser seriene.'}</span></span></label>
+    ${s.live?`<button class="btn" data-act="liveView">Se live-visningen</button>`:''}</div>`;
+}
+function vLive(){
+  const s=ses();const now=Date.now();
+  const P=parts(s);
+  const cards=P.map(a=>{const L=serOf(s.id,a.id).filter(x=>s.type!='renn'||x.ph=='konk');
+    const bom=L.reduce((t,x)=>t+5-hits(x),0);
+    return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${s.type=='renn'&&s.start[a.id]?`<span class="sub">#${s.start[a.id]}</span> `:''}${esc(a.name)}</h2>
+      <span class="note">${L.length?`${L.length} ${L.length==1?'skyting':'skytinger'} · <b style="color:var(--ink)">${bom} bom</b>`:'ikke skutt ennå'}</span></div>
+      ${L.map((x,i)=>{const fresh=now-x.t<120000;return `<div class="row" style="gap:10px;margin-top:8px;${fresh?'background:var(--sel);border-radius:10px;padding:4px 6px':''}">
+        <span style="min-width:92px"><b>${s.type=='renn'?'Skyting '+(i+1):'Serie '+(i+1)}</b> <span class="tag ${x.pos}">${x.pos}</span></span>
+        ${dots(x.shots,x.pos)}<b>${hits(x)}/5</b><span class="note">${fresh?'nå':new Date(x.t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</span></div>`}).join('')}</div>`}).join('');
+  $('#main').innerHTML=`<div class="stack" style="max-width:720px;margin:0 auto">
+    <div class="row" style="justify-content:space-between"><button class="btn" data-view="stand">‹ Tilbake til standplass</button><span class="note">Oppdatert ${new Date().toLocaleTimeString('nb-NO')}</span></div>
+    <div class="adv"><b>Slik ser det ut for følgerne.</b> Visningen oppdateres av seg selv. ${s.type=='renn'?'Bare konkurranseserier vises, ikke innskyting. ':''}Treffpunkt, kommentarer og siktejustering deles ikke. I den ferdige løsningen får du en lenke å dele, og den slutter å virke når økta er over.</div>
+    <h2 style="font-size:24px">${esc(s.name)} <span class="tag" style="background:var(--acc);color:#fff;border-color:var(--acc)">LIVE</span></h2>
+    ${cards||'<div class="card empty">Ingen utøvere.</div>'}</div>`;
 }
 function vOekt(){
   const L=[...D.ses].sort((a,b)=>a.date.localeCompare(b.date));const t=today();
@@ -427,20 +469,25 @@ document.addEventListener('click',e=>{
   if(d.ws){S.wind.s=+d.ws;render();return}
   if(d.rf){S.rf=d.rf;render();return}
   if(d.qn){D.qn=+d.qn;save();render();return}
+  if(d.tstart){const t=D.tpls.find(x=>x.id==d.tstart);startSes(t.type,t.names.slice(0,t.n));return}
+  if(d.tmenu){S.tmenu=S.tmenu==d.tmenu?null:d.tmenu;render();return}
+  if(d.tdef){D.tpls.forEach(x=>x.def=x.id==d.tdef);S.tmenu=null;save();render();return}
+  if(d.tload){applyTpl(D.tpls.find(x=>x.id==d.tload));S.tmenu=null;render();return}
+  if(d.tdel){const t=D.tpls.find(x=>x.id==d.tdel);ask(`Slette malen «${t.name}»?`,'Slett',()=>{D.tpls=D.tpls.filter(x=>x!==t);if(t.def&&D.tpls[0])D.tpls[0].def=true;if(S.qtpl==t.id)S.qtpl=null;S.tmenu=null;save();render()});return}
   if(d.qt){S.qt=d.qt;render();return}
   if(d.ra){S.rAid=d.ra;render();return}
   if(d.nt){document.querySelectorAll('#ntype button').forEach(x=>x.classList.toggle('on',x==b));return}
   if(d.open){D.cur=d.open;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
   if(d.editser){const x=D.ser.find(q=>q.id==d.editser);S.edit=x.id;S.cur=x.shots.map(q=>({...q}));S.pos=x.pos;S.ph=x.ph;S.mode=x.shots.some(q=>!q.skip&&!q.q)?'pkt':'rask';render();scrollTo(0,0);return}
-  if(d.delath){const a=ath(d.delath);if(!confirm(`Slette ${a.name}? Seriene til utøveren slettes også.`))return;D.ath=D.ath.filter(x=>x.id!=a.id);D.ser=D.ser.filter(x=>x.aid!=a.id);D.ses.forEach(z=>z.parts=z.parts.filter(p=>p!=a.id));save();render();return}
+  if(d.delath){const a=ath(d.delath);ask(`Slette ${a.name}? Seriene til utøveren slettes også.`,'Slett',()=>{D.ath=D.ath.filter(x=>x.id!=a.id);D.ser=D.ser.filter(x=>x.aid!=a.id);D.ses.forEach(z=>z.parts=z.parts.filter(p=>p!=a.id));save();render()});return}
   const A=d.act;if(!A)return;
-  if(A=='quick'){S.view='quick';render();scrollTo(0,0);return}
+  if(A=='liveView'){S.view='live';render();scrollTo(0,0);return}
+  if(A=='quick'){S.view='quick';S.qnames=null;render();scrollTo(0,0);return}
   if(A=='qcont'){S.view='stand';S.aid=null;S.ph=null;save();render();return}
-  if(A=='qstart'){const n=D.qn||2,type=S.qt||'tren',ids=[];
-    for(let k=0;k<n;k++){const nm=((S.qnames||[])[k]||'').trim()||('Utøver '+(k+1));let a=D.ath.find(x=>x.name.toLowerCase()==nm.toLowerCase());
-      if(!a){a={id:uid(),name:nm,grp:'',hand:'H',click:2.5};D.ath.push(a)}if(!ids.includes(a.id))ids.push(a.id)}
-    const z={id:uid(),type,name:(type=='renn'?'Renn ':'Trening ')+fmtD(today()),date:today(),skiver:ids.length,parts:ids,skive:{},start:{}};ids.forEach((a,i)=>z.skive[a]=i+1);
-    D.ses.push(z);D.cur=z.id;save();Object.assign(S,{view:'stand',aid:ids[0],ph:null,cur:[],edit:null,lastSaved:null,qnames:[]});render();scrollTo(0,0);return}
+  if(A=='qstart'){const n=D.qn||2;startSes(S.qt||'tren',Array.from({length:n},(_,k)=>(S.qnames||[])[k]||''));return}
+  if(A=='tsave'){D.tpls=D.tpls||[];const n=D.qn||2;const nm=$('#tplName').value.trim()||((S.qt=='renn'?'Renn':'Trening')+' · '+n+' utøvere');const names=Array.from({length:n},(_,k)=>((S.qnames||[])[k]||'').trim());
+    let t=D.tpls.find(x=>x.id==S.qtpl);if(t)Object.assign(t,{name:nm,type:S.qt||'tren',n,names});else{t={id:uid(),name:nm,type:S.qt||'tren',n,names,def:!D.tpls.length};D.tpls.push(t);S.qtpl=t.id}
+    save();render();toast(t.def?'Lagret som fast mal':'Malen er lagret');return}
   if(A=='prevA'||A=='nextA'){const P=parts(s),i=P.findIndex(x=>x.id==S.aid)+(A=='nextA'?1:-1);if(P[i])switchAth(P[i].id);return}
   if(A=='qhit'||A=='qmiss'){addShot(A=='qhit'?{x:0,y:0,q:1}:{x:79,y:79,q:1});return}
   if(A=='skip'){const k=S.cur.filter(q=>q.skip).length;if(k>=2){toast('Høyst to skudd uten treffpunkt per serie');return}addShot({skip:1});return}
@@ -454,7 +501,7 @@ document.addEventListener('click',e=>{
     const z={id:uid(),type,name,date:$('#ndate').value||today(),skiver:sk,parts:D.ath.map(a=>a.id),skive:{},start:{}};z.parts.forEach((a,i)=>{z.skive[a]=i%sk+1;if(type=='renn')z.start[a]=101+i});D.ses.push(z);D.cur=z.id;save();S.aid=null;S.ph=null;render();toast('Økta er opprettet');return}
   if(A=='autoSk'){autoSk(s);save();render();return}
   if(A=='allIn'){s.parts=D.ath.map(a=>a.id);autoSk(s);save();render();return}
-  if(A=='delSes'){if(D.ses.length<2){toast('Det må finnes minst én økt');return}if(!confirm(`Slette «${s.name}» med alle seriene?`))return;D.ser=D.ser.filter(x=>x.sid!=s.id);D.ses=D.ses.filter(x=>x.id!=s.id);D.cur=D.ses[0].id;save();render();return}
+  if(A=='delSes'){if(D.ses.length<2){toast('Det må finnes minst én økt');return}ask(`Slette «${s.name}» med alle seriene?`,'Slett',()=>{D.ser=D.ser.filter(x=>x.sid!=s.id);D.ses=D.ses.filter(x=>x.id!=s.id);D.cur=D.ses[0].id;save();render()});return}
   if(A=='impStart'){impStart(s);return}
   if(A=='addAth'){const L=$('#athIn').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0;
     L.forEach(l=>{const [nm,g]=l.split(/[;\t]/).map(x=>(x||'').trim());if(!nm||/^navn$/i.test(nm))return;if(D.ath.some(a=>a.name.toLowerCase()==nm.toLowerCase()))return;D.ath.push({id:uid(),name:nm,grp:g||'',hand:'H',click:2.5});n++});
@@ -463,13 +510,14 @@ document.addEventListener('click',e=>{
     D.ser.forEach(x=>{const z=D.ses.find(q=>q.id==x.sid),a=ath(x.aid);if(!z||!a)return;x.shots.forEach((q,i)=>rows.push([z.date,z.name,a.name,PH[x.ph],POS[x.pos],i+1,q.skip?'ikke avfyrt':isHit(q,x.pos)?1:0,q.skip||q.q?'':q.x,q.skip||q.q?'':q.y,x.last??'',x.mat??'',x.wind&&x.wind.d!=null?WDN[x.wind.d]+' '+x.wind.s:'',x.note||'']))});
     const csv=rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n');
     const o=$('#csvOut');o.hidden=false;o.value=csv;o.select();navigator.clipboard?.writeText(csv).then(()=>toast('CSV er kopiert. Lim inn i Excel.'),()=>toast('Merk teksten og kopier den'));return}
-  if(A=='reset'){if(!confirm('Erstatte alt på denne enheten med eksempeldata?'))return;D=example();save();Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null});render();return}
+  if(A=='reset'){ask('Erstatte alt på denne enheten med eksempeldata?','Erstatt',()=>{D=example();save();Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render()});return}
   if(A=='copyRes'){const lines=[s.name+' · '+fmtD(s.date)];parts(s).forEach(a=>{const L=serOf(s.id,a.id).filter(x=>S.rf=='alle'||s.type!='renn'||x.ph==S.rf);lines.push(a.name+': '+L.map(x=>x.pos+' '+hits(x)+'/5').join(', '))});
     navigator.clipboard?.writeText(lines.join('\n')).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'));return}
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,s=ses();
   if(t.id=='sesSel'){D.cur=t.value;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
+  if(d.act=='liveTog'){s.live=t.checked;save();render();toast(s.live?'Skytingen deles live':'Deling er slått av');return}
   if(d.act=='prevtog'){S.showPrev=t.checked;render();return}
   if(d.sf){let v=t.value;if(d.sf=='skiver')v=Math.max(1,+v||1);s[d.sf]=v;if(d.sf=='type'&&v=='renn')s.parts.forEach((a,i)=>{if(s.start[a]==null)s.start[a]=101+i});save();render();return}
   if(d.part){if(t.checked)s.parts.push(d.part);else s.parts=s.parts.filter(p=>p!=d.part);if(t.checked&&!s.skive[d.part])s.skive[d.part]=freeSk(s);save();render();return}
@@ -481,8 +529,10 @@ document.addEventListener('input',e=>{if(e.target.id=='note')S.note=e.target.val
 document.addEventListener('toggle',e=>{if(e.target.id=='more')S.more=e.target.open},true);
 
 function switchAth(id){
-  if(S.cur.length&&S.cur.length<5&&!S.edit&&!confirm('Serien er ikke fullført. Forkaste de skuddene som er registrert?'))return;
-  S.aid=id;S.cur=[];S.edit=null;S.lastSaved=null;S.note='';S.mat={start:null,stopped:null};render();
+  // En påbegynt serie tas vare på per utøver, så du kan bytte fram og tilbake.
+  S.drafts=S.drafts||{};if(!S.edit&&S.cur.length&&S.cur.length<5)S.drafts[S.aid]={cur:S.cur,pos:S.pos,ph:S.ph};else delete S.drafts[S.aid];
+  const dr=S.drafts[id];delete S.drafts[id];
+  S.aid=id;S.cur=dr?dr.cur:[];if(dr){S.pos=dr.pos;S.ph=dr.ph}S.edit=null;S.lastSaved=null;S.note='';S.mat={start:null,stopped:null};render();
 }
 function freeSk(s){const c={};s.parts.forEach(p=>{const k=s.skive[p];if(k)c[k]=(c[k]||0)+1});let best=1;for(let k=1;k<=s.skiver;k++)if((c[k]||0)<(c[best]||0))best=k;return best}
 function autoSk(s){const P=parts(s);s.skive={};P.forEach((a,i)=>s.skive[a.id]=i%s.skiver+1)}
@@ -495,7 +545,8 @@ function impStart(s){
   toast(ok+' koblet'+(miss.length?' · ikke funnet: '+miss.join(', '):''));
 }
 function tick(){clearInterval(tick.h);tick.h=setInterval(()=>{const el=$('#timer');if(!S.mat.start||S.mat.stopped||!el){clearInterval(tick.h);return}el.textContent=fmtT((Date.now()-S.mat.start)/1000)},250)}
-window.addEventListener('beforeunload',e=>{if(S.cur.length&&S.cur.length<5){e.preventDefault();e.returnValue=''}});
+window.addEventListener('storage',e=>{if(e.key==KEY&&S.view=='live'){D=load();vLive()}});
+window.addEventListener('beforeunload',e=>{if((S.cur.length&&S.cur.length<5)||(S.drafts&&Object.keys(S.drafts).length)){e.preventDefault();e.returnValue=''}});
 if(!D.ses.some(z=>z.date==today()))S.view='quick';
 render();
 </script>

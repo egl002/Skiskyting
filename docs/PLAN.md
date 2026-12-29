@@ -376,6 +376,7 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 **Prøves i skissen nå**
 
 - **Ny økt i dag (hurtigstart):** velg trening eller renn og hvor mange utøvere du skal følge (oftest 2, antallet huskes). Navn kan stå tomt eller hentes fra tidligere. Appen åpner her når det ikke finnes noen økt i dag.
+- **Maler:** lagre et oppsett (trening/renn, antall og navn) som mal. Den første blir den **faste malen** og fyller ut skjemaet av seg selv når appen åpnes uten en økt for i dag. Hver mal har en Start-knapp, og en annen mal kan gjøres fast.
 - **Enkel standplass:** med 1–4 utøvere vises de som store faner øverst. Trening har ikke eget fasevalg. Mattid er én knapp, og vind og kommentar ligger sammenfoldet.
 - **Standplass:** velg utøver med piler eller startnummer/skive-knapper. Velg innskyting/konkurranse (renn) eller trening, og liggende/stående.
 - **Treffpunkt:** trykk på blinken der skuddet traff. Treff regnes ut fra treffområdet: Ø45 mm liggende og Ø115 mm stående. Et skudd kan dras på plass før du slipper. Forrige serie vises blått.
@@ -388,11 +389,15 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - **Økter:** trening eller renn, dato, antall skiver, deltakere, automatisk skivefordeling. For renn kan en startliste limes inn («101 Navn»).
 - **Utøvere:** liste, innliming fra Excel med gruppe, høyre-/venstreskytter.
 - **Resultater:** treffprosent liggende/stående/totalt og snitt mattid per utøver. Filter på konkurranse/innskyting. Sesongoversikt per utøver der bare konkurranseskyting fra renn teller. Kopier som tekst og CSV-uttrekk.
+- **Påbegynte serier** tas vare på per utøver, så du kan bytte fram og tilbake midt i en serie.
+- **Del skytingen live** (av som standard, slås på per økt): følgerne ser konkurranseseriene i renn (ikke innskyting), med treff/bom og tid. Treffpunkt, kommentarer og siktejustering deles ikke. Skissen viser hvordan det ser ut for følgerne.
 - Alt lagres på enheten (localStorage) og virker uten nett.
 
 **Til den ferdige løsningen**
 
+- Modulen brukes internt i hver klubb eller hvert lag.
 - Innlogging for trenere, deling av økter og synkronisering mellom telefoner med kø når det ikke er dekning.
+- **Live-deling** (på sikt): lenke som utøveren, laget eller foreldrene kan følge under rennet. Lenken utløper når økta er over, og deling krever samtykke fra utøveren eller de foresatte. Bygger på fase 5 (deling og sanntid).
 - Personvern: utøvere er ofte barn. Klubben er behandlingsansvarlig, og kommentarer skal være saklige.
 - Mulig senere: import av startliste fra fil, kobling til elektroniske skiver.
 
