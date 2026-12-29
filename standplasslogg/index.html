@@ -174,7 +174,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=19;   // samme tall som i sw.js (standplasslogg-19). Øk begge ved hver endring.
+const APPV=20;   // samme tall som i sw.js (standplasslogg-20). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -557,7 +557,7 @@ function qLForm(){
    <label class="kl">Arrangement<input type="text" id="qlNavn" placeholder="F.eks. Geilo-karusellen"></label>
    <div><div class="note" style="margin-bottom:6px">Hvem skal gå? Hver kan ha sin egen starttid og distanse.</div><div class="stack" style="gap:8px">${A.map(a=>`<div class="qlrow">
      <label class="row" style="gap:8px;cursor:pointer;flex-wrap:nowrap;min-width:0"><input type="checkbox" data-qla="${a.id}" ${on(a)?'checked':''} style="width:22px;height:22px;flex:none"><b style="overflow:hidden;text-overflow:ellipsis">${esc(a.name)}</b>${a.grp?`<span class="sub">${esc(a.grp)}</span>`:''}</label>
-     <div class="g2" style="margin-top:4px"><label class="kl">Starttid<input type="time" id="qlT_${a.id}"></label><label class="kl">Distanse<input type="text" id="qlD_${a.id}" placeholder="5 km"></label></div></div>`).join('')}</div></div>
+     <div class="g2" style="margin-top:4px"><label class="kl">Starttid<input type="text" inputmode="numeric" id="qlT_${a.id}" placeholder="11:43:20"></label><label class="kl">Distanse<input type="text" id="qlD_${a.id}" placeholder="5 km"></label></div></div>`).join('')}</div></div>
    <div><div class="kl">Stilart</div><div class="row" style="gap:6px">${[['skøyting','Skøyting'],['klassisk','Klassisk']].map(([v,l])=>`<button type="button" class="btn sm${S.qls==v?' on':''}" data-qls="${v}">${l}</button>`).join('')}</div></div>
    <button class="btn big pri" data-act="qlSave">Lagre rennet</button>
    <p class="note" style="margin:0">Rennet ligger øverst på startsiden med nedtelling til start. Etter start trykker du «Legg inn resultat».</p>`;
@@ -727,7 +727,7 @@ function kForm(a){
     <div class="row" style="margin-top:10px;justify-content:space-between"><button type="button" class="btn sm" data-k="addsk">+ Skyting</button><span class="sub">${F.skyt.length?'Skyting: <b>'+kBomTxt(F.skyt)+'</b>':''}</span></div></div>`);
   return `<form class="stack" id="kForm" onsubmit="return false">
    <p class="note" style="margin:0">${lk?'Rennet er hentet fra Økter, og skytingen fra standplassloggen. Her legger du til resten.':'For renn som ikke er ført på standplass, også fra tidligere sesonger: velg datoen, så havner rennet i riktig sesong. '} Alt er valgfritt. Utøveren skriver sine ord før de voksne fyller ut.</p>
-   <div class="card"><h2>Rennet</h2>${lk||(ath(S.kid)||{}).sport=='langrenn'?'':`<div class="seg" style="margin-bottom:6px">${[['skiskyting','Skiskyting'],['langrenn','Langrenn / løp']].map(([v,t])=>`<button type="button" class="${(r.art||'skiskyting')==v?'on':''}" data-kr="art" data-kv="${esc(JSON.stringify(v))}">${t}</button>`).join('')}</div>`}${lk?`<p style="margin:0 0 4px"><b>${esc(s0.name)}</b> · ${fmtD(s0.date)}</p>${inp('distanse','Øvelse','Sprint')}`:`<div class="g2">${inp('dato','Dato','','date')}${inp('distanse',r.art=='langrenn'?'Distanse':'Øvelse',r.art=='langrenn'?'5 km':'Sprint')}</div>${inp('navn','Arrangement')}${r.art=='langrenn'?`<div class="kl">Stilart</div>${kBtns([['skøyting','Skøyting'],['klassisk','Klassisk']],r.stilart,'data-kr="stilart"')}`:''}`}<div class="g2">${inp('starttid','Starttid','','time')}${inp('sted','Sted','Geilo')}</div>
+   <div class="card"><h2>Rennet</h2>${lk||(ath(S.kid)||{}).sport=='langrenn'?'':`<div class="seg" style="margin-bottom:6px">${[['skiskyting','Skiskyting'],['langrenn','Langrenn / løp']].map(([v,t])=>`<button type="button" class="${(r.art||'skiskyting')==v?'on':''}" data-kr="art" data-kv="${esc(JSON.stringify(v))}">${t}</button>`).join('')}</div>`}${lk?`<p style="margin:0 0 4px"><b>${esc(s0.name)}</b> · ${fmtD(s0.date)}</p>${inp('distanse','Øvelse','Sprint')}`:`<div class="g2">${inp('dato','Dato','','date')}${inp('distanse',r.art=='langrenn'?'Distanse':'Øvelse',r.art=='langrenn'?'5 km':'Sprint')}</div>${inp('navn','Arrangement')}${r.art=='langrenn'?`<div class="kl">Stilart</div>${kBtns([['skøyting','Skøyting'],['klassisk','Klassisk']],r.stilart,'data-kr="stilart"')}`:''}`}<div class="g2">${inp('starttid','Starttid','11:43:20','text','numeric')}${inp('sted','Sted','Geilo')}</div>
     ${inp('klasse','Klasse','J13')}
     <div class="g3">${inp('plass','Plass i klassen','','text','numeric')}${inp('tid','Sluttid','9:57.7')}${inp('etter','Etter vinner','0:06.0')}</div>
     <details id="kMore" style="margin-top:8px"${S.kmore||r.plassTot||r.startnr||r.skitid||r.skytetidTot||r.siste?' open':''}><summary class="sub">Flere tider og plasseringer</summary>
@@ -748,7 +748,10 @@ const kBomTxt=l=>l.map(s=>Number.isInteger(s.treff)?5-s.treff:'?').join('+');
 const fmtDY=d=>{const x=new Date(d+'T12:00');return x.toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'})};
 // ---------- Kommende renn: ligger øverst fram til start, og ber om resultat etterpå ----------
 const kHarRes=i=>!!(i.r.tid||i.r.plass||i.sk.some(s=>Number.isInteger(s.treff))||/\b(DNS|DNF)\b/.test(i.r.obs||''));
-const kWhen=i=>{const m=String(i.r.starttid||'').match(/^(\d{1,2})[:.](\d{2})/);const t=m?m[1].padStart(2,'0')+':'+m[2]:null;return{t,ms:new Date(i.dato+'T'+(t||'00:00')).getTime()}};
+// Starttid med eller uten sekunder: «11:43:20», «11.43», «114320» → «11:43:20»
+const normTid=v=>{v=String(v||'').trim();if(!v)return'';const p=v.includes(':')||v.includes('.')?v.split(/[:.]/):(d=>d.length<=4?[d.slice(0,-2),d.slice(-2)]:[d.slice(0,-4),d.slice(-4,-2),d.slice(-2)])(v.replace(/\D/g,''));
+  if(!p[0]||p.some(x=>!/^\d+$/.test(x)))return v;const[h,m,sx]=p.map(Number);if(h>23||m>59||(sx||0)>59)return v;return[h,m,...(p.length>2?[sx]:[])].map(x=>String(x).padStart(2,'0')).join(':')};
+const kWhen=i=>{const m=String(i.r.starttid||'').match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?/);const t=m?m[1].padStart(2,'0')+':'+m[2]+(m[3]?':'+m[3]:''):null;return{t,ms:new Date(i.dato+'T'+(t?(m[3]?t:t+':00'):'00:00:00')).getTime()}};
 function kUp(aids){const now=Date.now(),td=today(),out=[];
   D.ath.filter(a=>!aids||aids.includes(a.id)).forEach(a=>kRenn(a).forEach(i=>{if(!i.dato||kHarRes(i))return;const w=kWhen(i);
     const started=i.dato<td||(i.dato==td&&w.t&&w.ms<=now);
@@ -843,7 +846,7 @@ function kClick(d){
     if(F.sid){const s=D.ses.find(z=>z.id==F.sid);r.sid=F.sid;r.dato=s.date;r.navn=s.name;   // dato og navn tas vare på hvis økta slettes
       const skx=F.skyt.map(s=>clean({skytetid:s.skytetid,skru:s.skru,runde:s.runde,plassEtter:s.plassEtter}));if(skx.some(o=>Object.keys(o).length))r.skx=skx}
     else if(r.art=='langrenn'){}else{const rein=F.skyt.map(clean).filter(s=>Object.keys(s).some(k=>k!=='stilling'&&k!=='bukk'));if(rein.length)r.skyting=rein}
-    r.mt=Date.now();if(!F.sid&&r.dato)S.klastD=r.dato;KO(a.id).renn[F.id||'r'+Date.now().toString(36)]=r;save();S.kf=null;render();toast('Lagret i renndagboka');return true}
+    if(r.starttid)r.starttid=normTid(r.starttid);r.mt=Date.now();if(!F.sid&&r.dato)S.klastD=r.dato;KO(a.id).renn[F.id||'r'+Date.now().toString(36)]=r;save();S.kf=null;render();toast('Lagret i renndagboka');return true}
   if(d.k=='slett'){const a=ath(S.kid);ask(F.sid?'Slette notatene for dette rennet? Skytingen på standplass blir liggende.':'Slette dette rennet fra dagboka?','Slett',()=>{tomb([F.id]);delete KO(a.id).renn[F.id];save();S.kf=null;render()});return true}
   return false;
 }
@@ -978,7 +981,7 @@ document.addEventListener('click',e=>{
   if(A=='qlSave'){const ids=[...document.querySelectorAll('[data-qla]')].filter(x=>x.checked).map(x=>x.dataset.qla);if(D.ath.length==1&&!ids.length)ids.push(D.ath[0].id);
     if(!ids.length){toast('Velg hvem som skal gå');return}const v=id=>($('#'+id).value||'').trim();
     const base={dato:v('qlDato')||today(),art:'langrenn',navn:v('qlNavn'),sted:v('qlSted'),stilart:S.qls||''};
-    ids.forEach((aid,k)=>{const a=ath(aid),r={...base,starttid:v('qlT_'+aid),distanse:v('qlD_'+aid),klasse:a.grp||'',mt:Date.now()};Object.keys(r).forEach(q=>{if(r[q]==='')delete r[q]});KO(aid).renn['r'+Date.now().toString(36)+k]=r});
+    ids.forEach((aid,k)=>{const a=ath(aid),r={...base,starttid:normTid(v('qlT_'+aid)),distanse:v('qlD_'+aid),klasse:a.grp||'',mt:Date.now()};Object.keys(r).forEach(q=>{if(r[q]==='')delete r[q]});KO(aid).renn['r'+Date.now().toString(36)+k]=r});
     S.qls=null;S.qla=null;save();render();toTop();toast('Rennet er lagt inn for '+ids.map(i=>ath(i).name).join(' og '));return}
   if(A=='qstart'){const n=D.qn||2;startSes(S.qt||'tren',Array.from({length:n},(_,k)=>(S.qnames||[])[k]||''),Array.from({length:n},(_,k)=>(S.qdirs||[])[k]||null),Array.from({length:n},(_,k)=>(S.qbukk||[])[k]??null));return}
   if(A=='tsave'){D.tpls=D.tpls||[];const n=D.qn||2;const nm=$('#tplName').value.trim()||((S.qt=='renn'?'Renn':'Trening')+' · '+n+' utøvere');const names=Array.from({length:n},(_,k)=>((S.qnames||[])[k]||'').trim());const dirs=Array.from({length:n},(_,k)=>qDir(k));const bukk=Array.from({length:n},(_,k)=>qBukk(k));
@@ -1025,6 +1028,7 @@ document.addEventListener('change',e=>{
     const nd=o&&o.data;if(!nd||!Array.isArray(nd.ath)||!Array.isArray(nd.ses)||!Array.isArray(nd.ser)){toast('Dette er ikke en sikkerhetskopi fra Standplassloggen');return}
     ask(`Erstatte alt på denne enheten med sikkerhetskopien fra ${(o.saved||'').slice(0,10)}? (${nd.ath.length} utøvere, ${nd.ses.length} økter, ${nd.ser.length} serier)`,'Gjenopprett',()=>{D=nd;save();Object.assign(S,{view:'ath',aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();toast('Sikkerhetskopien er gjenopprettet')})});t.value='';return}
   if(t.id=='sesSel'){D.cur=t.value;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
+  if(/^qlT_/.test(t.id)||d.kf=='starttid'){t.value=normTid(t.value);if(d.kf&&S.kf)S.kf.r.starttid=t.value}
   if(d.act=='qlTog'){S.qlr=t.checked;render();return}
   if(d.qla){S.qla=[...document.querySelectorAll('[data-qla]')].filter(x=>x.checked).map(x=>x.dataset.qla);return}
   if(d.act=='formTog'){D.form=t.checked;save();render();return}
