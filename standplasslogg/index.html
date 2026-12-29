@@ -55,7 +55,7 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .seg button.on{background:var(--hover);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--mute)}
 .seg.red button.on{background:var(--acc);color:var(--onacc);box-shadow:none}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background-color:light-dark(#ffffff,#0e1521);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{flex:1;border:0;background:none;min-height:64px;font-weight:600;cursor:pointer;display:grid;place-items:center;gap:0;font-size:14px;color:var(--mute)}
+nav.tabs button{flex:1;min-width:0;border:0;background:none;min-height:64px;font-weight:600;cursor:pointer;display:grid;place-items:center;gap:0;font-size:13px;color:var(--mute)}
 nav.tabs button b{font-size:22px;line-height:1}
 nav.tabs button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
 /* standplass */
@@ -133,6 +133,9 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 .bomrow button.on{background:var(--accsoft);border-color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.kort summary{cursor:pointer;min-height:30px;font-size:17px}
 .kort .btn.on{background:var(--accsoft);border-color:var(--acc);color:var(--ink);font-weight:700}
+.skirow{border:1px solid var(--line);border-radius:12px;padding:8px}.match{border:1px solid var(--line);border-radius:12px;padding:8px}
+.kob{min-height:54px;line-height:1.2}.kob.on{background:var(--accsoft);border-color:var(--acc);color:var(--ink);font-weight:700}.kob.out{opacity:.55}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 30%;min-height:44px;border-top:1px solid var(--line);margin-top:-1px}
 .kitem{width:100%;cursor:pointer;color:var(--ink);font:inherit;text-align:left}.kitem:hover{background:var(--hover)}
 .bkchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;cursor:pointer;min-height:36px;background:var(--panel)}
 .bkchip.on{background:var(--hover);color:var(--ink);border-color:var(--mute);font-weight:600}
@@ -153,6 +156,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
   <button data-view="oekt"><b>▦</b>Økter</button>
   <button data-view="ath"><b>☺</b>Utøvere</button>
   <button data-view="res"><b>▤</b>Resultater</button>
+  <button data-view="ski"><b>❄</b>Skitest</button>
 </nav>
 <div class="toast" id="toast"></div>
 <div id="zoom" hidden></div>
@@ -296,13 +300,13 @@ function render(){
   document.body.classList.toggle('form',FORM());
   const s=ses();
   // Ingen økter ennå (ny app): bare hurtigstart, utøvere og kort virker
-  if(!s){if(!['quick','ath','kort'].includes(S.view))S.view='quick';$('#sesSel').innerHTML='<option>Ingen økter ennå</option>';$('#hsub').textContent='Start en økt for å logge skyting';
-    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view==(S.view=='kort'?'ath':S.view)));
-    ({ath:vAth,quick:vQuick,kort:vKort})[S.view]();return}
+  if(!s){if(!['quick','ath','kort','ski','test'].includes(S.view))S.view='quick';$('#sesSel').innerHTML='<option>Ingen økter ennå</option>';$('#hsub').textContent='Start en økt for å logge skyting';
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view==({kort:'ath',test:'ski'}[S.view]||S.view)));
+    ({ath:vAth,quick:vQuick,kort:vKort,ski:vSki,test:vTest})[S.view]();return}
   $('#sesSel').innerHTML=[...D.ses].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<option value="${x.id}"${x.id==s.id?' selected':''}>${esc(x.name)} · ${fmtD(x.date)}</option>`).join('');
   $('#hsub').textContent=(s.type=='renn'?'Renn':'Trening')+' · '+s.parts.length+' utøvere · '+s.skiver+' skiver';
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view==(S.view=='kort'?'ath':S.view)));
-  ({stand:vStand,oekt:vOekt,ath:vAth,res:vRes,quick:vQuick,live:vLive,kort:vKort})[S.view]();
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view==({kort:'ath',test:'ski'}[S.view]||S.view)));
+  ({stand:vStand,oekt:vOekt,ath:vAth,res:vRes,quick:vQuick,live:vLive,kort:vKort,ski:vSki,test:vTest})[S.view]();
   clearInterval(render.lh);if(S.view=='live')render.lh=setInterval(()=>{if(S.view=='live'){D=load();vLive()}},3000);
 }
 
@@ -687,7 +691,7 @@ function kForm(a){
     ${inp('mal','Mitt mål for dagen')}</div>
    ${skCards}
    <details class="card"><summary><b>Forhold og ski</b></summary><div class="g2">${inp('temp','Temperatur °C','','text','decimal')}${inp('fore','Føre','Nysnø, kram …')}</div>
-    ${inp('vaer','Vær og vind')}${inp('skipar','Skipar')}<div class="g2">${inp('glid','Glid under')}${inp('feste','Feste (klassisk)')}</div>
+    ${inp('vaer','Vær og vind')}${inp('skipar','Skipar').replace('<input','<input list="skiDL"')}<datalist id="skiDL">${skiOf(S.kid).map(x=>`<option value="${esc(x.navn)}">`).join('')}</datalist><div class="g2">${inp('glid','Glid under')}${inp('feste','Feste (klassisk)')}</div>
     <div class="kl">Hvordan var skia?</div>${kBtns([['bra','Bra'],['ok','OK'],['dårlig','Dårlig']],r.vurdering,'data-kr="vurdering"')}</details>
    <div class="card"><h2>Utøverens ord</h2><div class="kl">Følelse</div>${kBtns([['🙂','🙂'],['😐','😐'],['🙁','🙁']],r.folelse,'data-kr="folelse"')}
     ${ta('bra','Én ting som gikk bra')}${ta('ove','Én ting å øve på')}</div>
@@ -780,7 +784,7 @@ function kClick(d){
 // Slettinger huskes i D.del, så en serie som er slettet på én telefon ikke kommer tilbake ved neste sammenslåing.
 function tomb(ids){D.del=D.del||[];ids.forEach(i=>{if(i&&!D.del.includes(i))D.del.push(i)});if(D.del.length>5000)D.del=D.del.slice(-5000)}
 function mergeIn(nd){
-  const R={ath:0,ses:0,ser:0,renn:0,upd:0,del:0};
+  const R={ath:0,ses:0,ser:0,renn:0,ski:0,tests:0,upd:0,del:0};
   D.tpls=D.tpls||[];D.kort=D.kort||{};
   const del=new Set([...(D.del||[]),...(nd.del||[])]);
   const low=s=>String(s||'').trim().toLowerCase();
@@ -807,12 +811,16 @@ function mergeIn(nd){
     for(const [id,r] of Object.entries(k.renn||{})){if(del.has(id))continue;const y={...r};if(y.sid)y.sid=sm[y.sid]||y.sid;
       const same=K[id]?id:(y.sid?Object.keys(K).find(q=>K[q].sid==y.sid):null);
       if(!same){K[id]=y;R.renn++}else if((y.mt||0)>(K[same].mt||0)){if(same!==id){delete K[same]}K[id]=y;R.upd++}}}
+  // Skipark og skitester: nye legges til, nyeste utgave vinner
+  for(const k of ['ski','tests']){D[k]=D[k]||[];(nd[k]||[]).forEach(x=>{if(del.has(x.id))return;const y=JSON.parse(JSON.stringify(x));if(y.aid)y.aid=A(y.aid);
+    const l=D[k].find(q=>q.id==x.id);if(!l){D[k].push(y);R[k]++}else if((x.mt||0)>(l.mt||0)){Object.assign(l,y);R.upd++}});
+    const n=D[k].length;D[k]=D[k].filter(x=>!del.has(x.id));R.del+=n-D[k].length}
   // Slettinger fra den andre telefonen
   const n0=D.ser.length+D.ses.length+D.ath.length;
   D.ser=D.ser.filter(x=>!del.has(x.id)&&!del.has(x.sid)&&!del.has(x.aid));D.ses=D.ses.filter(x=>!del.has(x.id));D.ath=D.ath.filter(x=>!del.has(x.id));
   D.ses.forEach(z=>z.parts=z.parts.filter(p=>!del.has(p)));D.tpls=D.tpls.filter(t=>!del.has(t.id));
   let nr=0;for(const k of Object.values(D.kort))for(const id of Object.keys(k.renn||{}))if(del.has(id)){delete k.renn[id];nr++}
-  R.del=n0-(D.ser.length+D.ses.length+D.ath.length)+nr;
+  R.del+=n0-(D.ser.length+D.ses.length+D.ath.length)+nr;
   D.del=[...del].slice(-5000);
   if(!D.ses.some(z=>z.id==D.cur))D.cur=(D.ses[0]||{}).id||null;
   return R;
@@ -821,9 +829,9 @@ function mergeFile(txt,toAth){let o;try{o=JSON.parse(txt)}catch(_){toast('Fila k
   const nd=o&&o.data;if(!nd||!Array.isArray(nd.ath)||!Array.isArray(nd.ses)||!Array.isArray(nd.ser)){toast('Dette er ikke en sikkerhetskopi fra Standplassloggen');return}
   // Innliming på et skiskytterkort: data for én utøver legges alltid til den utøveren, uansett navn
   if(toAth&&nd.ath.length==1){const x=nd.ath[0],old=x.id;x.id=toAth.id;x.name=toAth.name;if(nd.kort&&nd.kort[old]&&old!==toAth.id){nd.kort[toAth.id]=nd.kort[old];delete nd.kort[old]}
-    nd.ser.forEach(q=>{if(q.aid==old)q.aid=toAth.id});nd.ses.forEach(z=>{z.parts=(z.parts||[]).map(p=>p==old?toAth.id:p)})}
+    nd.ser.forEach(q=>{if(q.aid==old)q.aid=toAth.id});[...(nd.ski||[]),...(nd.tests||[])].forEach(q=>{if(q.aid==old)q.aid=toAth.id});nd.ses.forEach(z=>{z.parts=(z.parts||[]).map(p=>p==old?toAth.id:p)})}
   const keep=D;D=JSON.parse(JSON.stringify(keep));let R;try{R=mergeIn(nd)}catch(e){D=keep;toast('Sammenslåingen feilet');return}const res=D;D=keep;
-  const parts=[R.ath&&R.ath+' utøvere',R.ses&&R.ses+' økter',R.ser&&R.ser+' serier',R.renn&&R.renn+' renn i dagboka'].filter(Boolean);
+  const parts=[R.ath&&R.ath+' utøvere',R.ses&&R.ses+' økter',R.ser&&R.ser+' serier',R.renn&&R.renn+' renn i dagboka',R.ski&&R.ski+' skipar',R.tests&&R.tests+' skitester'].filter(Boolean);
   if(!parts.length&&!R.upd&&!R.del){toast('Ingenting nytt i fila');return}
   ask(`Slå sammen med dataene fra ${(o.saved||'').slice(0,10)}?\n\n${parts.length?'Nytt: '+parts.join(', ')+'.':'Ingenting nytt å legge til.'}${R.upd?`\nOppdatert: ${R.upd} rettede serier eller notater.`:''}${R.del?`\nSlettet på den andre telefonen: ${R.del}.`:''}\n\nAlt annet på denne telefonen beholdes.`,'Slå sammen',
     ()=>{D=res;save();Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();toast('Fila er slått sammen')})}
@@ -854,6 +862,7 @@ function vRes(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-act]');if(!b)return;const d=b.dataset;const s=ses();
   if(d.view){S.view=d.view;S.kf=null;render();scrollTo(0,0);return}
+  if(skiClick(d))return;
   if(kClick(d))return;
   if(d.aid){switchAth(d.aid);return}
   if(d.ph){S.ph=d.ph;render();return}
@@ -931,6 +940,7 @@ document.addEventListener('click',e=>{
     navigator.clipboard?.writeText(lines.join('\n')).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'));return}
 });
 document.addEventListener('change',e=>{
+  if(skiChange(e))return;
   const t=e.target,d=t.dataset,s=ses();
   if(d.qsel!=null){const k=+d.qsel;S.qnames=S.qnames||[];S.qnew=S.qnew||{};if(t.value=='__ny'){S.qnew[k]=true;S.qnames[k]=''}else S.qnames[k]=t.value;
     if(S.qdirs)S.qdirs[k]=null;if(S.qbukk)S.qbukk[k]=null;render();if(S.qnew[k])$('#qn'+k)?.focus();return}
@@ -951,6 +961,146 @@ document.addEventListener('change',e=>{
 document.addEventListener('toggle',e=>{if(e.target.id=='kOm')S.kopen=e.target.open;if(e.target.id=='kKi')S.kki=e.target.open;if(e.target.id=='kMore')S.kmore=e.target.open;if(e.target.dataset&&e.target.dataset.kdet!=null)(S.kdet=S.kdet||{})[e.target.dataset.kdet]=e.target.open},true);
 document.addEventListener('input',e=>{const kd=e.target.dataset;if(S.kf&&kd.kf){S.kf.r[kd.kf]=e.target.value;return}if(S.kf&&kd.ksf!=null){S.kf.skyt[+kd.ksf][kd.kk]=e.target.value;return}if(e.target.id=='note')S.note=e.target.value;if(e.target.id=='wms'){const v=parseFloat(e.target.value.replace(',','.'));S.wind.ms=isNaN(v)?null:Math.max(0,Math.min(40,v))}if(e.target.dataset.qname!=null){(S.qnames=S.qnames||[])[+e.target.dataset.qname]=e.target.value}});
 document.addEventListener('toggle',e=>{if(e.target.id=='more')S.more=e.target.open},true);
+
+/* ---------- Skitest: skipark, testrunder og utslag (kvart-, semi- og finale) ---------- */
+const SNO=['Nysnø','Finkornet','Grovkornet','Våt','Is / hardt','Kunstsnø'];
+const TL=()=>D.tests=D.tests||[];
+const SKL=()=>D.ski=D.ski||[];
+const tst=id=>TL().find(t=>t.id==id);
+const skiOf=aid=>SKL().filter(x=>x.aid==aid).sort((a,b)=>a.navn.localeCompare(b.navn,'nb'));
+const skA=()=>S.skA&&ath(S.skA)?S.skA:(D.ath[0]||{}).id;
+const tTouch=t=>{t.mt=Date.now();save()};
+const kNavn=(t,id)=>{const i=t.kand.findIndex(x=>x.id==id);if(i<0)return'?';const k=t.kand[i],s=SKL().find(x=>x.id==k.ski);return k.navn||(s&&s.navn)||'Par '+(i+1)};
+const kSub=(t,id)=>{const k=t.kand.find(x=>x.id==id);return k&&k.smoring?k.smoring:''};
+const RNAVN=n=>({2:'Finale',4:'Semifinale',8:'Kvartfinale',16:'Åttedelsfinale'})[n]||'Runde med '+n;
+const cmNum=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+// Seeding: 1 mot sist, 2 mot nest sist … Par uten motstander går rett videre.
+function seedOrder(n){let o=[0];while(o.length<n){const m=o.length*2;o=o.flatMap(x=>[x,m-1-x])}return o}
+function bracket(t){
+  const K=t.kand.map(k=>k.id);if(K.length<2)return[];let n=2;while(n<K.length)n*=2;
+  let cur=seedOrder(n).map(i=>K[i]||null);const R=[];let r=0;
+  while(cur.length>1){const ms=[],nx=[];
+    for(let m=0;m<cur.length/2;m++){const a=cur[2*m],b=cur[2*m+1],key=r+'-'+m,h=(t.ko||{})[key]||{};
+      // null = ingen motstander (bare i første runde), '?' = ikke avgjort ennå
+      const pa=a=='?'||b=='?';let w=null;
+      if(!pa){if(a&&!b)w=a;else if(b&&!a)w=b;else if(a&&b&&(h.w==a||h.w==b))w=h.w}
+      ms.push({a:a=='?'?null:a,b:b=='?'?null:b,w,cm:h.cm,key,pa});nx.push(w||(a||b?'?':null))}
+    R.push(ms);cur=nx;r++}
+  return R}
+function koRank(t){const B=bracket(t);if(!B.length)return[];const out=[],fin=B[B.length-1][0];if(fin.w)out.push({id:fin.w,p:1});
+  for(let r=B.length-1;r>=0;r--){const p=Math.pow(2,B.length-1-r)+1;B[r].forEach(m=>{if(m.w&&m.a&&m.b)out.push({id:m.w==m.a?m.b:m.a,p})})}
+  return out}
+function rundeRank(t){const M={};t.kand.forEach(k=>M[k.id]={id:k.id,v:0,n:0,cm:0});
+  (t.heats||[]).forEach(h=>{if(!M[h.a]||!M[h.b]||!h.w)return;const l=h.w==h.a?h.b:h.a,c=cmNum(h.cm);M[h.w].v++;M[h.w].n++;M[l].n++;M[h.w].cm+=c;M[l].cm-=c});
+  const L=Object.values(M).filter(x=>x.n).sort((a,b)=>b.cm/b.n-a.cm/a.n||b.v/b.n-a.v/a.n);
+  L.forEach((x,i)=>x.p=i&&L[i-1].cm/L[i-1].n==x.cm/x.n&&L[i-1].v/L[i-1].n==x.v/x.n?L[i-1].p:i+1);return L}
+const tRank=t=>t.metode=='utslag'?koRank(t):rundeRank(t);
+const tWin=t=>{const r=tRank(t);return r.length&&r[0].p==1?r[0].id:null};
+const fmtCm=v=>(v>0?'+':v<0?'−':'')+String(Math.abs(Math.round(v*10)/10)).replace('.',',')+' cm';
+
+function vSki(){
+  const L=[...TL()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const aid=skA(),park=aid?skiOf(aid):[];
+  const skiStat=s=>{const T=TL().filter(t=>t.kand.some(k=>k.ski==s.id));const w=T.filter(t=>{const x=tWin(t);return x&&t.kand.find(k=>k.id==x).ski==s.id});return{n:T.length,w:w.length,last:w.sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]}};
+  $('#main').innerHTML=`<div class="cols"><div class="stack">
+   <div class="card"><h2>Skitest</h2><p class="note" style="margin:0 0 10px">Test glid eller feste på flere par under samme forhold. Før runde for runde og la appen regne ut snittet, eller sett opp kvartfinale, semifinale og finale der vinneren går videre.</p>
+    <button class="btn pri" data-act="newTest">＋ Ny skitest</button></div>
+   <div class="card"><h2>Tester <span class="sub">${L.length}</span></h2>${L.length?`<div class="stack" style="gap:6px">${L.map(t=>{const w=tWin(t),a=ath(t.aid);return `<button class="item kitem" data-topen="${t.id}"><span style="flex:1;min-width:0"><b>${esc(t.sted||'Skitest')}</b> <span class="tag">${t.metode=='utslag'?'Utslag':'Runder'}</span> <span class="tag">${t.art=='klassisk'?'Klassisk':'Glid'}</span><br><span class="sub">${[t.date?fmtDY(t.date):null,a?a.name:null,t.luft!==''&&t.luft!=null?'luft '+t.luft+' °C':null,t.snotype||null,w?'Best: '+kNavn(t,w):t.kand.length+' par'].filter(Boolean).map(esc).join(' · ')}</span></span><span class="sub">›</span></button>`}).join('')}</div>`:'<p class="note" style="margin:0">Ingen tester ennå.</p>'}</div>
+  </div>
+  <div class="card"><h2>Skipark</h2>
+   ${D.ath.length?`<p class="note" style="margin:0 0 8px">Parene til hver utøver. De dukker opp av seg selv når du lager en test, og i renndagboka under «Skipar».</p>
+   ${D.ath.length>1?`<label class="f">Utøver<select data-ska>${[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb')).map(a=>`<option value="${a.id}"${a.id==aid?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`:`<p style="margin:0 0 6px"><b>${esc(ath(aid).name)}</b></p>`}
+   <div class="stack" style="gap:8px;margin-top:10px">${park.map(s=>{const st=skiStat(s);return `<div class="skirow"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><input type="text" data-sf2="navn" data-id="${s.id}" value="${esc(s.navn)}" aria-label="Navn på paret" style="font-weight:600"><button class="btn sm" data-skidel="${s.id}" aria-label="Slett ${esc(s.navn)}" style="min-width:36px;padding:4px 8px">✕</button></div>
+     <div class="g3" style="margin-top:6px"><label class="kl">Merke og modell<input type="text" data-sf2="merke" data-id="${s.id}" value="${esc(s.merke||'')}"></label><label class="kl">Slip<input type="text" data-sf2="slip" data-id="${s.id}" value="${esc(s.slip||'')}"></label><label class="kl">Best på<input type="text" data-sf2="best" data-id="${s.id}" value="${esc(s.best||'')}" placeholder="Kaldt, nysnø …"></label></div>
+     ${st.n?`<div class="sub" style="margin-top:4px">${st.n} ${st.n==1?'test':'tester'} · vant ${st.w}${st.last?' · sist '+esc(fmtDY(st.last.date)):''}</div>`:''}</div>`}).join('')||'<p class="note" style="margin:0">Ingen par ennå.</p>'}</div>
+   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><input type="text" id="skiNew" placeholder="F.eks. Par 1 eller Fischer kald" style="flex:1"><button class="btn" data-act="addSki">Legg til</button></div>`
+   :'<p class="note" style="margin:0">Legg til utøvere først, under Utøvere.</p>'}
+  </div></div>`;
+}
+
+function vTest(){
+  const t=tst(S.tid);if(!t){S.view='ski';return vSki()}
+  t.kand=t.kand||[];t.heats=t.heats||[];t.ko=t.ko||{};
+  const park=t.aid?skiOf(t.aid):[];
+  const fld=(k,l,ph='',im='',ty='text')=>`<label class="kl">${l}<input type="${ty}" data-tf="${k}" value="${esc(t[k]??'')}" placeholder="${esc(ph)}"${im?` inputmode="${im}"`:''}></label>`;
+  const seg=(k,list)=>`<div class="seg">${list.map(([v,l])=>`<button type="button" class="${(t[k]||'')==v?'on':''}" data-tset="${k}" data-tv="${esc(v)}">${l}</button>`).join('')}</div>`;
+  const rat=(i,k,l)=>{const v=t.kand[i][k];return `<div class="row" style="gap:4px;flex-wrap:nowrap"><span class="sub" style="min-width:42px">${l}</span>${[1,2,3,4,5].map(x=>`<button type="button" class="btn sm${v==x?' on':''}" data-krat="${k}" data-ki="${i}" data-tv="${x}" aria-label="${l} ${x}" style="min-width:34px;padding:4px 6px">${x}</button>`).join('')}</div>`};
+  const kand=t.kand.map((k,i)=>`<div class="skirow"><div class="row" style="gap:6px;flex-wrap:nowrap"><b style="min-width:20px">${i+1}</b>
+     ${park.length?`<select data-kn="ski" data-ki="${i}" aria-label="Par ${i+1}" style="flex:1"><option value="">Annet par …</option>${park.map(s=>`<option value="${s.id}"${k.ski==s.id?' selected':''}>${esc(s.navn)}</option>`).join('')}</select>`:''}
+     ${!park.length||!k.ski?`<input type="text" data-kn="navn" data-ki="${i}" value="${esc(k.navn||'')}" placeholder="Navn, f.eks. Par ${i+1}" style="flex:1">`:''}
+     <button type="button" class="btn sm" data-kdel2="${i}" aria-label="Fjern par ${i+1}" style="min-width:36px;padding:4px 8px">✕</button></div>
+    <label class="kl" style="margin-left:26px">Smøring / behandling<input type="text" data-kn="smoring" data-ki="${i}" value="${esc(k.smoring||'')}" placeholder="Glider, struktur …"></label>
+    ${t.art=='klassisk'?`<div class="stack" style="gap:4px;margin:6px 0 0 26px">${rat(i,'fest','Feste')}${rat(i,'gk','Glid')}<input type="text" data-kn="festsm" data-ki="${i}" value="${esc(k.festsm||'')}" placeholder="Festesmøring" aria-label="Festesmøring"></div>`:''}</div>`).join('');
+  const opt=sel=>t.kand.map(k=>`<option value="${k.id}"${sel==k.id?' selected':''}>${esc(kNavn(t,k.id))}</option>`).join('');
+  if(!t.kand.some(k=>k.id==S.ha))S.ha=(t.kand[0]||{}).id;if(!t.kand.some(k=>k.id==S.hb)||S.hb==S.ha)S.hb=(t.kand.find(k=>k.id!=S.ha)||{}).id;
+  let body;
+  if(t.kand.length<2)body=`<div class="card"><p class="note" style="margin:0">Legg til minst to par for å teste.</p></div>`;
+  else if(t.metode=='utslag'){const B=bracket(t);
+    body=`<div class="card"><h2>Utslag</h2><p class="note" style="margin:0 0 8px">Trykk på paret som gikk videre. Skriv gjerne hvor mange cm det var foran. Par uten motstander går rett videre.</p>
+    ${B.map((ms,r)=>`<h3>${RNAVN(ms.length*2)}</h3><div class="stack" style="gap:8px">${ms.map(m=>m.pa?`<div class="sub">${m.a||m.b?esc(kNavn(t,m.a||m.b))+' mot vinneren av forrige runde':'Venter på forrige runde'}</div>`:!(m.a&&m.b)?(m.a||m.b?`<div class="sub">${esc(kNavn(t,m.a||m.b))} går rett videre</div>`:''):`<div class="match">
+      <div class="row" style="gap:6px;flex-wrap:nowrap">${[m.a,m.b].map(x=>`<button type="button" class="btn kob${m.w==x?' on':''}${m.w&&m.w!=x?' out':''}" data-kow="${m.key}" data-tv="${x}" style="flex:1">${m.w==x?'✓ ':''}${esc(kNavn(t,x))}${kSub(t,x)?`<br><span class="sub">${esc(kSub(t,x))}</span>`:''}</button>`).join('<span class="sub">mot</span>')}</div>
+      ${m.w?`<label class="kl" style="max-width:180px">Foran med (cm)<input type="text" inputmode="decimal" data-kocm="${m.key}" value="${esc(m.cm??'')}"></label>`:''}</div>`).join('')}</div>`).join('')}</div>`}
+  else body=`<div class="card"><h2>Runder</h2><p class="note" style="margin:0 0 8px">Velg de to parene som glir side om side, skriv hvor mange cm vinneren var foran, og trykk på vinneren. Bytt gjerne løper eller spor og kjør samme to igjen.</p>
+    <div class="g2"><label class="kl">Par A<select data-hsel="a">${opt(S.ha)}</select></label><label class="kl">Par B<select data-hsel="b">${opt(S.hb)}</select></label></div>
+    <label class="kl" style="max-width:180px">Foran med (cm)<input type="text" id="hcm" inputmode="decimal" placeholder="Valgfritt"></label>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap">${[S.ha,S.hb].map(x=>`<button type="button" class="btn pri" data-hw="${x}" style="flex:1">${esc(kNavn(t,x))} vant</button>`).join('')}</div>
+    ${t.heats.length?`<h3>Kjørt <span class="sub">${t.heats.length}</span></h3><div class="stack" style="gap:4px">${t.heats.map((h,i)=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><span><span class="sub">${i+1}.</span> <b>${esc(kNavn(t,h.w))}</b> foran ${esc(kNavn(t,h.w==h.a?h.b:h.a))}${h.cm!==''&&h.cm!=null?' · '+esc(String(h.cm).replace('.',','))+' cm':''}</span><button type="button" class="btn sm" data-hdel="${h.id}" aria-label="Slett runde ${i+1}" style="min-width:36px;padding:4px 8px">✕</button></div>`).join('')}</div>`:''}</div>`;
+  const rk=tRank(t),kl=t.art=='klassisk';
+  const avg=(k)=>{const v=t.kand.find(x=>x.id==k);return v};
+  const res=rk.length||kl?`<div class="card"><h2>Resultat</h2>${rk.length?`<div class="stack" style="gap:4px">${rk.map(x=>{const k=avg(x.id);return `<div class="row" style="gap:8px;flex-wrap:nowrap"><b style="min-width:26px">${x.p}.</b><span style="flex:1"><b>${esc(kNavn(t,x.id))}</b>${k.smoring?' <span class="sub">'+esc(k.smoring)+'</span>':''}<br><span class="sub">${[t.metode=='utslag'?null:`snitt ${fmtCm(x.cm/x.n)} per runde, ${x.v} av ${x.n} seire`,kl&&k.fest?'feste '+k.fest+'/5':null,kl&&k.gk?'glid '+k.gk+'/5':null].filter(Boolean).join(' · ')}</span></span></div>`}).join('')}</div>`:''}
+    ${kl&&!rk.length&&t.kand.some(k=>k.fest||k.gk)?`<div class="stack" style="gap:4px">${[...t.kand].sort((a,b)=>((b.fest||0)+(b.gk||0))-((a.fest||0)+(a.gk||0))).map(k=>`<div><b>${esc(kNavn(t,k.id))}</b> <span class="sub">${['feste '+(k.fest||'–')+'/5','glid '+(k.gk||'–')+'/5'].join(' · ')}</span></div>`).join('')}</div>`:''}
+    ${!rk.length&&!(kl&&t.kand.some(k=>k.fest||k.gk))?'<p class="note" style="margin:0">Kommer når du har ført runder eller karakterer.</p>':''}</div>`:'';
+  $('#main').innerHTML=`<div class="stack">
+   <div class="row" style="justify-content:space-between"><button class="btn" data-view="ski">‹ Skitest</button></div>
+   <div class="cols"><div class="stack">
+   <div class="card"><h2>Test</h2>
+    <div class="g2">${fld('date','Dato','','','date')}${fld('sted','Sted','Lysløypa, stadion …')}</div>
+    ${D.ath.length?`<label class="kl">Utøver<select data-tf="aid"><option value="">Ingen bestemt</option>${D.ath.map(a=>`<option value="${a.id}"${t.aid==a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`:''}
+    <div class="kl">Hva testes</div>${seg('art',[['glid','Glid'],['klassisk','Klassisk: feste og glid']])}
+    <div class="kl">Oppsett</div>${seg('metode',[['runder','Runde for runde'],['utslag','Kvart-, semi- og finale']])}</div>
+   <div class="card"><h2>Forhold</h2>
+    <div class="g3">${fld('luft','Luft °C','','decimal')}${fld('sno','Snø °C','','decimal')}${fld('fukt','Fukt %','','numeric')}</div>
+    <div class="kl">Snø</div><div class="seg wrap">${SNO.map(v=>`<button type="button" class="${t.snotype==v?'on':''}" data-tset="snotype" data-tv="${esc(v)}">${v}</button>`).join('')}</div>
+    <div class="g2">${fld('vaer','Vær','Sol, overskyet, snøfall …')}${fld('spor','Spor / bakke','Nypreparert, glatt …')}</div></div>
+   <div class="card"><h2>Par i testen <span class="sub">${t.kand.length}</span></h2><div class="stack" style="gap:10px">${kand}</div>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn" data-act="addKand">+ Par</button>${park.some(s=>!t.kand.some(k=>k.ski==s.id))?`<button type="button" class="btn" data-act="parkAll">Ta med hele skiparken</button>`:''}</div></div>
+   </div><div class="stack">${body}${res}
+   <div class="card"><label class="kl">Notater<textarea data-tf="note" rows="3">${esc(t.note||'')}</textarea></label>
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="delTest" style="color:var(--danger)">Slett testen</button></div></div>
+   </div></div></div>`;
+}
+
+function skiClick(d){
+  if(d.act=='newTest'){const aid=D.ath.length==1?D.ath[0].id:(S.skA&&ath(S.skA)?S.skA:'');
+    const t={id:uid(),date:today(),sted:'',aid,art:'glid',metode:'runder',kand:[],heats:[],ko:{},mt:Date.now()};
+    if(aid)skiOf(aid).forEach(s=>t.kand.push({id:uid(),ski:s.id}));while(t.kand.length<2)t.kand.push({id:uid(),ski:''});
+    TL().push(t);S.tid=t.id;S.view='test';save();render();scrollTo(0,0);return true}
+  if(d.topen){S.tid=d.topen;S.view='test';render();scrollTo(0,0);return true}
+  if(d.act=='addSki'){const n=$('#skiNew').value.trim(),aid=skA();if(!n||!aid){toast('Skriv et navn på paret');return true}SKL().push({id:uid(),aid,navn:n,mt:Date.now()});save();render();return true}
+  if(d.skidel){const s=SKL().find(x=>x.id==d.skidel);if(s)ask(`Slette ${s.navn} fra skiparken? Testene beholdes.`,'Slett',()=>{tomb([s.id]);D.ski=SKL().filter(x=>x.id!=s.id);TL().forEach(t=>t.kand.forEach(k=>{if(k.ski==s.id){k.navn=k.navn||s.navn;k.ski=''}}));save();render()});return true}
+  const t=S.view=='test'?tst(S.tid):null;if(!t)return false;
+  if(d.tset){t[d.tset]=d.tset=='snotype'&&t.snotype==d.tv?'':d.tv;tTouch(t);render();return true}
+  if(d.act=='addKand'){t.kand.push({id:uid(),ski:''});tTouch(t);render();return true}
+  if(d.act=='parkAll'){skiOf(t.aid).forEach(s=>{if(!t.kand.some(k=>k.ski==s.id))t.kand.push({id:uid(),ski:s.id})});tTouch(t);render();return true}
+  if(d.kdel2!=null){const k=t.kand[+d.kdel2];if(!k)return true;const go=()=>{t.kand=t.kand.filter(x=>x.id!=k.id);t.heats=t.heats.filter(h=>h.a!=k.id&&h.b!=k.id);tTouch(t);render()};
+    if(t.heats.some(h=>h.a==k.id||h.b==k.id)||Object.values(t.ko).some(h=>h.w==k.id))ask(`Fjerne ${kNavn(t,k.id)} fra testen? Rundene paret har vært med i, slettes også.`,'Fjern',go);else go();return true}
+  if(d.krat){const k=t.kand[+d.ki];k[d.krat]=k[d.krat]==+d.tv?null:+d.tv;tTouch(t);render();return true}
+  if(d.hw){const a=S.ha,b=S.hb;if(!a||!b||a==b){toast('Velg to ulike par');return true}t.heats.push({id:uid(),a,b,w:d.hw,cm:$('#hcm').value.trim()});tTouch(t);render();toast(kNavn(t,d.hw)+' vant runden');return true}
+  if(d.hdel){t.heats=t.heats.filter(h=>h.id!=d.hdel);tTouch(t);render();return true}
+  if(d.kow){const h=t.ko[d.kow]=t.ko[d.kow]||{};h.w=h.w==d.tv?null:d.tv;tTouch(t);render();return true}
+  if(d.act=='delTest'){ask('Slette denne skitesten?','Slett',()=>{tomb([t.id]);D.tests=TL().filter(x=>x.id!=t.id);S.view='ski';save();render()});return true}
+  return false}
+
+function skiChange(e){const el=e.target,d=el.dataset;
+  if(d.ska!=null){S.skA=el.value;render();return true}
+  if(d.sf2){const s=SKL().find(x=>x.id==d.id);if(s){s[d.sf2]=d.sf2=='navn'?(el.value.trim()||s.navn):el.value;s.mt=Date.now();save()}return true}
+  const t=S.view=='test'?tst(S.tid):null;if(!t)return false;
+  const sel=el.tagName=='SELECT'||el.type=='date';
+  if(d.tf){t[d.tf]=el.value;tTouch(t);if(sel)render();return true}
+  if(d.kn){const k=t.kand[+d.ki];if(k){k[d.kn]=el.value;tTouch(t);if(sel)render()}return true}
+  if(d.hsel){S['h'+d.hsel]=el.value;render();return true}
+  if(d.kocm){(t.ko[d.kocm]=t.ko[d.kocm]||{}).cm=el.value;tTouch(t);return true}
+  return false}
 
 function switchAth(id){
   // En påbegynt serie tas vare på per utøver, så du kan bytte fram og tilbake.

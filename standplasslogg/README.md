@@ -12,6 +12,15 @@ En enkel app for å logge skyting på trening og renn i skiskyting, med et skisk
 - **Resultater og live-visning** for økta.
 - **Virker uten nett:** når appen er åpnet én gang med dekning, kan den brukes på standplass uten dekning.
 
+## Skitest
+
+Fanen «Skitest» har en skipark per utøver (navn, merke, slip, hva paret er best på) og tester:
+
+- **Runde for runde:** velg to par som glir side om side, skriv hvor mange cm vinneren var foran, og trykk på vinneren. Appen rangerer etter snitt cm per runde.
+- **Kvart-, semi- og finale:** parene settes opp i utslag (1 mot sist osv.). Trykk på paret som gikk videre. Par uten motstander går rett videre.
+- Forhold (luft, snø, fukt, snøtype, vær, spor), smøring per par og, for klassisk, karakter 1–5 for feste og glid.
+- Skiparene kan velges under «Skipar» i renndagboka, og testene følger med i sikkerhetskopi og «Slå sammen med fil».
+
 ## Slik åpner du den på telefonen
 
 Appen er én HTML-fil og trenger bare en vanlig nettside for å kjøre. Med GitHub Pages:
