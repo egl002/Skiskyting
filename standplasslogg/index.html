@@ -192,7 +192,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=25;   // samme tall som i sw.js (standplasslogg-25). Øk begge ved hver endring.
+const APPV=26;   // samme tall som i sw.js (standplasslogg-26). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -482,7 +482,7 @@ function commit(){
   toast(`Serie lagret · ${hits(x)} av 5 treff`);
 }
 // Følsomhet på blinken: Trykk må være et rolig trykk, Dra må holdes litt før det teller.
-const TAPMOVE=10,TAPMAX=700,DRAMIN=220;
+const TAPMOVE=10,TAPMAX=700,DRAMIN=220,SWIPEMS=160;
 function bindTarget(){
   const svg=$('#tg');if(!svg)return;
   const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:+Math.max(-80,Math.min(80,q.x)).toFixed(1),y:+Math.max(-80,Math.min(80,q.y)).toFixed(1)}};
@@ -510,6 +510,10 @@ function bindTarget(){
 }
 function movePl(e){
   const svg=$('#tg'),P=S.pl,g=svg&&svg.querySelector('#plm');if(!P||!g)return;
+  // Raskt strøk opp eller ned rett etter at fingeren traff: det er rulling, ikke et skudd
+  const dx=e.clientX-P.sx,dy=e.clientY-P.sy;
+  if(!P.scroll&&Date.now()-P.t0<SWIPEMS&&Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)*1.5){P.scroll=true;P.ly=P.sy;g.style.display='none'}
+  if(P.scroll){const sc=$('#scroll');if(sc)sc.scrollTop-=e.clientY-P.ly;P.ly=e.clientY;return}
   if(Math.hypot(e.clientX-P.sx,e.clientY-P.sy)>6)P.moved=true;
   const f=tgPt(e);const off=P.moved?P.off:0;   // et rent trykk (uten å dra) plasserer skuddet der du trykket
   const cl=(v,a)=>Math.max(a,Math.min(a+P.w,v));
@@ -529,6 +533,7 @@ function tgPt(e){const svg=$('#tg');const p=svg.createSVGPoint();p.x=e.clientX;p
   document.addEventListener('pointercancel',()=>{S.tap=null;if(S.pl){S.pl=null;render()}});
   document.addEventListener('pointermove',e=>{if(S.tap&&Math.hypot(e.clientX-S.tap.sx,e.clientY-S.tap.sy)>TAPMOVE)S.tap=null},{passive:true});
   document.addEventListener('pointerup',e=>{if(S.tap){const t=S.tap;S.tap=null;if(Date.now()-t.t0<=TAPMAX&&Math.hypot(e.clientX-t.sx,e.clientY-t.sy)<=TAPMOVE)addShot(t.p);return}
+    if(S.pl&&S.pl.scroll){S.pl=null;render();return}
     if(S.pl){movePl(e);const m=S.pl.m,mv=S.pl.mv,dt=Date.now()-S.pl.t0;S.pl=null;
       if(dt<DRAMIN){render();if(!toast.lr||Date.now()-toast.lr>20000){toast.lr=Date.now();toast('Hold fingeren litt lenger for å legge inn skuddet')}return}
       if(m&&mv!=null){S.cur[mv]=m;S.sel=null;savedMove();render();return}
