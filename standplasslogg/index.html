@@ -199,7 +199,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=29;   // samme tall som i sw.js (standplasslogg-29). Øk begge ved hver endring.
+const APPV=30;   // samme tall som i sw.js (standplasslogg-30). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -503,18 +503,25 @@ function livePush(){clearTimeout(livePush.h);livePush.h=setTimeout(()=>{const s=
 setInterval(()=>{const s=ses();if(s&&s.live&&S.liveErr){Object.keys(liveLast).forEach(k=>delete liveLast[k]);livePush()}},15000);
 function liveBar(s){
   if(s.live)return `<div class="livebar on"><span class="ldot"></span><b>Live</b><span class="sub">kode ${s.live.slice(0,4)}…${S.liveErr?' · <span style="color:var(--danger)">får ikke sendt'+(S.liveErr=='nett'?' (ingen dekning)':'')+'</span>':''}</span><span class="sp"></span><button class="btn sm" data-act="liveShare">Del lenke</button><button class="btn sm" data-act="liveStop">Stopp</button></div>`;
-  if(!S.liveOpen)return `<div class="livebar"><button class="btn sm" data-act="liveOpen">📡 Del live</button></div>`;
-  return `<div class="card stack" style="gap:8px"><b>Del live</b><p class="note" style="margin:0">Skuddene og mattetida sendes til en visningsside. Alle med lenken kan se den, uten app. Har en annen også appen oppe, kan den bli med på samme kode, så kommer begges utøvere på samme side.</p>
-   <button class="btn pri" data-act="liveNew">Start ny deling</button>
+  if(!S.liveOpen)return `<div class="livebar"><button class="btn sm" data-act="${D.liveFast?'liveGo':'liveOpen'}">📡 Del live</button>${D.liveFast?'<button class="btn sm" data-act="liveOpen" aria-label="Innstillinger for live">⋯</button>':''}</div>`;
+  const F=D.liveFast;
+  return `<div class="card stack" style="gap:8px"><b>Del live</b><p class="note" style="margin:0">Skuddene og mattetida sendes til en visningsside. Alle med lenken kan se den, uten app. Lenken er fast, så de som følger med kan lagre den og bruke den hver gang. Har en annen også appen oppe, kan den bli med på samme lenke.</p>
+   ${F?`<button class="btn pri" data-act="liveGo">Start deling på den faste lenken</button><div class="note" style="margin:0;word-break:break-all">${esc(liveUrl(F))}</div>
+   <div class="row"><button class="btn sm" data-act="liveCopy">Del lenken</button><button class="btn sm" data-act="liveNew">Lag en ny fast lenke</button></div>`:`<button class="btn pri" data-act="liveNew">Start deling</button>`}
    <div class="row" style="flex-wrap:nowrap"><input type="text" id="liveJoin" placeholder="Kode eller lenke fra en annen" style="flex:1"><button class="btn" data-act="liveJoin">Bli med</button></div>
    <button class="btn sm" data-act="liveOpen" style="align-self:flex-start">Avbryt</button></div>`}
 function liveClick(d){const s=ses();if(!s)return false;
   if(d.act=='liveOpen'){S.liveOpen=!S.liveOpen;render();return true}
-  if(d.act=='liveNew'||d.act=='liveJoin'){const c=d.act=='liveNew'?liveCode():parseCode($('#liveJoin').value);if(!c){toast('Fant ingen kode i det du limte inn');return true}
-    s.live=c;S.liveOpen=false;save();render();if(d.act=='liveNew')liveShare(s);else toast('Du er med i live-delingen');return true}
+  if(d.act=='liveCopy'){liveShare({live:D.liveFast});return true}
+  if(d.act=='liveGo'){liveClean(D.liveFast);s.live=D.liveFast;S.liveOpen=false;save();render();toast('Live på den faste lenken');return true}
+  if(d.act=='liveNew'||d.act=='liveJoin'){const go=()=>{const c=d.act=='liveNew'?liveCode():parseCode($('#liveJoin').value);if(!c){toast('Fant ingen kode i det du limte inn');return}
+      D.liveFast=c;s.live=c;S.liveOpen=false;save();render();if(d.act=='liveNew')liveShare(s);else toast('Du er med, og lenken er lagret til neste gang')};
+    if(d.act=='liveNew'&&D.liveFast)ask('Lage en ny fast lenke? Den gamle slutter å virke for dem som har lagret den.','Ny lenke',go);else go();return true}
   if(d.act=='liveShare'){liveShare(s);return true}
   if(d.act=='liveStop'){ask('Stoppe live-delingen? Utøverne dine fjernes fra visningssiden.','Stopp',()=>{const c=s.live;parts(s).forEach(a=>{fetch(LDB+'/live/'+c+'/a/'+a.id+'.json',{method:'DELETE'}).catch(()=>{});delete liveLast['/a/'+a.id]});delete liveLast['/meta'];delete s.live;save();render();toast('Live-delingen er stoppet')});return true}
   return false}
+// Rydd bort utøvere fra tidligere dager på den faste lenken
+function liveClean(c){fetch(LDB+'/live/'+c+'/a.json').then(r=>r.json()).then(o=>{Object.entries(o||{}).forEach(([k,v])=>{if(!v||!v.t||Date.now()-v.t>12*36e5)fetch(LDB+'/live/'+c+'/a/'+k+'.json',{method:'DELETE'}).catch(()=>{})})}).catch(()=>{})}
 function liveShare(s){const u=liveUrl(s.live);
   if(navigator.share)navigator.share({title:'Skilogg live',text:'Følg skytingen live:',url:u}).catch(()=>{});
   else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast('Lenken er kopiert'),()=>prompt('Kopier lenken',u));else prompt('Kopier lenken',u)}

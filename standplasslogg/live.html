@@ -55,7 +55,7 @@ function tgt(a){const pos=a.pos||'L',r=R[pos],sh=(a.c&&a.c.length?a.c:((a.ser||[
   return `<svg viewBox="-80 -80 160 160"><circle r="${pos=='S'?57.5:80}" fill="#141414"/><circle r="${r}" fill="none" stroke="#fff" stroke-width="1.3"/>${pos=='L'?'<circle r="11" fill="none" stroke="#555" stroke-width=".6"/>':''}
    ${sh.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="2.8" fill="#e5383b" stroke="#fff" stroke-width=".8"/><text x="${q[0]+3.6}" y="${q[1]-3.6}" font-size="7" fill="#fff" stroke="#000" stroke-width=".3">${i+1}</text>`).join('')}</svg>`}
 function draw(){
-  const A=Object.entries((st.a)||{}).map(([id,a])=>({id,...a})).filter(a=>a&&a.n).sort((x,y)=>(x.nr||999)-(y.nr||999)||(x.sk||99)-(y.sk||99)||String(x.n).localeCompare(y.n,'nb'));
+  const A=Object.entries((st.a)||{}).map(([id,a])=>({id,...a})).filter(a=>a&&a.n&&(!a.t||Date.now()-a.t<12*36e5)).sort((x,y)=>(x.nr||999)-(y.nr||999)||(x.sk||99)-(y.sk||99)||String(x.n).localeCompare(y.n,'nb'));
   document.title=(st.meta&&st.meta.navn?st.meta.navn+' · ':'')+'Skilogg live';
   $('all').hidden=!A.length;$('all').textContent=allOpen?'Skjul treffbilder':'Vis treffbilder';
   if(!A.length){$('m').innerHTML='';$('info').hidden=false;$('info').textContent='Ingen utøvere er delt ennå. Siden oppdateres av seg selv når skytingen starter.';return}
