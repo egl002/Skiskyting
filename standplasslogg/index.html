@@ -173,7 +173,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=16;   // samme tall som i sw.js (standplasslogg-16). Øk begge ved hver endring.
+const APPV=17;   // samme tall som i sw.js (standplasslogg-17). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -596,7 +596,7 @@ function vAth(){
   $('#main').innerHTML=`${upCard()?`<div style="max-width:680px;margin:0 auto 12px">${upCard()}</div>`:''}<div class="cols">
   <div class="card"><h2>Utøvere <span class="sub">${A.length}</span></h2>
    <p class="note" style="margin:0 0 8px">Trykk på en utøver for å åpne skiskytterkortet: innstillinger, statistikk og renndagbok.</p>
-   <div class="stack" style="gap:6px">${A.map(a=>{const p=athPst(a),n=kRenn(a).length;return `<button class="item kitem" data-kort="${a.id}"><span style="flex:1;min-width:0"><b>${esc(a.name)}</b><br><span class="sub">${[a.grp,a.dir=='HV'?'← fra høyre':'→ fra venstre',a.bukk?'bukk':null,n?n+' renn':null].filter(Boolean).map(esc).join(' · ')}</span></span>${p?`<span class="sub" title="Treff denne sesongen, uten innskyting">${p}</span>`:''}<span aria-hidden="true" style="font-size:22px;color:var(--mute)">›</span></button>`}).join('')}</div></div>
+   <div class="stack" style="gap:6px">${A.map(a=>{const p=athPst(a),n=kRenn(a).length;return `<button class="item kitem" data-kort="${a.id}"><span style="flex:1;min-width:0"><b>${esc(a.name)}</b><br><span class="sub">${[a.grp,a.sport=='langrenn'?'langrenn':null,a.sport=='langrenn'?null:(a.dir=='HV'?'← fra høyre':'→ fra venstre'),a.sport!='langrenn'&&a.bukk?'bukk':null,n?n+' renn':null].filter(Boolean).map(esc).join(' · ')}</span></span>${p?`<span class="sub" title="Treff denne sesongen, uten innskyting">${p}</span>`:''}<span aria-hidden="true" style="font-size:22px;color:var(--mute)">›</span></button>`}).join('')}</div></div>
   <div class="stack">
    <div class="card"><h2>Legg til utøvere</h2>
     <p class="note" style="margin:0 0 6px">Én per linje. Gruppe kan stå etter semikolon eller tabulator, for eksempel «Ingrid Haug; 15–16 år». Du kan lime inn rett fra Excel.</p>
@@ -706,7 +706,7 @@ function kForm(a){
     <div class="row" style="margin-top:10px;justify-content:space-between"><button type="button" class="btn sm" data-k="addsk">+ Skyting</button><span class="sub">${F.skyt.length?'Skyting: <b>'+kBomTxt(F.skyt)+'</b>':''}</span></div></div>`);
   return `<form class="stack" id="kForm" onsubmit="return false">
    <p class="note" style="margin:0">${lk?'Rennet er hentet fra Økter, og skytingen fra standplassloggen. Her legger du til resten.':'For renn som ikke er ført på standplass, også fra tidligere sesonger: velg datoen, så havner rennet i riktig sesong. '} Alt er valgfritt. Utøveren skriver sine ord før de voksne fyller ut.</p>
-   <div class="card"><h2>Rennet</h2>${lk?'':`<div class="seg" style="margin-bottom:6px">${[['skiskyting','Skiskyting'],['langrenn','Langrenn / løp']].map(([v,t])=>`<button type="button" class="${(r.art||'skiskyting')==v?'on':''}" data-kr="art" data-kv="${esc(JSON.stringify(v))}">${t}</button>`).join('')}</div>`}${lk?`<p style="margin:0 0 4px"><b>${esc(s0.name)}</b> · ${fmtD(s0.date)}</p>${inp('distanse','Øvelse','Sprint')}`:`<div class="g2">${inp('dato','Dato','','date')}${inp('distanse',r.art=='langrenn'?'Distanse':'Øvelse',r.art=='langrenn'?'5 km':'Sprint')}</div>${inp('navn','Arrangement')}${r.art=='langrenn'?`<div class="kl">Stilart</div>${kBtns([['skøyting','Skøyting'],['klassisk','Klassisk']],r.stilart,'data-kr="stilart"')}`:''}`}<div class="g2">${inp('starttid','Starttid','','time')}${inp('sted','Sted','Geilo')}</div>
+   <div class="card"><h2>Rennet</h2>${lk||(ath(S.kid)||{}).sport=='langrenn'?'':`<div class="seg" style="margin-bottom:6px">${[['skiskyting','Skiskyting'],['langrenn','Langrenn / løp']].map(([v,t])=>`<button type="button" class="${(r.art||'skiskyting')==v?'on':''}" data-kr="art" data-kv="${esc(JSON.stringify(v))}">${t}</button>`).join('')}</div>`}${lk?`<p style="margin:0 0 4px"><b>${esc(s0.name)}</b> · ${fmtD(s0.date)}</p>${inp('distanse','Øvelse','Sprint')}`:`<div class="g2">${inp('dato','Dato','','date')}${inp('distanse',r.art=='langrenn'?'Distanse':'Øvelse',r.art=='langrenn'?'5 km':'Sprint')}</div>${inp('navn','Arrangement')}${r.art=='langrenn'?`<div class="kl">Stilart</div>${kBtns([['skøyting','Skøyting'],['klassisk','Klassisk']],r.stilart,'data-kr="stilart"')}`:''}`}<div class="g2">${inp('starttid','Starttid','','time')}${inp('sted','Sted','Geilo')}</div>
     ${inp('klasse','Klasse','J13')}
     <div class="g3">${inp('plass','Plass i klassen','','text','numeric')}${inp('tid','Sluttid','9:57.7')}${inp('etter','Etter vinner','0:06.0')}</div>
     <details id="kMore" style="margin-top:8px"${S.kmore||r.plassTot||r.startnr||r.skitid||r.skytetidTot||r.siste?' open':''}><summary class="sub">Flere tider og plasseringer</summary>
@@ -768,17 +768,18 @@ function vKort(){
   const sel=(k,opts)=>`<select data-af="${k}" data-id="${a.id}">${opts.map(([v,l])=>`<option value="${v}"${(a[k]||opts[0][0])==v?' selected':''}>${l}</option>`).join('')}</select>`;
   const fi=(k,l,ty='text',ph='')=>`<label class="kl">${l}<input type="${ty}" data-af="${k}" data-id="${a.id}" value="${esc(a[k]||'')}" placeholder="${ph}"></label>`;
   $('#main').innerHTML=`<div class="stack kort" style="max-width:680px;margin:0 auto">
-   <div class="row" style="justify-content:space-between"><button class="btn" data-view="ath">‹ Utøvere</button><button class="btn" data-kgo="${a.id}">◎ Til standplass</button></div>
+   <div class="row" style="justify-content:space-between"><button class="btn" data-view="ath">‹ Utøvere</button>${a.sport=='langrenn'?'':`<button class="btn" data-kgo="${a.id}">◎ Til standplass</button>`}</div>
    <div><h2 style="font-size:26px;margin:2px 0 0;font-style:italic">${esc(a.name)}</h2><div class="note">${sub}${lnk}</div></div>
    ${S.kf?'':upCard([a.id])}
    <details class="card" id="kOm"${S.kopen?' open':''}><summary><b>Om utøveren</b></summary>
     ${fi('name','Navn')}<div class="g2">${fi('grp','Klasse / gruppe')}${fi('start','Neste start','datetime-local')}</div>
     ${fi('lenke','Lenke til resultater (f.eks. tidtakingen)','url','https://')}
-    <div class="g2"><label class="kl">Skyter${sel('hand',[['H','Høyre'],['V','Venstre']])}</label><label class="kl">Skyteretning${sel('dir',[['VH','Venstre → høyre'],['HV','Høyre → venstre']])}</label>
+    <label class="kl">Idrett${sel('sport',[['skiskyting','Skiskyting'],['langrenn','Bare langrenn (uten skyting)']])}</label>
+    ${a.sport=='langrenn'?'':`<div class="g2"><label class="kl">Skyter${sel('hand',[['H','Høyre'],['V','Venstre']])}</label><label class="kl">Skyteretning${sel('dir',[['VH','Venstre → høyre'],['HV','Høyre → venstre']])}</label>
     <label class="kl">mm per knepp<input type="number" step="0.5" min="0.5" data-af="click" data-id="${a.id}" value="${a.click||2.5}"></label>
-    <label class="kl" style="display:flex;gap:8px;align-items:center;margin-top:28px"><input type="checkbox" data-abk="${a.id}" ${a.bukk?'checked':''} style="width:22px;height:22px">Bukk som standard</label></div>
+    <label class="kl" style="display:flex;gap:8px;align-items:center;margin-top:28px"><input type="checkbox" data-abk="${a.id}" ${a.bukk?'checked':''} style="width:22px;height:22px">Bukk som standard</label></div>`}
     <div class="row" style="margin-top:12px"><button class="btn sm" data-delath="${a.id}" style="color:var(--danger)">Slett utøveren</button></div></details>
-   <div class="card"><h2>Skytestatistikk</h2>${kStat(a)}</div>
+   ${a.sport=='langrenn'?'':`<div class="card"><h2>Skytestatistikk</h2>${kStat(a)}</div>`}
    ${S.kf?kForm(a):`<button class="btn pri" data-k="ny" style="width:100%">+ Nytt renn</button><p class="note" style="margin:-4px 0 0;text-align:center">Et renn som kommer, eller et som er gått, også fra tidligere sesonger.</p>`}
    <div class="card"><h2>Renndagbok</h2>${kListe(a)}</div>
    <details class="card" id="kKi"${S.kki?' open':''}><summary><b>Hente tidligere resultater med KI</b></summary>
@@ -794,7 +795,7 @@ function kOpen(id,sid){const a=ath(S.kid),K=KO(a.id).renn;
   if(sid){const e=Object.entries(K).find(([k,r])=>r.sid==sid);const it=kRenn(a).find(i=>i.sid==sid);
     S.kf={id:e?e[0]:null,sid,r:JSON.parse(JSON.stringify(e?e[1]:{})),skyt:JSON.parse(JSON.stringify(it?it.sk:[]))}}
   else{const r=id?K[id]:{};S.kf={id,sid:null,r:JSON.parse(JSON.stringify(r)),skyt:id?JSON.parse(JSON.stringify(kSk(r))):[{stilling:'liggende',bukk:!!a.bukk},{stilling:'liggende',bukk:!!a.bukk}]};
-    if(!id){S.kf.r.dato=S.klastD||today();if(a.grp)S.kf.r.klasse=a.grp}}S.kdet={};
+    if(!id){S.kf.r.dato=S.klastD||today();if(a.grp)S.kf.r.klasse=a.grp;if(a.sport=='langrenn')S.kf.r.art='langrenn'}}S.kdet={};
   delete S.kf.r.skyting;delete S.kf.r.skx;render();$('#kForm')?.scrollIntoView({block:'start'})}
 function kClick(d){
   if(d.kua){S.view='kort';S.kid=d.kua;S.kf=null;S.kses=null;render();toTop();if(d.kus)kOpen(null,d.kus);else kOpen(d.kuk||null);return true}
