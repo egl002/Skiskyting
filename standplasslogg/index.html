@@ -48,7 +48,7 @@ main{max-width:1180px;margin:0 auto;padding:12px}
 .btn.big{min-height:64px;font-size:20px;font-weight:600;border-radius:14px}
 .btn.sm{min-height:36px;padding:4px 10px;font-size:14px}
 .btn:disabled{opacity:.45;cursor:default}
-select,input[type=text],input[type=number],input[type=date],input[type=url],input[type=datetime-local],textarea{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:8px 10px;font-size:16px;width:100%}
+select,input[type=text],input[type=number],input[type=date],input[type=time],input[type=url],input[type=datetime-local],textarea{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:8px 10px;font-size:16px;width:100%}
 textarea{min-height:90px;resize:vertical}
 label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .card{background-color:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
@@ -157,7 +157,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
   <span class="sub" id="hsub"></span>
   <span class="sp"></span>
   <select id="sesSel" aria-label="Velg økt" style="width:auto;max-width:52vw"></select>
-  <button class="btn pri" data-act="quick">＋ Ny økt</button>
+  <button class="btn pri" data-act="quick">＋ Økt / renn</button>
 </header>
 <div id="scroll"><main id="main"></main></div>
 <nav class="tabs" id="tabs">
@@ -173,7 +173,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=17;   // samme tall som i sw.js (standplasslogg-17). Øk begge ved hver endring.
+const APPV=18;   // samme tall som i sw.js (standplasslogg-18). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -183,7 +183,10 @@ const WDN=['fra skytteren','fra venstre bak','fra venstre','fra venstre foran','
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
-const toTop=()=>{const e=document.getElementById('scroll');if(e)e.scrollTop=0};
+const toTop=()=>{const e=document.getElementById('scroll');if(e)e.scrollTop=0;document.documentElement.scrollTop=0;document.body.scrollTop=0};
+// Rull bare innholdet, aldri hele siden (ellers forsvinner toppfeltet på iPhone)
+const toEl=el=>{const sc=document.getElementById('scroll');if(!el||!sc)return;sc.scrollTop+=el.getBoundingClientRect().top-sc.getBoundingClientRect().top-8;document.documentElement.scrollTop=0};
+window.addEventListener('scroll',()=>{if(document.documentElement.scrollTop||document.body.scrollTop){document.documentElement.scrollTop=0;document.body.scrollTop=0}},{passive:true});
 const today=()=>new Date().toISOString().slice(0,10);
 const fmtT=s=>s==null?'–':Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 const fmtD=d=>{const x=new Date(d+'T12:00');return x.toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'})};
@@ -328,7 +331,7 @@ function vEmpty(){
   const txt={stand:['Standplass','Her fører du skuddene når en økt er i gang.'],oekt:['Økter','Her ser du alle treninger og renn, og setter opp skiver og startliste.'],res:['Resultater','Her kommer treffprosent per utøver for hver økt, og sesongen samlet.']}[v];
   const renn=A.map(a=>[a,kRenn(a).length]).filter(x=>x[1]);
   $('#main').innerHTML=`<div class="stack" style="max-width:560px;margin:0 auto">${upCard()}<div class="card"><h2>${txt[0]}</h2>
-    <p class="note" style="margin:0 0 10px">${txt[1]} Du har ingen økter ennå.</p><button class="btn pri" data-act="quick">＋ Ny økt</button></div>
+    <p class="note" style="margin:0 0 10px">${txt[1]} Du har ingen økter ennå.</p><button class="btn pri" data-act="quick">＋ Økt / renn</button></div>
    ${v=='res'&&renn.length?`<div class="card"><h2>Renndagbok</h2><p class="note" style="margin:0 0 8px">Renn du har lagt inn på skiskytterkortet, med statistikk per sesong:</p><div class="stack" style="gap:6px">${renn.map(([a,n])=>`<button class="item kitem" data-kort="${a.id}"><span style="flex:1"><b>${esc(a.name)}</b><br><span class="sub">${n} renn</span></span><span class="sub">›</span></button>`).join('')}</div></div>`:''}</div>`;
 }
 
@@ -529,8 +532,10 @@ function vQuick(){
   $('#main').innerHTML=`<div class="stack" style="max-width:560px;margin:0 auto">
   ${upCard()}${D.tpls.length?`<div class="card"><h2>Maler</h2><div class="list">${tl}</div><p class="note" style="margin:8px 0 0">Den faste malen fyller ut skjemaet under av seg selv hver gang appen åpnes uten en økt for i dag.</p></div>`:''}
   <div class="card stack" style="gap:14px">
-    <h2 style="margin:0">Ny økt i dag</h2>
+    <h2 style="margin:0">Ny økt eller renn</h2>
     <div class="seg red"><button data-qt="tren" class="${t=='tren'?'on':''}">Trening</button><button data-qt="renn" class="${t=='renn'?'on':''}">Renn</button></div>
+    ${t=='renn'?`<label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" data-act="qlTog" ${qLR()?'checked':''} style="width:24px;height:24px"><span><b>Bare langrenn</b> <span class="note">uten skyting</span></span></label>`:''}
+    ${t=='renn'&&qLR()?qLForm():`
     ${QMAX<2?'':`<div><div class="note" style="margin-bottom:6px">Hvor mange utøvere skal du følge?</div>
       <div class="qn">${Array.from({length:QMAX},(_,i)=>i+1).map(k=>`<button data-qn="${k}" class="${k==n?'on':''}">${k}</button>`).join('')}</div></div>`}
     <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>{const dr=qDir(k);return `<div class="f"><label for="qn${k}">Utøver ${k+1}</label><div class="row" style="flex-wrap:nowrap">${qField(k,known)}<button class="btn" data-qdir="${k}" style="min-width:0;flex:none;padding:8px 10px" title="Skyteretning">${dr=='HV'?'← Fra høyre':'→ Fra venstre'}</button><button class="bkchip${qBukk(k)?' on':''}" data-qbk="${k}" aria-pressed="${qBukk(k)}" title="Bukk som standard">${qBukk(k)?'✓ ':''}Bukk</button></div></div>`}).join('')}</div>
@@ -538,8 +543,22 @@ function vQuick(){
     <button class="btn big pri" data-act="qstart">Start på standplass</button>
     <div class="row"><input type="text" id="tplName" placeholder="Navn på malen, f.eks. Tirsdagstrening" style="flex:1 1 200px" value="${esc(S.qtpl?(D.tpls.find(x=>x.id==S.qtpl)||{}).name||'':'')}"><button class="btn" data-act="tsave">${S.qtpl&&D.tpls.some(x=>x.id==S.qtpl)?'Oppdater malen':'Lagre som mal'}</button></div>
     ${last?`<button class="btn" data-act="qcont">Fortsett med «${esc(last.name)}»</button>`:''}
-    <p class="note" style="margin:0">Den første malen du lagrer, blir den faste. Navn du har brukt før, foreslås mens du skriver. Antallet huskes til neste gang. Vil du sette opp skiver og startliste for en hel gruppe, gjør du det under <b>Økter</b>.</p>
+    <p class="note" style="margin:0">Den første malen du lagrer, blir den faste. Navn du har brukt før, foreslås mens du skriver. Antallet huskes til neste gang. Vil du sette opp skiver og startliste for en hel gruppe, gjør du det under <b>Økter</b>.</p>`}
   </div></div>`;
+}
+// Langrenn uten skyting: legges rett i renndagboka og vises under «Kommende renn» til start
+const qLR=()=>S.qlr!=null?S.qlr:D.ath.length>0&&D.ath.every(a=>a.sport=='langrenn');
+function qLForm(){
+  const A=[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb'));
+  if(!A.length)return '<p class="note" style="margin:0">Legg til utøverne først, under <b>Utøvere</b>.</p>';
+  const on=a=>A.length==1||(S.qla?S.qla.includes(a.id):a.sport=='langrenn');
+  return `<div><div class="note" style="margin-bottom:6px">Hvem skal gå?</div><div class="row" style="gap:8px">${A.map(a=>`<label class="chip" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-qla="${a.id}" ${on(a)?'checked':''} style="width:20px;height:20px">${esc(a.name)}</label>`).join('')}</div></div>
+   <div class="g2"><label class="kl">Dato<input type="date" id="qlDato" value="${today()}"></label><label class="kl">Starttid<input type="time" id="qlTid"></label></div>
+   <label class="kl">Arrangement<input type="text" id="qlNavn" placeholder="F.eks. Geilo-karusellen"></label>
+   <div class="g2"><label class="kl">Distanse<input type="text" id="qlDist" placeholder="5 km"></label><label class="kl">Sted<input type="text" id="qlSted" placeholder="Geilo skistadion"></label></div>
+   <div><div class="kl">Stilart</div><div class="row" style="gap:6px">${[['skøyting','Skøyting'],['klassisk','Klassisk']].map(([v,l])=>`<button type="button" class="btn sm${S.qls==v?' on':''}" data-qls="${v}">${l}</button>`).join('')}</div></div>
+   <button class="btn big pri" data-act="qlSave">Lagre rennet</button>
+   <p class="note" style="margin:0">Rennet ligger øverst på startsiden med nedtelling til start. Etter start trykker du «Legg inn resultat».</p>`;
 }
 function liveCard(s){
   return `<div class="card row" style="padding:10px 12px;gap:10px">
@@ -796,7 +815,7 @@ function kOpen(id,sid){const a=ath(S.kid),K=KO(a.id).renn;
     S.kf={id:e?e[0]:null,sid,r:JSON.parse(JSON.stringify(e?e[1]:{})),skyt:JSON.parse(JSON.stringify(it?it.sk:[]))}}
   else{const r=id?K[id]:{};S.kf={id,sid:null,r:JSON.parse(JSON.stringify(r)),skyt:id?JSON.parse(JSON.stringify(kSk(r))):[{stilling:'liggende',bukk:!!a.bukk},{stilling:'liggende',bukk:!!a.bukk}]};
     if(!id){S.kf.r.dato=S.klastD||today();if(a.grp)S.kf.r.klasse=a.grp;if(a.sport=='langrenn')S.kf.r.art='langrenn'}}S.kdet={};
-  delete S.kf.r.skyting;delete S.kf.r.skx;render();$('#kForm')?.scrollIntoView({block:'start'})}
+  delete S.kf.r.skyting;delete S.kf.r.skx;render();toEl($('#kForm'))}
 function kClick(d){
   if(d.kua){S.view='kort';S.kid=d.kua;S.kf=null;S.kses=null;render();toTop();if(d.kus)kOpen(null,d.kus);else kOpen(d.kuk||null);return true}
   if(d.kort){S.view='kort';S.kid=d.kort;S.kf=null;S.kopen=false;S.kses=null;S.klastD=null;render();toTop();return true}
@@ -929,6 +948,7 @@ document.addEventListener('click',e=>{
     tomb([x.id]);D.ser=D.ser.filter(q=>q.id!=x.id);if(S.edit==x.id){S.edit=null;S.cur=[]}if(S.lastSaved==x.id){S.lastSaved=null;S.cur=[]}S.sel=null;save();render();toast('Serien er slettet')});return}
   if(d.tstart){const t=D.tpls.find(x=>x.id==d.tstart);startSes(t.type,t.names.slice(0,t.n),(t.dirs||[]).slice(0,t.n),(t.bukk||[]).slice(0,t.n));return}
   if(d.qlist!=null){const k=+d.qlist;(S.qnew=S.qnew||{})[k]=false;(S.qnames=S.qnames||[])[k]='';render();return}
+  if(d.qls){S.qls=S.qls==d.qls?null:d.qls;document.querySelectorAll('[data-qls]').forEach(b=>b.classList.toggle('on',b.dataset.qls==S.qls));return}
   if(d.qbk){const k=+d.qbk;(S.qbukk=S.qbukk||[])[k]=!qBukk(k);render();return}
   if(d.qdir){const k=+d.qdir;(S.qdirs=S.qdirs||[])[k]=qDir(k)=='HV'?'VH':'HV';render();return}
   if(d.tmenu){S.tmenu=S.tmenu==d.tmenu?null:d.tmenu;render();return}
@@ -953,6 +973,11 @@ document.addEventListener('click',e=>{
   if(A=='liveView'){S.view='live';render();toTop();return}
   if(A=='quick'){S.view='quick';S.qnew={};S.qnames=null;S.qdirs=null;S.qbukk=null;render();toTop();return}
   if(A=='qcont'){S.view='stand';S.aid=null;S.ph=null;save();render();return}
+  if(A=='qlSave'){const ids=[...document.querySelectorAll('[data-qla]')].filter(x=>x.checked).map(x=>x.dataset.qla);if(D.ath.length==1&&!ids.length)ids.push(D.ath[0].id);
+    if(!ids.length){toast('Velg hvem som skal gå');return}const v=id=>($('#'+id).value||'').trim();
+    const base={dato:v('qlDato')||today(),art:'langrenn',navn:v('qlNavn'),distanse:v('qlDist'),sted:v('qlSted'),starttid:v('qlTid'),stilart:S.qls||''};
+    ids.forEach((aid,k)=>{const a=ath(aid),r={...base,klasse:a.grp||'',mt:Date.now()};Object.keys(r).forEach(q=>{if(r[q]==='')delete r[q]});KO(aid).renn['r'+Date.now().toString(36)+k]=r});
+    S.qls=null;S.qla=null;save();render();toTop();toast('Rennet er lagt inn for '+ids.map(i=>ath(i).name).join(' og '));return}
   if(A=='qstart'){const n=D.qn||2;startSes(S.qt||'tren',Array.from({length:n},(_,k)=>(S.qnames||[])[k]||''),Array.from({length:n},(_,k)=>(S.qdirs||[])[k]||null),Array.from({length:n},(_,k)=>(S.qbukk||[])[k]??null));return}
   if(A=='tsave'){D.tpls=D.tpls||[];const n=D.qn||2;const nm=$('#tplName').value.trim()||((S.qt=='renn'?'Renn':'Trening')+' · '+n+' utøvere');const names=Array.from({length:n},(_,k)=>((S.qnames||[])[k]||'').trim());const dirs=Array.from({length:n},(_,k)=>qDir(k));const bukk=Array.from({length:n},(_,k)=>qBukk(k));
     let t=D.tpls.find(x=>x.id==S.qtpl);if(t)Object.assign(t,{name:nm,type:S.qt||'tren',n,names,dirs,bukk});else{t={id:uid(),name:nm,type:S.qt||'tren',n,names,dirs,bukk,def:!D.tpls.length};D.tpls.push(t);S.qtpl=t.id}
@@ -998,6 +1023,8 @@ document.addEventListener('change',e=>{
     const nd=o&&o.data;if(!nd||!Array.isArray(nd.ath)||!Array.isArray(nd.ses)||!Array.isArray(nd.ser)){toast('Dette er ikke en sikkerhetskopi fra Standplassloggen');return}
     ask(`Erstatte alt på denne enheten med sikkerhetskopien fra ${(o.saved||'').slice(0,10)}? (${nd.ath.length} utøvere, ${nd.ses.length} økter, ${nd.ser.length} serier)`,'Gjenopprett',()=>{D=nd;save();Object.assign(S,{view:'ath',aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();toast('Sikkerhetskopien er gjenopprettet')})});t.value='';return}
   if(t.id=='sesSel'){D.cur=t.value;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
+  if(d.act=='qlTog'){S.qlr=t.checked;render();return}
+  if(d.qla){S.qla=[...document.querySelectorAll('[data-qla]')].filter(x=>x.checked).map(x=>x.dataset.qla);return}
   if(d.act=='formTog'){D.form=t.checked;save();render();return}
   if(d.act=='liveTog'){s.live=t.checked;save();render();toast(s.live?'Skytingen deles live':'Deling er slått av');return}
   if(d.sf){let v=t.value;if(d.sf=='skiver')v=Math.max(1,+v||1);s[d.sf]=v;if(d.sf=='type'&&v=='renn')s.parts.forEach((a,i)=>{if(s.start[a]==null)s.start[a]=101+i});save();render();return}
