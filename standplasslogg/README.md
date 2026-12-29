@@ -34,6 +34,21 @@ Den åpnes da som en egen app i fullskjerm, med eget ikon.
 - Tømmer du nettleserdata for siden, eller avinstallerer appen, forsvinner dataene som ikke er sikkerhetskopiert.
 - Repoet er offentlig, men det inneholder bare koden. Utøvernavn og resultater du legger inn, ligger ikke i repoet.
 
+## Dele med en annen telefon
+
+Appen har ingen server, så deling skjer med en fil:
+
+1. **Første gang:** den ene lagrer en sikkerhetskopi og sender den til den andre, som trykker **Gjenopprett fra fil**. Da har dere de samme utøverne og malene.
+2. **Etter et renn eller en trening:** den som har ført, trykker **Lagre sikkerhetskopi** og sender fila. Den andre trykker **Slå sammen med fil** under Utøvere → Lagring.
+3. Appen viser hva som er nytt før noe endres:
+   - Nye økter, serier og renn i dagboka legges til.
+   - Rettede serier og notater oppdateres til den nyeste utgaven.
+   - Det som er slettet på den andre telefonen, slettes også her.
+   - Alt annet beholdes, også innstillingene.
+4. Utøvere og økter kjennes igjen på navn (og dato for økter), selv om de er laget hver for seg. Slår du sammen samme fil to ganger, skjer ingenting.
+
+Er dere begge med på samme renn, kan dere føre hver deres utøver og slå sammen etterpå.
+
 ## Oppdatere appen
 
 - Endringer gjøres i `index.html`.

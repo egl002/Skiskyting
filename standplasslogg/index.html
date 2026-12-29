@@ -156,7 +156,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 </nav>
 <div class="toast" id="toast"></div>
 <div id="zoom" hidden></div>
-<div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
+<div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
@@ -461,7 +461,7 @@ function movePl(e){
   dot.setAttribute('cx',m.x);dot.setAttribute('cy',m.y);tx.setAttribute('x',m.x+4.2);tx.setAttribute('y',m.y-4.5);
 }
 // Flyttet skudd i en serie som nettopp er lagret: oppdater den lagrede serien med en gang.
-function savedMove(){if(!S.edit&&S.lastSaved&&S.cur.length==5){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.shots=S.cur.map(q=>({...q}));save();toast('Skuddet er flyttet')}}}
+function savedMove(){if(!S.edit&&S.lastSaved&&S.cur.length==5){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.shots=S.cur.map(q=>({...q}));x.mt=Date.now();save();toast('Skuddet er flyttet')}}}
 function tgPt(e){const svg=$('#tg');const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:+Math.max(-80,Math.min(80,q.x)).toFixed(1),y:+Math.max(-80,Math.min(80,q.y)).toFixed(1)}}
 {
   document.addEventListener('pointermove',e=>{if(S.pl){movePl(e);return}if(!S.drag||!$('#tg'))return;const svg=$('#tg');const p=tgPt(e);S.cur[S.drag.i]=p;S.drag.moved=true;
@@ -579,6 +579,8 @@ function vAth(){
     <p class="note" style="margin:0 0 8px">Alt lagres på denne enheten og virker uten nett. Ta jevnlig en kopi med «Kopier alle serier» eller sikkerhetskopien under, siden data i nettleseren kan slettes hvis du tømmer nettleserdata.</p>
     <div class="row"><button class="btn" data-act="csv">Kopier alle serier (CSV)</button><button class="btn" data-act="reset">Last inn eksempeldata</button><button class="btn" data-act="wipe" style="color:var(--danger)">Slett alt</button></div><h3>Sikkerhetskopi</h3><p class="note" style="margin:0 0 6px">Hele appen i én fil: utøvere, maler, økter, serier og renndagbok. Lagre den i Filer eller send den til deg selv, og gjenopprett den på en ny telefon.</p>
     <div class="row"><button class="btn" data-act="backup">Lagre sikkerhetskopi</button><label class="btn" style="cursor:pointer">Gjenopprett fra fil<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
+    <h3>Dele med en annen telefon</h3><p class="note" style="margin:0 0 6px">Den andre lagrer en sikkerhetskopi og sender fila til deg, for eksempel på Messenger, SMS eller e-post. Trykk «Slå sammen med fil»: nye økter, serier og renn legges til, rettede serier og notater oppdateres, og det som er slettet der, slettes her. Alt annet du har, beholdes. Første gang bør den ene gjenopprette den andres kopi, så dere har de samme utøverne.</p>
+    <div class="row"><label class="btn pri" style="cursor:pointer">Slå sammen med fil<input type="file" id="mergeIn" accept=".json,application/json" hidden></label></div>
     <textarea id="csvOut" hidden readonly style="margin-top:8px;font-size:12px;min-height:140px"></textarea></div>
   </div></div>`;
 }
@@ -743,10 +745,59 @@ function kClick(d){
     if(F.sid){const s=D.ses.find(z=>z.id==F.sid);r.sid=F.sid;r.dato=s.date;r.navn=s.name;   // dato og navn tas vare på hvis økta slettes
       const skx=F.skyt.map(s=>clean({skytetid:s.skytetid,skru:s.skru}));if(skx.some(o=>Object.keys(o).length))r.skx=skx}
     else if(r.art=='langrenn'){}else{const rein=F.skyt.map(clean).filter(s=>Object.keys(s).some(k=>k!=='stilling'&&k!=='bukk'));if(rein.length)r.skyting=rein}
-    if(!F.sid&&r.dato)S.klastD=r.dato;KO(a.id).renn[F.id||'r'+Date.now().toString(36)]=r;save();S.kf=null;render();toast('Lagret i renndagboka');return true}
-  if(d.k=='slett'){const a=ath(S.kid);ask(F.sid?'Slette notatene for dette rennet? Skytingen på standplass blir liggende.':'Slette dette rennet fra dagboka?','Slett',()=>{delete KO(a.id).renn[F.id];save();S.kf=null;render()});return true}
+    r.mt=Date.now();if(!F.sid&&r.dato)S.klastD=r.dato;KO(a.id).renn[F.id||'r'+Date.now().toString(36)]=r;save();S.kf=null;render();toast('Lagret i renndagboka');return true}
+  if(d.k=='slett'){const a=ath(S.kid);ask(F.sid?'Slette notatene for dette rennet? Skytingen på standplass blir liggende.':'Slette dette rennet fra dagboka?','Slett',()=>{tomb([F.id]);delete KO(a.id).renn[F.id];save();S.kf=null;render()});return true}
   return false;
 }
+
+// ---------- Slå sammen med fil (deling mellom telefoner uten server) ----------
+// Slettinger huskes i D.del, så en serie som er slettet på én telefon ikke kommer tilbake ved neste sammenslåing.
+function tomb(ids){D.del=D.del||[];ids.forEach(i=>{if(i&&!D.del.includes(i))D.del.push(i)});if(D.del.length>5000)D.del=D.del.slice(-5000)}
+function mergeIn(nd){
+  const R={ath:0,ses:0,ser:0,renn:0,upd:0,del:0};
+  D.tpls=D.tpls||[];D.kort=D.kort||{};
+  const del=new Set([...(D.del||[]),...(nd.del||[])]);
+  const low=s=>String(s||'').trim().toLowerCase();
+  // Utøvere: samme id, ellers samme navn. Innstillingene på denne telefonen beholdes.
+  const am={};
+  (nd.ath||[]).forEach(a=>{if(del.has(a.id))return;const l=D.ath.find(x=>x.id==a.id)||D.ath.find(x=>low(x.name)==low(a.name));
+    if(l){am[a.id]=l.id;for(const k in a)if(l[k]==null||l[k]==='')l[k]=a[k]}else{D.ath.push({...a});am[a.id]=a.id;R.ath++}});
+  const A=id=>am[id]||id;
+  (nd.tpls||[]).forEach(t=>{if(!del.has(t.id)&&!D.tpls.some(x=>x.id==t.id||low(x.name)==low(t.name)))D.tpls.push({...t,def:false})});
+  // Økter: samme id, ellers samme type, dato og navn
+  const sm={},mk=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[A(k),v]));
+  (nd.ses||[]).forEach(z=>{if(del.has(z.id))return;const l=D.ses.find(x=>x.id==z.id)||D.ses.find(x=>x.type==z.type&&x.date==z.date&&low(x.name)==low(z.name));
+    const parts=(z.parts||[]).map(A);
+    if(l){sm[z.id]=l.id;parts.forEach(p=>{if(!l.parts.includes(p))l.parts.push(p)});l.skive=l.skive||{};l.start=l.start||{};
+      const sk=mk(z.skive),st=mk(z.start);for(const k in sk)if(l.skive[k]==null)l.skive[k]=sk[k];for(const k in st)if(l.start[k]==null)l.start[k]=st[k]}
+    else{D.ses.push({...z,parts,skive:mk(z.skive),start:mk(z.start),live:false});sm[z.id]=z.id;R.ses++}});
+  // Serier: nye legges til, en rettet serie erstatter den eldre utgaven
+  (nd.ser||[]).forEach(x=>{if(del.has(x.id))return;const y={...x,sid:sm[x.sid]||x.sid,aid:A(x.aid)};
+    if(!D.ses.some(z=>z.id==y.sid)||!D.ath.some(a=>a.id==y.aid))return;
+    const l=D.ser.find(q=>q.id==x.id);
+    if(!l){D.ser.push(y);R.ser++}else if((x.mt||x.t||0)>(l.mt||l.t||0)){Object.assign(l,y);R.upd++}});
+  // Renndagbok: nye renn legges til, nyeste utgave av notatene vinner
+  for(const [aid,k] of Object.entries(nd.kort||{})){const la=A(aid);if(!D.ath.some(a=>a.id==la))continue;const K=KO(la).renn;
+    for(const [id,r] of Object.entries(k.renn||{})){if(del.has(id))continue;const y={...r};if(y.sid)y.sid=sm[y.sid]||y.sid;
+      const same=K[id]?id:(y.sid?Object.keys(K).find(q=>K[q].sid==y.sid):null);
+      if(!same){K[id]=y;R.renn++}else if((y.mt||0)>(K[same].mt||0)){if(same!==id){delete K[same]}K[id]=y;R.upd++}}}
+  // Slettinger fra den andre telefonen
+  const n0=D.ser.length+D.ses.length+D.ath.length;
+  D.ser=D.ser.filter(x=>!del.has(x.id)&&!del.has(x.sid)&&!del.has(x.aid));D.ses=D.ses.filter(x=>!del.has(x.id));D.ath=D.ath.filter(x=>!del.has(x.id));
+  D.ses.forEach(z=>z.parts=z.parts.filter(p=>!del.has(p)));D.tpls=D.tpls.filter(t=>!del.has(t.id));
+  let nr=0;for(const k of Object.values(D.kort))for(const id of Object.keys(k.renn||{}))if(del.has(id)){delete k.renn[id];nr++}
+  R.del=n0-(D.ser.length+D.ses.length+D.ath.length)+nr;
+  D.del=[...del].slice(-5000);
+  if(!D.ses.some(z=>z.id==D.cur))D.cur=(D.ses[0]||{}).id||null;
+  return R;
+}
+function mergeFile(txt){let o;try{o=JSON.parse(txt)}catch(_){toast('Fila kunne ikke leses');return}
+  const nd=o&&o.data;if(!nd||!Array.isArray(nd.ath)||!Array.isArray(nd.ses)||!Array.isArray(nd.ser)){toast('Dette er ikke en sikkerhetskopi fra Standplassloggen');return}
+  const keep=D;D=JSON.parse(JSON.stringify(keep));let R;try{R=mergeIn(nd)}catch(e){D=keep;toast('Sammenslåingen feilet');return}const res=D;D=keep;
+  const parts=[R.ath&&R.ath+' utøvere',R.ses&&R.ses+' økter',R.ser&&R.ser+' serier',R.renn&&R.renn+' renn i dagboka'].filter(Boolean);
+  if(!parts.length&&!R.upd&&!R.del){toast('Ingenting nytt i fila');return}
+  ask(`Slå sammen med fila fra ${(o.saved||'').slice(0,10)}?\n\n${parts.length?'Nytt: '+parts.join(', ')+'.':'Ingenting nytt å legge til.'}${R.upd?`\nOppdatert: ${R.upd} rettede serier eller notater.`:''}${R.del?`\nSlettet på den andre telefonen: ${R.del}.`:''}\n\nAlt annet på denne telefonen beholdes.`,'Slå sammen',
+    ()=>{D=res;save();Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();toast('Fila er slått sammen')})}
 
 function vRes(){
   const s=ses(),f=rfOf(s);
@@ -790,20 +841,20 @@ document.addEventListener('click',e=>{
   if(d.smode){D.sermode=d.smode;save();render();return}
   if(d.dsel){S.sel=S.sel===+d.dsel?null:+d.dsel;render();return}
   if(d.delser){const x=D.ser.find(q=>q.id==d.delser);if(!x)return;ask(`Slette serien (${PH[x.ph].toLowerCase()}, ${POS[x.pos].toLowerCase()}, ${hits(x)} av 5 treff)?`,'Slett',()=>{
-    D.ser=D.ser.filter(q=>q.id!=x.id);if(S.edit==x.id){S.edit=null;S.cur=[]}if(S.lastSaved==x.id){S.lastSaved=null;S.cur=[]}S.sel=null;save();render();toast('Serien er slettet')});return}
+    tomb([x.id]);D.ser=D.ser.filter(q=>q.id!=x.id);if(S.edit==x.id){S.edit=null;S.cur=[]}if(S.lastSaved==x.id){S.lastSaved=null;S.cur=[]}S.sel=null;save();render();toast('Serien er slettet')});return}
   if(d.tstart){const t=D.tpls.find(x=>x.id==d.tstart);startSes(t.type,t.names.slice(0,t.n),(t.dirs||[]).slice(0,t.n),(t.bukk||[]).slice(0,t.n));return}
   if(d.qbk){const k=+d.qbk;(S.qbukk=S.qbukk||[])[k]=!qBukk(k);render();return}
   if(d.qdir){const k=+d.qdir;(S.qdirs=S.qdirs||[])[k]=qDir(k)=='HV'?'VH':'HV';render();return}
   if(d.tmenu){S.tmenu=S.tmenu==d.tmenu?null:d.tmenu;render();return}
   if(d.tdef){D.tpls.forEach(x=>x.def=x.id==d.tdef);S.tmenu=null;save();render();return}
   if(d.tload){applyTpl(D.tpls.find(x=>x.id==d.tload));S.tmenu=null;render();return}
-  if(d.tdel){const t=D.tpls.find(x=>x.id==d.tdel);ask(`Slette malen «${t.name}»?`,'Slett',()=>{D.tpls=D.tpls.filter(x=>x!==t);if(t.def&&D.tpls[0])D.tpls[0].def=true;if(S.qtpl==t.id)S.qtpl=null;S.tmenu=null;save();render()});return}
+  if(d.tdel){const t=D.tpls.find(x=>x.id==d.tdel);ask(`Slette malen «${t.name}»?`,'Slett',()=>{tomb([t.id]);D.tpls=D.tpls.filter(x=>x!==t);if(t.def&&D.tpls[0])D.tpls[0].def=true;if(S.qtpl==t.id)S.qtpl=null;S.tmenu=null;save();render()});return}
   if(d.qt){S.qt=d.qt;render();return}
   if(d.ra){S.rAid=d.ra;render();return}
   if(d.nt){document.querySelectorAll('#ntype button').forEach(x=>x.classList.toggle('on',x==b));return}
   if(d.open){D.cur=d.open;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
   if(d.editser){const x=D.ser.find(q=>q.id==d.editser);S.edit=x.id;S.eb=!!x.bukk;S.cur=x.shots.map(q=>({...q}));S.pos=x.pos;S.ph=x.ph;S.mode=x.shots.some(q=>!q.skip&&!q.q)?'pkt':'rask';render();scrollTo(0,0);return}
-  if(d.delath){const a=ath(d.delath);ask(`Slette ${a.name}? Seriene til utøveren slettes også.`,'Slett',()=>{D.ath=D.ath.filter(x=>x.id!=a.id);D.ser=D.ser.filter(x=>x.aid!=a.id);D.ses.forEach(z=>z.parts=z.parts.filter(p=>p!=a.id));if(D.kort)delete D.kort[a.id];if(S.view=='kort')S.view='ath';save();render()});return}
+  if(d.delath){const a=ath(d.delath);ask(`Slette ${a.name}? Seriene til utøveren slettes også.`,'Slett',()=>{tomb([a.id,...D.ser.filter(x=>x.aid==a.id).map(x=>x.id),...Object.keys((D.kort&&D.kort[a.id]||{}).renn||{})]);D.ath=D.ath.filter(x=>x.id!=a.id);D.ser=D.ser.filter(x=>x.aid!=a.id);D.ses.forEach(z=>z.parts=z.parts.filter(p=>p!=a.id));if(D.kort)delete D.kort[a.id];if(S.view=='kort')S.view='ath';save();render()});return}
   const A=d.act;if(!A)return;
   if(A=='dirTog'){const a=ath(S.aid);a.dir=a.dir=='HV'?'VH':'HV';save();render();toast(a.name+(a.dir=='HV'?' skyter fra høyre mot venstre':' skyter fra venstre mot høyre'));return}
   if(A=='zoom'){openZoom();return}
@@ -811,7 +862,7 @@ document.addEventListener('click',e=>{
   if(A=='bukk'){if(S.edit){S.eb=!S.eb}else{const a=ath(S.aid);a.bukk=!a.bukk;save()/* gjelder neste serie; en lagret serie endres med «Rett» */}render();return}
   if(A=='unsel'){S.sel=null;render();return}
   if(A=='delShot'){const i=S.sel;if(i==null)return;
-    if(!S.edit&&S.cur.length==5&&S.lastSaved){D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save()}
+    if(!S.edit&&S.cur.length==5&&S.lastSaved){tomb([S.lastSaved]);D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save()}
     S.cur.splice(i,1);S.sel=null;render();toast(`Skudd ${i+1} er slettet. Trykk på blinken for å legge inn et nytt.`);return}
   if(A=='liveView'){S.view='live';render();scrollTo(0,0);return}
   if(A=='quick'){S.view='quick';S.qnames=null;S.qdirs=null;S.qbukk=null;render();scrollTo(0,0);return}
@@ -823,9 +874,9 @@ document.addEventListener('click',e=>{
   if(A=='prevA'||A=='nextA'){const P=parts(s),i=P.findIndex(x=>x.id==S.aid)+(A=='nextA'?1:-1);if(P[i])switchAth(P[i].id);return}
   if(A=='qhit'||A=='qmiss'){addShot(A=='qhit'?{x:0,y:0,q:1}:{x:79,y:79,q:1});return}
   if(A=='skip'){const k=S.cur.filter(q=>q.skip).length;if(k>=2){toast('Høyst to skudd uten treffpunkt per serie');return}addShot({skip:1});return}
-  if(A=='undo'){S.sel=null;if(S.cur.length==5&&!S.edit&&S.lastSaved){D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save();toast('Serien er åpnet igjen')}S.cur.pop();render();return}
+  if(A=='undo'){S.sel=null;if(S.cur.length==5&&!S.edit&&S.lastSaved){tomb([S.lastSaved]);D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save();toast('Serien er åpnet igjen')}S.cur.pop();render();return}
   if(A=='clear'){if(S.edit){S.cur=[];render();return}if(S.cur.length==5&&S.lastSaved){S.cur=[];S.lastSaved=null;render();return}S.cur=[];render();return}
-  if(A=='saveEdit'){const x=D.ser.find(q=>q.id==S.edit);x.shots=S.cur.map(q=>({...q}));x.bukk=!!S.eb;x.pos=S.pos;x.ph=S.ph;save();S.edit=null;S.cur=[];toast('Serien er rettet');render();return}
+  if(A=='saveEdit'){const x=D.ser.find(q=>q.id==S.edit);x.shots=S.cur.map(q=>({...q}));x.mt=Date.now();x.bukk=!!S.eb;x.pos=S.pos;x.ph=S.ph;save();S.edit=null;S.cur=[];toast('Serien er rettet');render();return}
   if(A=='cancelEdit'){S.edit=null;S.cur=[];render();return}
   if(A=='matIn'){S.mat={start:Date.now(),stopped:null};if(S.cur.length==5&&!S.edit){S.cur=[];S.lastSaved=null}render();tick();return}
   if(A=='matOut'){S.mat.stopped=Date.now();const tot=Math.round((S.mat.stopped-S.mat.start)/1000);if(S.lastSaved){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.mat=tot;save()}}toast('Tid på matta: '+fmtT(tot));render();return}
@@ -833,7 +884,7 @@ document.addEventListener('click',e=>{
     const z={id:uid(),type,name,date:$('#ndate').value||today(),skiver:sk,parts:D.ath.map(a=>a.id),skive:{},start:{}};z.parts.forEach((a,i)=>{z.skive[a]=i%sk+1;if(type=='renn')z.start[a]=101+i});D.ses.push(z);D.cur=z.id;save();S.aid=null;S.ph=null;render();toast('Økta er opprettet');return}
   if(A=='autoSk'){autoSk(s);save();render();return}
   if(A=='allIn'){s.parts=D.ath.map(a=>a.id);autoSk(s);save();render();return}
-  if(A=='delSes'){if(D.ses.length<2){toast('Det må finnes minst én økt');return}ask(`Slette «${s.name}» med alle seriene?`,'Slett',()=>{D.ser=D.ser.filter(x=>x.sid!=s.id);D.ses=D.ses.filter(x=>x.id!=s.id);D.cur=D.ses[0].id;save();render()});return}
+  if(A=='delSes'){if(D.ses.length<2){toast('Det må finnes minst én økt');return}ask(`Slette «${s.name}» med alle seriene?`,'Slett',()=>{tomb([s.id,...D.ser.filter(x=>x.sid==s.id).map(x=>x.id)]);D.ser=D.ser.filter(x=>x.sid!=s.id);D.ses=D.ses.filter(x=>x.id!=s.id);D.cur=D.ses[0].id;save();render()});return}
   if(A=='impStart'){impStart(s);return}
   if(A=='addAth'){const L=$('#athIn').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0;
     L.forEach(l=>{const [nm,g]=l.split(/[;\t]/).map(x=>(x||'').trim());if(!nm||/^navn$/i.test(nm))return;if(D.ath.some(a=>a.name.toLowerCase()==nm.toLowerCase()))return;D.ath.push({id:uid(),name:nm,grp:g||'',hand:'H',click:2.5});n++});
@@ -851,6 +902,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,s=ses();
+  if(t.id=='mergeIn'&&t.files[0]){t.files[0].text().then(mergeFile);t.value='';return}
   if(t.id=='restore'&&t.files[0]){t.files[0].text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(_){toast('Fila kunne ikke leses');return}
     const nd=o&&o.data;if(!nd||!Array.isArray(nd.ath)||!Array.isArray(nd.ses)||!Array.isArray(nd.ser)){toast('Dette er ikke en sikkerhetskopi fra Standplassloggen');return}
     ask(`Erstatte alt på denne enheten med sikkerhetskopien fra ${(o.saved||'').slice(0,10)}? (${nd.ath.length} utøvere, ${nd.ses.length} økter, ${nd.ser.length} serier)`,'Gjenopprett',()=>{D=nd;save();Object.assign(S,{view:'ath',aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();toast('Sikkerhetskopien er gjenopprettet')})});t.value='';return}
