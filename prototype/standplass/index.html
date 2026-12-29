@@ -100,6 +100,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 @media(min-width:900px){.cols{grid-template-columns:1fr 1fr}}
 .rseg{flex:1 1 320px;max-width:420px}
 @media(max-width:600px){td .bar{display:none}.hist td{display:block;border:0;padding:4px 0}.hist tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.hist th{display:none}}
+.wtabs button{min-height:68px;display:grid;place-items:center;gap:0;padding:6px 10px}
+.wtabs .wn{font-family:"Barlow Semi Condensed",sans-serif;font-size:21px;font-weight:700;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.wtabs .wm{font-size:13px;font-weight:500;opacity:.8}
+details.card summary{cursor:pointer;min-height:28px;list-style-position:inside}
+.qn{display:flex;gap:8px;flex-wrap:wrap}.qn button{width:64px;height:64px;font-size:26px;font-weight:700;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.qn button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .edit-flag{background:var(--warn);color:#111;border-radius:8px;padding:6px 10px;font-weight:600;font-size:14px}
 </style>
 </head>
@@ -108,7 +114,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <h1><span class="tgt"></span>Standplasslogg</h1>
   <span class="sub" id="hsub"></span>
   <span class="sp"></span>
-  <select id="sesSel" aria-label="Velg økt" style="width:auto;max-width:60vw"></select>
+  <select id="sesSel" aria-label="Velg økt" style="width:auto;max-width:52vw"></select>
+  <button class="btn pri" data-act="quick">＋ Ny økt</button>
 </header>
 <main id="main"></main>
 <nav class="tabs" id="tabs">
@@ -217,7 +224,7 @@ function render(){
   $('#sesSel').innerHTML=[...D.ses].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<option value="${x.id}"${x.id==s.id?' selected':''}>${esc(x.name)} · ${fmtD(x.date)}</option>`).join('');
   $('#hsub').textContent=(s.type=='renn'?'Renn':'Trening')+' · '+s.parts.length+' utøvere · '+s.skiver+' skiver';
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view==S.view));
-  ({stand:vStand,oekt:vOekt,ath:vAth,res:vRes})[S.view]();
+  ({stand:vStand,oekt:vOekt,ath:vAth,res:vRes,quick:vQuick})[S.view]();
 }
 
 function vStand(){
@@ -232,8 +239,10 @@ function vStand(){
   const matRun=S.mat.start&&!S.mat.stopped;
   const matTxt=S.mat.start?fmtT(((S.mat.stopped||Date.now())-S.mat.start)/1000):'0:00';
   const chips=P.map(x=>{const c=serOf(s.id,x.id).length;return `<button class="chip${x.id==a.id?' on':''}${c?' done':''}" data-aid="${x.id}">${s.type=='renn'&&s.start[x.id]?`<span class="n">${s.start[x.id]}</span>`:''}${esc(x.name.split(' ')[0])} <span class="sub">sk ${s.skive[x.id]||'–'}</span></button>`}).join('');
+  const few=P.length<=4;
+  const whoCard=few?`<div class="seg wtabs">${P.map(x=>{const c=serOf(s.id,x.id).length;return `<button data-aid="${x.id}" class="${x.id==a.id?'on':''}"><span class="wn">${esc(x.name)}</span><span class="wm">${s.type=='renn'&&s.start[x.id]?'#'+s.start[x.id]+' · ':''}${c} ${c==1?'serie':'serier'}</span></button>`}).join('')}</div>`:'';
   $('#main').innerHTML=`<div class="stack">
-  <div class="card" style="padding:10px 12px">
+  ${few?whoCard:`<div class="card" style="padding:10px 12px">
     <div class="who">
       <button class="btn arrow" data-act="prevA" ${idx<=0?'disabled':''} aria-label="Forrige utøver">‹</button>
       <div style="flex:1;text-align:center"><div class="nm">${esc(a.name)}</div>
@@ -241,12 +250,12 @@ function vStand(){
       <button class="btn arrow" data-act="nextA" ${idx>=P.length-1?'disabled':''} aria-label="Neste utøver">›</button>
     </div>
     <div class="chips" style="margin-top:8px">${chips}</div>
-  </div>
+  </div>`}
   <div class="stand">
    <div class="stack">
     <div class="card stack" style="gap:10px">
       ${S.edit?`<div class="edit-flag">Retter en lagret serie. Trykk på skudd for å flytte dem, og lagre når du er ferdig.</div>`:''}
-      <div class="seg red">${(s.type=='renn'?['inn','konk']:['tren']).map(p=>`<button data-ph="${p}" class="${S.ph==p?'on':''}">${PH[p]}</button>`).join('')}</div>
+      ${s.type=='renn'?`<div class="seg red">${['inn','konk'].map(p=>`<button data-ph="${p}" class="${S.ph==p?'on':''}">${PH[p]}</button>`).join('')}</div>`:''}
       <div class="seg">${['L','S'].map(p=>`<button data-pos="${p}" class="${S.pos==p?'on':''}">${POS[p]}</button>`).join('')}</div>
       <div class="row" style="justify-content:space-between">
         <div class="seg" style="flex:1;max-width:320px"><button data-mode="pkt" class="${S.mode=='pkt'?'on':''}">Treffpunkt</button><button data-mode="rask" class="${S.mode=='rask'?'on':''}">Rask treff/bom</button></div>
@@ -261,24 +270,21 @@ function vStand(){
         ${S.mode=='pkt'?`<label class="row note" style="gap:4px;margin-left:auto"><input type="checkbox" data-act="prevtog" ${S.showPrev?'checked':''}> Vis forrige</label>`:''}
       </div>
       ${S.edit?`<div class="row"><button class="btn pri" data-act="saveEdit" ${done?'':'disabled'}>Lagre rettet serie</button><button class="btn" data-act="cancelEdit">Avbryt</button></div>`:''}
-      ${sg&&S.mode=='pkt'?`<div class="adv"><b>Siktejustering${S.cur.length?'':' (forrige serie)'}:</b> ${sg.txt} ${sg.mv} <span class="note">Veiledning, ${a.click||2.5} mm per knepp.</span></div>`:''}
+      ${sg&&S.mode=='pkt'?`<div class="adv"><b>Siktejustering${S.cur.length?'':' (forrige serie)'}:</b> ${sg.txt} ${sg.mv} <span class="note">Veiledning, ${String(a.click||2.5).replace('.',',')} mm per knepp.</span></div>`:''}
     </div>
    </div>
    <div class="stack">
-    <div class="card">
-      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Mattid</h2><span class="timer${matRun?' run':''}" id="timer">${matTxt}</span></div>
-      <div class="grid2" style="margin-top:8px">
-        <button class="btn big ${matRun?'':'pri'}" data-act="matIn" ${matRun?'disabled':''}>Inn på matta</button>
-        <button class="btn big" data-act="matOut" ${matRun?'':'disabled'}>Ut av matta</button>
-      </div>
-      <p class="note" style="margin:8px 0 0">Tiden til siste skudd lagres med serien. Trykker du «Ut av matta» etterpå, lagres også hele tiden på matta.</p>
+    <div class="card row" style="justify-content:space-between;padding:10px 12px">
+      <div><h2 style="margin:0;font-size:18px">Mattid</h2><span class="note">${S.mat.start&&S.mat.stopped?'stoppet':'til siste skudd lagres med serien'}</span></div>
+      <span class="timer${matRun?' run':''}" id="timer">${matTxt}</span>
+      ${matRun?`<button class="btn big" data-act="matOut" style="min-width:150px">Ut av matta</button>`:`<button class="btn big pri" data-act="matIn" style="min-width:150px">Inn på matta</button>`}
     </div>
-    <div class="card">
-      <h2>Vind</h2>
-      <div class="wind">${WD.map((w,i)=>`<button data-wd="${i}" class="${S.wind.d===i?'on':''}" title="Vind ${WDN[i]}">${w}</button>`).join('')}<button data-wd="-1" class="${S.wind.d==null?'on':''}" title="Ingen vind registrert" style="width:auto;padding:0 10px;font-size:15px">Ingen</button></div>
+    <details class="card" id="more" ${S.more?'open':''}>
+      <summary><b>Vind og kommentar</b> <span class="note">${S.wind.d!=null?'vind '+WDN[S.wind.d]+(S.wind.s?' · '+['','svak','middels','sterk'][S.wind.s]:''):'valgfritt'}${S.note?' · 💬':''}</span></summary>
+      <div class="wind" style="margin-top:10px">${WD.map((w,i)=>`<button data-wd="${i}" class="${S.wind.d===i?'on':''}" title="Vind ${WDN[i]}">${w}</button>`).join('')}<button data-wd="-1" class="${S.wind.d==null?'on':''}" title="Ingen vind registrert" style="width:auto;padding:0 10px;font-size:15px">Ingen</button></div>
       <div class="seg" style="margin-top:8px">${['Stille','Svak','Middels','Sterk'].map((w,i)=>`<button data-ws="${i}" class="${S.wind.s==i?'on':''}">${w}</button>`).join('')}</div>
       <label class="f" style="margin-top:10px">Kommentar til serien<input type="text" id="note" value="${esc(S.note)}" placeholder="F.eks. puls, tempo, stress"></label>
-    </div>
+    </details>
     <div class="card">
       <h2>Serier i dag <span class="sub">${esc(a.name.split(' ')[0])}</span></h2><p class="note" style="margin:-4px 0 6px">Hvit = treff, svart = bom, stripet = ikke avfyrt. Øverste tid er til siste skudd, nederste er hele tiden på matta.</p>
       ${list.length?`<table><tr><th>#</th><th>Type</th><th>Treff</th><th class="num">Mattid</th><th></th></tr>${list.map((x,i)=>`<tr${S.edit==x.id?' style="background:var(--sel)"':''}><td>${i+1}</td><td><span class="tag ${x.ph=='konk'?'renn':''}">${PH[x.ph]}</span> <span class="tag ${x.pos}">${x.pos}</span>${x.note?` <span title="${esc(x.note)}">💬</span>`:''}</td><td>${dots(x.shots,x.pos,'sm')}</td><td class="num">${fmtT(x.last)}${x.mat?'<br><span class="note">'+fmtT(x.mat)+'</span>':''}</td><td><button class="btn sm" data-editser="${x.id}">Rett</button></td></tr>`).join('')}</table>`:`<p class="empty">Ingen serier ennå.</p>`}
@@ -323,6 +329,21 @@ function tgPt(e){const svg=$('#tg');const p=svg.createSVGPoint();p.x=e.clientX;p
     if(m){if(!S.edit&&S.lastSaved&&S.cur.length==5){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.shots=S.cur.map(q=>({...q}));save()}}render()}});
 }
 
+function vQuick(){
+  const n=D.qn||2,t=S.qt||'tren';const known=[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb'));
+  const last=ses();
+  $('#main').innerHTML=`<div class="card stack" style="max-width:560px;margin:0 auto;gap:14px">
+    <h2 style="margin:0">Ny økt i dag</h2>
+    <div class="seg red"><button data-qt="tren" class="${t=='tren'?'on':''}">Trening</button><button data-qt="renn" class="${t=='renn'?'on':''}">Renn</button></div>
+    <div><div class="note" style="margin-bottom:6px">Hvor mange utøvere skal du følge?</div>
+      <div class="qn">${[1,2,3,4,5,6].map(k=>`<button data-qn="${k}" class="${k==n?'on':''}">${k}</button>`).join('')}</div></div>
+    <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>`<label class="f">Utøver ${k+1}<input type="text" data-qname="${k}" list="knownAth" value="${esc((S.qnames||[])[k]||'')}" placeholder="Navn (kan stå tomt)"></label>`).join('')}</div>
+    <datalist id="knownAth">${known.map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist>
+    <button class="btn big pri" data-act="qstart">Start på standplass</button>
+    ${last?`<button class="btn" data-act="qcont">Fortsett med «${esc(last.name)}»</button>`:''}
+    <p class="note" style="margin:0">Navn du har brukt før, foreslås mens du skriver. Antallet huskes til neste gang. Vil du sette opp skiver og startliste for en hel gruppe, gjør du det under <b>Økter</b>.</p>
+  </div>`;
+}
 function vOekt(){
   const L=[...D.ses].sort((a,b)=>a.date.localeCompare(b.date));const t=today();
   const nxt=L.find(x=>x.date>=t);
@@ -405,12 +426,21 @@ document.addEventListener('click',e=>{
   if(d.wd){S.wind.d=+d.wd<0?null:+d.wd;render();return}
   if(d.ws){S.wind.s=+d.ws;render();return}
   if(d.rf){S.rf=d.rf;render();return}
+  if(d.qn){D.qn=+d.qn;save();render();return}
+  if(d.qt){S.qt=d.qt;render();return}
   if(d.ra){S.rAid=d.ra;render();return}
   if(d.nt){document.querySelectorAll('#ntype button').forEach(x=>x.classList.toggle('on',x==b));return}
   if(d.open){D.cur=d.open;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
   if(d.editser){const x=D.ser.find(q=>q.id==d.editser);S.edit=x.id;S.cur=x.shots.map(q=>({...q}));S.pos=x.pos;S.ph=x.ph;S.mode=x.shots.some(q=>!q.skip&&!q.q)?'pkt':'rask';render();scrollTo(0,0);return}
   if(d.delath){const a=ath(d.delath);if(!confirm(`Slette ${a.name}? Seriene til utøveren slettes også.`))return;D.ath=D.ath.filter(x=>x.id!=a.id);D.ser=D.ser.filter(x=>x.aid!=a.id);D.ses.forEach(z=>z.parts=z.parts.filter(p=>p!=a.id));save();render();return}
   const A=d.act;if(!A)return;
+  if(A=='quick'){S.view='quick';render();scrollTo(0,0);return}
+  if(A=='qcont'){S.view='stand';S.aid=null;S.ph=null;save();render();return}
+  if(A=='qstart'){const n=D.qn||2,type=S.qt||'tren',ids=[];
+    for(let k=0;k<n;k++){const nm=((S.qnames||[])[k]||'').trim()||('Utøver '+(k+1));let a=D.ath.find(x=>x.name.toLowerCase()==nm.toLowerCase());
+      if(!a){a={id:uid(),name:nm,grp:'',hand:'H',click:2.5};D.ath.push(a)}if(!ids.includes(a.id))ids.push(a.id)}
+    const z={id:uid(),type,name:(type=='renn'?'Renn ':'Trening ')+fmtD(today()),date:today(),skiver:ids.length,parts:ids,skive:{},start:{}};ids.forEach((a,i)=>z.skive[a]=i+1);
+    D.ses.push(z);D.cur=z.id;save();Object.assign(S,{view:'stand',aid:ids[0],ph:null,cur:[],edit:null,lastSaved:null,qnames:[]});render();scrollTo(0,0);return}
   if(A=='prevA'||A=='nextA'){const P=parts(s),i=P.findIndex(x=>x.id==S.aid)+(A=='nextA'?1:-1);if(P[i])switchAth(P[i].id);return}
   if(A=='qhit'||A=='qmiss'){addShot(A=='qhit'?{x:0,y:0,q:1}:{x:79,y:79,q:1});return}
   if(A=='skip'){const k=S.cur.filter(q=>q.skip).length;if(k>=2){toast('Høyst to skudd uten treffpunkt per serie');return}addShot({skip:1});return}
@@ -447,7 +477,8 @@ document.addEventListener('change',e=>{
   if(d.stnr){s.start[d.stnr]=t.value===''?null:+t.value;save();return}
   if(d.af){const a=ath(d.id);a[d.af]=d.af=='click'?Math.max(.5,+t.value||2.5):t.value;save();return}
 });
-document.addEventListener('input',e=>{if(e.target.id=='note')S.note=e.target.value});
+document.addEventListener('input',e=>{if(e.target.id=='note')S.note=e.target.value;if(e.target.dataset.qname!=null){(S.qnames=S.qnames||[])[+e.target.dataset.qname]=e.target.value}});
+document.addEventListener('toggle',e=>{if(e.target.id=='more')S.more=e.target.open},true);
 
 function switchAth(id){
   if(S.cur.length&&S.cur.length<5&&!S.edit&&!confirm('Serien er ikke fullført. Forkaste de skuddene som er registrert?'))return;
@@ -465,6 +496,7 @@ function impStart(s){
 }
 function tick(){clearInterval(tick.h);tick.h=setInterval(()=>{const el=$('#timer');if(!S.mat.start||S.mat.stopped||!el){clearInterval(tick.h);return}el.textContent=fmtT((Date.now()-S.mat.start)/1000)},250)}
 window.addEventListener('beforeunload',e=>{if(S.cur.length&&S.cur.length<5){e.preventDefault();e.returnValue=''}});
+if(!D.ses.some(z=>z.date==today()))S.view='quick';
 render();
 </script>
 </body>
