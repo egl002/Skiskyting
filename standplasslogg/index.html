@@ -145,6 +145,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 30%;min-height:44px;border-top:1px solid var(--line);margin-top:-1px}
 #upd{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:8;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--acc);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px #0008;font-weight:600}#upd[hidden]{display:none}
 .upi{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.upi.due{border-color:var(--acc);background:var(--accsoft)}.upw{font-weight:700;font-size:18px}.upcd{font-weight:700;color:var(--acc);white-space:nowrap;text-align:right}
+.qlrow{border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .kitem{width:100%;cursor:pointer;color:var(--ink);font:inherit;text-align:left}.kitem:hover{background:var(--hover)}
 .bkchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;cursor:pointer;min-height:36px;background:var(--panel)}
 .bkchip.on{background:var(--hover);color:var(--ink);border-color:var(--mute);font-weight:600}
@@ -173,7 +174,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=18;   // samme tall som i sw.js (standplasslogg-18). Øk begge ved hver endring.
+const APPV=19;   // samme tall som i sw.js (standplasslogg-19). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -552,10 +553,11 @@ function qLForm(){
   const A=[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb'));
   if(!A.length)return '<p class="note" style="margin:0">Legg til utøverne først, under <b>Utøvere</b>.</p>';
   const on=a=>A.length==1||(S.qla?S.qla.includes(a.id):a.sport=='langrenn');
-  return `<div><div class="note" style="margin-bottom:6px">Hvem skal gå?</div><div class="row" style="gap:8px">${A.map(a=>`<label class="chip" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-qla="${a.id}" ${on(a)?'checked':''} style="width:20px;height:20px">${esc(a.name)}</label>`).join('')}</div></div>
-   <div class="g2"><label class="kl">Dato<input type="date" id="qlDato" value="${today()}"></label><label class="kl">Starttid<input type="time" id="qlTid"></label></div>
+  return `<div class="g2"><label class="kl">Dato<input type="date" id="qlDato" value="${today()}"></label><label class="kl">Sted<input type="text" id="qlSted" placeholder="Geilo skistadion"></label></div>
    <label class="kl">Arrangement<input type="text" id="qlNavn" placeholder="F.eks. Geilo-karusellen"></label>
-   <div class="g2"><label class="kl">Distanse<input type="text" id="qlDist" placeholder="5 km"></label><label class="kl">Sted<input type="text" id="qlSted" placeholder="Geilo skistadion"></label></div>
+   <div><div class="note" style="margin-bottom:6px">Hvem skal gå? Hver kan ha sin egen starttid og distanse.</div><div class="stack" style="gap:8px">${A.map(a=>`<div class="qlrow">
+     <label class="row" style="gap:8px;cursor:pointer;flex-wrap:nowrap;min-width:0"><input type="checkbox" data-qla="${a.id}" ${on(a)?'checked':''} style="width:22px;height:22px;flex:none"><b style="overflow:hidden;text-overflow:ellipsis">${esc(a.name)}</b>${a.grp?`<span class="sub">${esc(a.grp)}</span>`:''}</label>
+     <div class="g2" style="margin-top:4px"><label class="kl">Starttid<input type="time" id="qlT_${a.id}"></label><label class="kl">Distanse<input type="text" id="qlD_${a.id}" placeholder="5 km"></label></div></div>`).join('')}</div></div>
    <div><div class="kl">Stilart</div><div class="row" style="gap:6px">${[['skøyting','Skøyting'],['klassisk','Klassisk']].map(([v,l])=>`<button type="button" class="btn sm${S.qls==v?' on':''}" data-qls="${v}">${l}</button>`).join('')}</div></div>
    <button class="btn big pri" data-act="qlSave">Lagre rennet</button>
    <p class="note" style="margin:0">Rennet ligger øverst på startsiden med nedtelling til start. Etter start trykker du «Legg inn resultat».</p>`;
@@ -975,8 +977,8 @@ document.addEventListener('click',e=>{
   if(A=='qcont'){S.view='stand';S.aid=null;S.ph=null;save();render();return}
   if(A=='qlSave'){const ids=[...document.querySelectorAll('[data-qla]')].filter(x=>x.checked).map(x=>x.dataset.qla);if(D.ath.length==1&&!ids.length)ids.push(D.ath[0].id);
     if(!ids.length){toast('Velg hvem som skal gå');return}const v=id=>($('#'+id).value||'').trim();
-    const base={dato:v('qlDato')||today(),art:'langrenn',navn:v('qlNavn'),distanse:v('qlDist'),sted:v('qlSted'),starttid:v('qlTid'),stilart:S.qls||''};
-    ids.forEach((aid,k)=>{const a=ath(aid),r={...base,klasse:a.grp||'',mt:Date.now()};Object.keys(r).forEach(q=>{if(r[q]==='')delete r[q]});KO(aid).renn['r'+Date.now().toString(36)+k]=r});
+    const base={dato:v('qlDato')||today(),art:'langrenn',navn:v('qlNavn'),sted:v('qlSted'),stilart:S.qls||''};
+    ids.forEach((aid,k)=>{const a=ath(aid),r={...base,starttid:v('qlT_'+aid),distanse:v('qlD_'+aid),klasse:a.grp||'',mt:Date.now()};Object.keys(r).forEach(q=>{if(r[q]==='')delete r[q]});KO(aid).renn['r'+Date.now().toString(36)+k]=r});
     S.qls=null;S.qla=null;save();render();toTop();toast('Rennet er lagt inn for '+ids.map(i=>ath(i).name).join(' og '));return}
   if(A=='qstart'){const n=D.qn||2;startSes(S.qt||'tren',Array.from({length:n},(_,k)=>(S.qnames||[])[k]||''),Array.from({length:n},(_,k)=>(S.qdirs||[])[k]||null),Array.from({length:n},(_,k)=>(S.qbukk||[])[k]??null));return}
   if(A=='tsave'){D.tpls=D.tpls||[];const n=D.qn||2;const nm=$('#tplName').value.trim()||((S.qt=='renn'?'Renn':'Trening')+' · '+n+' utøvere');const names=Array.from({length:n},(_,k)=>((S.qnames||[])[k]||'').trim());const dirs=Array.from({length:n},(_,k)=>qDir(k));const bukk=Array.from({length:n},(_,k)=>qBukk(k));
