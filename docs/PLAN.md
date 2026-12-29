@@ -377,8 +377,8 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 
 - **Ny økt i dag (hurtigstart):** velg trening eller renn og hvor mange utøvere du skal følge (oftest 2, antallet huskes). Navn kan stå tomt eller hentes fra tidligere. Appen åpner her når det ikke finnes noen økt i dag.
 - **Maler:** lagre et oppsett (trening/renn, antall, navn og skyteretning per utøver) som mal. Retningen settes på utøverne når økta startes fra malen. Den første blir den **faste malen** og fyller ut skjemaet av seg selv når appen åpnes uten en økt for i dag. Hver mal har en Start-knapp, og en annen mal kan gjøres fast.
-- **Enkel standplass:** med 1–4 utøvere vises de som store faner øverst. Trening har ikke eget fasevalg. Mattid er én knapp, og vind og kommentar ligger sammenfoldet.
-- **Standplass:** velg utøver med piler eller startnummer/skive-knapper. Velg innskyting/konkurranse (renn) eller trening, og liggende/stående.
+- **Enkel standplass:** med 1–4 utøvere vises de som store faner øverst. Mattid er én knapp, og vind og kommentar ligger sammenfoldet.
+- **Standplass:** velg utøver med piler eller startnummer/skive-knapper. Velg innskyting eller konkurranse (renn), innskyting eller trening (trening), og liggende/stående. Begge starter på innskyting.
 - **Treffpunkt:** trykk på blinken der skuddet traff. Treff regnes ut fra treffområdet: Ø45 mm liggende og Ø115 mm stående. Et skudd kan dras på plass før du slipper. Forrige serie vises blått.
 - **Forstørr:** viser serien som pågår, eller den siste lagrede, i fullskjerm. Bildet er zoomet inn på skuddene, med treff og bom, antall treff og siktejustering. Praktisk når utøveren skal se treffbildet.
 - **Skill på form** (på som standard, kan slås av under Utøvere → Visning): treff vises som sirkel og bom som firkant, i blinken, skuddrekka og forstørret visning, fordi sollys vasker ut farger.

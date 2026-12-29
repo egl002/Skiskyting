@@ -170,6 +170,7 @@ function example(){
     ser.push({id:uid(),sid:s.id,aid:a.id,ph,pos,shots,t,last:+(18+rnd()*14).toFixed(0),mat:+(26+rnd()*16).toFixed(0),wind:(()=>{const st=Math.floor(rnd()*3);return{d:Math.floor(rnd()*8),s:st,ms:rnd()<.5?+(st*1.6+rnd()*1.2).toFixed(1):null}})(),note:''})};
   ath.forEach((a,i)=>{
     const t1=new Date(iso(-7)+'T18:00').getTime()+i*60000;
+    mk(ses[0],a,'inn','L',t1-600000);mk(ses[0],a,'inn','S',t1-300000);
     for(let k=0;k<6;k++)mk(ses[0],a,'tren',k%2?'S':'L',t1+k*300000);
     const t2=new Date(iso(-2)+'T10:00').getTime()+i*60000;
     mk(ses[1],a,'inn','L',t2);mk(ses[1],a,'inn','L',t2+60000);mk(ses[1],a,'inn','S',t2+120000);mk(ses[1],a,'inn','S',t2+180000);
@@ -192,7 +193,12 @@ const parts=s=>s.parts.map(ath).filter(Boolean).sort((a,b)=>(s.type=='renn'?(s.s
 const serOf=(sid,aid)=>D.ser.filter(x=>x.sid==sid&&x.aid==aid).sort((a,b)=>a.t-b.t);
 const isHit=(sh,pos)=>!sh.skip&&Math.hypot(sh.x,sh.y)<=R[pos];
 const hits=x=>x.shots.filter(s=>isHit(s,x.pos)).length;
-function defPh(){return ses().type=='renn'?'inn':'tren'}
+// Begge økttyper starter med innskyting. Renn: innskyting/konkurranse. Trening: innskyting/trening.
+const PHS=t=>t=='renn'?['inn','konk']:['inn','tren'];
+const MAINPH=t=>t=='renn'?'konk':'tren';
+function defPh(){return 'inn'}
+const rfOpts=t=>[MAINPH(t),'inn','alle'];
+const rfOf=s=>rfOpts(s.type).includes(S.rf)?S.rf:MAINPH(s.type);
 function ask(msg,ok,fn){const w=$('#ask');w.querySelector('p').textContent=msg;const b=w.querySelector('[data-ok]');b.textContent=ok;w.hidden=false;b.focus();
   w.onclick=e=>{if(e.target.dataset.ok!=null){w.hidden=true;fn()}else if(e.target.dataset.no!=null||e.target==w)w.hidden=true}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)}
@@ -270,7 +276,7 @@ function vStand(){
   const s=ses(),P=parts(s);
   if(!P.length){$('#main').innerHTML=`<div class="card empty">Ingen utøvere i denne økta. Legg dem til under <b>Økter</b>.</div>`;return}
   if(!S.aid||!s.parts.includes(S.aid))S.aid=P[0].id;
-  if(!S.ph||(s.type=='renn'&&S.ph=='tren')||(s.type!='renn'&&S.ph!='tren'))S.ph=defPh();
+  if(!S.ph||!PHS(s.type).includes(S.ph))S.ph=defPh();
   const a=ath(S.aid),idx=P.findIndex(x=>x.id==a.id),list=serOf(s.id,a.id);
   const prev=S.edit?null:[...list].reverse().find(x=>x.pos==S.pos);
   // Tidligere serier i samme fase og stilling i denne økta (ikke den som vises nå).
@@ -300,7 +306,7 @@ function vStand(){
    <div class="stack">
     <div class="card stack" style="gap:10px">
       ${S.edit?`<div class="edit-flag">Retter en lagret serie. Dra skudd for å flytte dem, eller trykk på et nummer for å slette det og legg inn et nytt. Lagre når serien har fem skudd.</div>`:''}
-      ${s.type=='renn'?`<div class="seg red">${['inn','konk'].map(p=>`<button data-ph="${p}" class="${S.ph==p?'on':''}">${PH[p]}</button>`).join('')}</div>`:''}
+      <div class="seg red">${PHS(s.type).map(p=>`<button data-ph="${p}" class="${S.ph==p?'on':''}">${PH[p]}</button>`).join('')}</div>
       <div class="seg">${['L','S'].map(p=>`<button data-pos="${p}" class="${S.pos==p?'on':''}">${POS[p]}</button>`).join('')}</div>
       <div class="row" style="justify-content:space-between">
         <div class="seg" style="flex:1;max-width:320px"><button data-mode="pkt" class="${S.mode=='pkt'?'on':''}">Treffpunkt</button><button data-mode="rask" class="${S.mode=='rask'?'on':''}">Rask treff/bom</button></div>
@@ -437,7 +443,7 @@ function liveCard(s){
 function vLive(){
   const s=ses();const now=Date.now();
   const P=parts(s);
-  const cards=P.map(a=>{const L=serOf(s.id,a.id).filter(x=>s.type!='renn'||x.ph=='konk');
+  const cards=P.map(a=>{const L=serOf(s.id,a.id).filter(x=>x.ph==MAINPH(s.type));
     const bom=L.reduce((t,x)=>t+5-hits(x),0);
     return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${s.type=='renn'&&s.start[a.id]?`<span class="sub">#${s.start[a.id]}</span> `:''}${esc(a.name)}</h2>
       <span class="note">${L.length?`${L.length} ${L.length==1?'skyting':'skytinger'} · <b style="color:var(--ink)">${bom} bom</b>`:'ikke skutt ennå'}</span></div>
@@ -446,7 +452,7 @@ function vLive(){
         ${dots(x.shots,x.pos,'',-1,false,a.dir)}<b>${hits(x)}/5</b><span class="note">${fresh?'nå':new Date(x.t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</span></div>`}).join('')}</div>`}).join('');
   $('#main').innerHTML=`<div class="stack" style="max-width:720px;margin:0 auto">
     <div class="row" style="justify-content:space-between"><button class="btn" data-view="stand">‹ Tilbake til standplass</button><span class="note">Oppdatert ${new Date().toLocaleTimeString('nb-NO')}</span></div>
-    <div class="adv"><b>Slik ser det ut for følgerne.</b> Visningen oppdateres av seg selv. ${s.type=='renn'?'Bare konkurranseserier vises, ikke innskyting. ':''}Treffpunkt, kommentarer og siktejustering deles ikke. I den ferdige løsningen får du en lenke å dele, og den slutter å virke når økta er over.</div>
+    <div class="adv"><b>Slik ser det ut for følgerne.</b> Visningen oppdateres av seg selv. Bare ${s.type=='renn'?'konkurranseserier':'treningsserier'} vises, ikke innskyting. Treffpunkt, kommentarer og siktejustering deles ikke. I den ferdige løsningen får du en lenke å dele, og den slutter å virke når økta er over.</div>
     <h2 style="font-size:24px">${esc(s.name)} <span class="tag" style="background:var(--acc);color:#fff;border-color:var(--acc)">LIVE</span></h2>
     ${cards||'<div class="card empty">Ingen utøvere.</div>'}</div>`;
 }
@@ -506,7 +512,7 @@ function vAth(){
 }
 
 function vRes(){
-  const s=ses(),f=s.type!='renn'&&S.rf!='alle'?'tren':(S.rf=='tren'?'konk':S.rf);
+  const s=ses(),f=rfOf(s);
   const pick=x=>f=='alle'||x.ph==f;
   const st=(arr,pos)=>{const L=arr.filter(x=>x.pos==pos);const sh=L.length*5,h=L.reduce((t,x)=>t+hits(x),0);return{n:L.length,sh,h,p:sh?Math.round(h/sh*100):null}};
   const cell=o=>o.p==null?'<td class="num note">–</td>':`<td class="num"><div class="row" style="gap:6px;justify-content:flex-end;flex-wrap:nowrap"><div class="bar" style="width:60px"><i style="width:${o.p}%"></i></div><b style="white-space:nowrap">${o.p} %</b></div><span class="note">${o.h}/${o.sh}</span></td>`;
@@ -522,7 +528,7 @@ function vRes(){
     <p class="note" style="margin:0 0 8px">Konkurranseskyting fra renn: liggende <b>${k.p??'–'} %</b> (${k.h}/${k.sh}), stående <b>${k2.p??'–'} %</b> (${k2.h}/${k2.sh}). Innskyting og trening står i lista, men er ikke med i disse tallene.</p>
     <table class="hist"><tr><th>Økt</th><th>Serier</th></tr>${bySes.map(z=>`<tr><td><b>${esc(z.name)}</b><br><span class="note">${fmtD(z.date)}</span></td><td>${all.filter(x=>x.sid==z.id).sort((a,b)=>a.t-b.t).map(x=>`<div class="row" style="gap:6px;margin:2px 0"><span class="tag ${x.ph=='konk'?'renn':''}" style="min-width:86px">${PH[x.ph]}</span><span class="tag ${x.pos}">${x.pos}</span>${dots(x.shots,x.pos,'sm',-1,false,ra.dir)}${x.wind&&x.wind.d!=null?`<span class="note" title="Vind ${WDN[x.wind.d]}">${WD[x.wind.d]}${'·'.repeat(x.wind.s)}${x.wind.ms!=null?' '+msTxt(x.wind.ms):''}</span>`:''}${x.note?`<span class="note">💬 ${esc(x.note)}</span>`:''}</div>`).join('')}</td></tr>`).join('')}</table></div>`}
   $('#main').innerHTML=`<div class="stack"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${esc(s.name)}</h2>
-    <div class="seg rseg">${(s.type=='renn'?['konk','inn','alle']:['tren','alle']).map(p=>`<button data-rf="${p}" class="${f==p?'on':''}">${p=='alle'?'Alle':PH[p]}</button>`).join('')}</div></div>
+    <div class="seg rseg">${rfOpts(s.type).map(p=>`<button data-rf="${p}" class="${f==p?'on':''}">${p=='alle'?'Alle':PH[p]}</button>`).join('')}</div></div>
     <div style="overflow-x:auto"><table><tr><th>Utøver</th><th class="num">Liggende</th><th class="num">Stående</th><th class="num">Totalt</th><th class="num" title="Snitt fra inn på matta til siste skudd">Mattid</th></tr>${rows}</table></div>
     <div class="row" style="margin-top:10px"><button class="btn" data-act="copyRes">Kopier som tekst</button></div></div>${hist}</div>`;
 }
@@ -594,7 +600,7 @@ document.addEventListener('click',e=>{
     const csv=rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n');
     const o=$('#csvOut');o.hidden=false;o.value=csv;o.select();navigator.clipboard?.writeText(csv).then(()=>toast('CSV er kopiert. Lim inn i Excel.'),()=>toast('Merk teksten og kopier den'));return}
   if(A=='reset'){ask('Erstatte alt på denne enheten med eksempeldata?','Erstatt',()=>{D=example();save();Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render()});return}
-  if(A=='copyRes'){const lines=[s.name+' · '+fmtD(s.date)];parts(s).forEach(a=>{const L=serOf(s.id,a.id).filter(x=>S.rf=='alle'||s.type!='renn'||x.ph==S.rf);lines.push(a.name+': '+L.map(x=>x.pos+' '+hits(x)+'/5').join(', '))});
+  if(A=='copyRes'){const lines=[s.name+' · '+fmtD(s.date)];parts(s).forEach(a=>{const L=serOf(s.id,a.id).filter(x=>rfOf(s)=='alle'||x.ph==rfOf(s));lines.push(a.name+': '+L.map(x=>x.pos+' '+hits(x)+'/5').join(', '))});
     navigator.clipboard?.writeText(lines.join('\n')).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'));return}
 });
 document.addEventListener('change',e=>{
