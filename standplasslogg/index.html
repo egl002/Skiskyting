@@ -494,6 +494,7 @@ function startSes(type,names,dirs=[],bukk=[]){
 function vQuick(){
   D.tpls=D.tpls||[];
   if(S.qnames==null){const d=D.tpls.find(t=>t.def);if(d)applyTpl(d);else S.qnames=[]}
+  const QMAX=D.ath.length?Math.min(D.ath.length,12):6;if((D.qn||2)>QMAX)D.qn=QMAX;   // ikke flere valg enn utøvere som er lagt inn
   const n=D.qn||2,t=S.qt||'tren';
   const tl=D.tpls.map(x=>`<div class="item${x.def?' cur':''}"><div style="flex:1"><b>${esc(x.name)}</b> ${x.def?'<span class="tag" style="color:var(--ok);border-color:var(--ok)">Fast</span>':''}<div class="note">${x.type=='renn'?'Renn':'Trening'} · ${x.names.map((q,k)=>esc(q||'–')+' '+((x.dirs||[])[k]=='HV'?'←':'→')+((x.bukk||[])[k]?' (bukk)':'')).join(', ')}</div></div>
     <button class="btn pri" data-tstart="${x.id}">Start</button><button class="btn sm" data-tmenu="${x.id}" aria-label="Mer for ${esc(x.name)}">⋯</button></div>
@@ -504,8 +505,8 @@ function vQuick(){
   <div class="card stack" style="gap:14px">
     <h2 style="margin:0">Ny økt i dag</h2>
     <div class="seg red"><button data-qt="tren" class="${t=='tren'?'on':''}">Trening</button><button data-qt="renn" class="${t=='renn'?'on':''}">Renn</button></div>
-    <div><div class="note" style="margin-bottom:6px">Hvor mange utøvere skal du følge?</div>
-      <div class="qn">${[1,2,3,4,5,6].map(k=>`<button data-qn="${k}" class="${k==n?'on':''}">${k}</button>`).join('')}</div></div>
+    ${QMAX<2?'':`<div><div class="note" style="margin-bottom:6px">Hvor mange utøvere skal du følge?</div>
+      <div class="qn">${Array.from({length:QMAX},(_,i)=>i+1).map(k=>`<button data-qn="${k}" class="${k==n?'on':''}">${k}</button>`).join('')}</div></div>`}
     <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>{const dr=qDir(k);return `<div class="f"><label for="qn${k}">Utøver ${k+1}</label><div class="row" style="flex-wrap:nowrap">${qField(k,known)}<button class="btn" data-qdir="${k}" style="min-width:0;flex:none;padding:8px 10px" title="Skyteretning">${dr=='HV'?'← Fra høyre':'→ Fra venstre'}</button><button class="bkchip${qBukk(k)?' on':''}" data-qbk="${k}" aria-pressed="${qBukk(k)}" title="Bukk som standard">${qBukk(k)?'✓ ':''}Bukk</button></div></div>`}).join('')}</div>
     <datalist id="knownAth">${known.map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist>
     <button class="btn big pri" data-act="qstart">Start på standplass</button>
