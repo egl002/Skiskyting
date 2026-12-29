@@ -24,6 +24,7 @@
 .card,header,nav.tabs{background-image:repeating-linear-gradient(135deg,var(--stripe) 0 1px,transparent 1px 26px)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
+html{overscroll-behavior-y:none;scrollbar-gutter:stable}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;margin:0;line-height:1.1}
@@ -136,6 +137,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 .skirow{border:1px solid var(--line);border-radius:12px;padding:8px}.match{border:1px solid var(--line);border-radius:12px;padding:8px}
 .kob{min-height:54px;line-height:1.2}.kob.on{background:var(--accsoft);border-color:var(--acc);color:var(--ink);font-weight:700}.kob.out{opacity:.55}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 30%;min-height:44px;border-top:1px solid var(--line);margin-top:-1px}
+#upd{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:8;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--acc);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px #0008;font-weight:600}#upd[hidden]{display:none}
 .kitem{width:100%;cursor:pointer;color:var(--ink);font:inherit;text-align:left}.kitem:hover{background:var(--hover)}
 .bkchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px;cursor:pointer;min-height:36px;background:var(--panel)}
 .bkchip.on{background:var(--hover);color:var(--ink);border-color:var(--mute);font-weight:600}
@@ -159,10 +161,12 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
   <button data-view="ski"><b>❄</b>Skitest</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div id="upd" hidden><span>Ny versjon av appen er klar.</span><button class="btn pri sm" data-act="updNow">Oppdater nå</button></div>
 <div id="zoom" hidden></div>
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
+const APPV=11;   // samme tall som i sw.js (standplasslogg-11). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -602,6 +606,7 @@ function vAth(){
     <div class="row"><button class="btn" data-act="backup">Lagre sikkerhetskopi</button><label class="btn" style="cursor:pointer">Gjenopprett fra fil<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
     <h3>Dele med en annen telefon</h3><p class="note" style="margin:0 0 6px">Den andre lagrer en sikkerhetskopi og sender fila til deg, for eksempel på Messenger, SMS eller e-post. Trykk «Slå sammen med fil»: nye økter, serier og renn legges til, rettede serier og notater oppdateres, og det som er slettet der, slettes her. Alt annet du har, beholdes. Første gang bør den ene gjenopprette den andres kopi, så dere har de samme utøverne.</p>
     <div class="row"><label class="btn pri" style="cursor:pointer">Slå sammen med fil<input type="file" id="mergeIn" accept=".json,application/json" hidden></label></div>
+    <p class="note" style="margin:12px 0 6px">Versjon ${APPV}. Appen ser selv etter oppdateringer når du åpner den.</p><div class="row"><button class="btn sm" data-act="chkUpd">Se etter oppdatering</button></div>
     <textarea id="csvOut" hidden readonly style="margin-top:8px;font-size:12px;min-height:140px"></textarea></div>
   </div></div>`;
 }
@@ -871,7 +876,7 @@ function vRes(){
 /* ---------- hendelser ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-act]');if(!b)return;const d=b.dataset;const s=ses();
-  if(d.view){S.view=d.view;S.kf=null;render();scrollTo(0,0);return}
+  if(d.view){S.view=d.view;S.kf=null;render();scrollTo(0,0);requestAnimationFrame(()=>scrollTo(0,0));return}
   if(skiClick(d))return;
   if(kClick(d))return;
   if(d.aid){switchAth(d.aid);return}
@@ -943,6 +948,8 @@ document.addEventListener('click',e=>{
     const csv=rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n');
     const o=$('#csvOut');o.hidden=false;o.value=csv;o.select();navigator.clipboard?.writeText(csv).then(()=>toast('CSV er kopiert. Lim inn i Excel.'),()=>toast('Merk teksten og kopier den'));return}
   if(A=='reset'){ask('Erstatte alt på denne enheten med eksempeldata?','Erstatt',()=>{D=example();save();Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render()});return}
+  if(A=='updNow'){updNow();return}
+  if(A=='chkUpd'){chkUpd(true);return}
   if(A=='backup'){const blob=new Blob([JSON.stringify({app:'standplasslogg',v:1,saved:new Date().toISOString(),data:D},null,1)],{type:'application/json'});
     const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='standplasslogg-'+today()+'.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Sikkerhetskopi lagret');return}
   if(A=='wipe'){ask('Slette alt på denne enheten? Utøvere, økter, serier og renndagbok forsvinner.','Slett alt',()=>{D={ath:[],ses:[],ser:[],cur:null};save();Object.assign(S,{view:'quick',aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{},qnames:null});render()});return}
@@ -1132,7 +1139,16 @@ function tick(){clearInterval(tick.h);tick.h=setInterval(()=>{const el=$('#timer
 window.addEventListener('storage',e=>{if(e.key==KEY&&S.view=='live'){D=load();vLive()}});
 window.addEventListener('beforeunload',e=>{if((S.cur.length&&S.cur.length<5)||(S.drafts&&Object.keys(S.drafts).length)){e.preventDefault();e.returnValue=''}});
 if(!D.ses.some(z=>z.date==today()))S.view='quick';
-if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+// Oppdatering: se etter ny versjon når appen åpnes eller kommer fram igjen, og si fra
+async function chkUpd(manual){if(!window.isSecureContext&&!manual)return;
+  try{const t=await (await fetch('sw.js?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/standplasslogg-(\d+)/);const nv=m?+m[1]:0;
+    if(nv>APPV){$('#upd').hidden=false;return true}if(manual)toast('Du har nyeste versjon ('+APPV+')')}catch(e){if(manual)toast('Fikk ikke sjekket. Er du på nett?')}return false}
+function updNow(){$('#upd').querySelector('span').textContent='Oppdaterer …';
+  const go=()=>location.reload();if(!navigator.serviceWorker)return go();
+  navigator.serviceWorker.getRegistration().then(r=>r?r.update():null).catch(()=>{}).finally(()=>setTimeout(go,300))}
+{const k='standplasslogg-ver',old=+localStorage.getItem(k)||0;if(old&&old<APPV)setTimeout(()=>toast('Appen er oppdatert til versjon '+APPV),600);localStorage.setItem(k,APPV)}
+setTimeout(()=>chkUpd(),2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible')chkUpd()});setInterval(()=>chkUpd(),30*60000);
 render();
 </script>
 </body>
