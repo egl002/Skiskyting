@@ -704,6 +704,8 @@ function kListe(a){
      ${li('Følelse',r.folelse)}${li('Bra',r.bra)}${li('Øve på',r.ove)}${li('Trener/foresatt',r.obs)}
      <div class="row" style="margin-top:8px"><button class="btn sm" ${i.sid?`data-ksid="${i.sid}"`:`data-kedit="${i.key}"`}>${i.sid&&!i.key?'Legg til notater':'Endre'}</button></div></div></details>`}).join('')}</div>`;
 }
+const KI_PROMPT="Du skal lese skjermbildene jeg legger ved og lage data som kan importeres i appen «Standplasslogg». Bildene er resultatlister og resultatsider fra skiskytterrenn for utøveren {NAVN}{KLASSE}.\n\nSvar med KUN gyldig JSON, uten forklaring og uten ```-markering, i nøyaktig dette formatet:\n\n{\"app\":\"standplasslogg\",\"v\":1,\"saved\":\"ÅÅÅÅ-MM-DD\",\"data\":{\n \"ath\":[{\"id\":\"imp-ath\",\"name\":\"{NAVN}\"}],\n \"ses\":[],\"ser\":[],\n \"kort\":{\"imp-ath\":{\"renn\":{\n   \"imp-2025-12-13-beitostolen-sprint\":{\n     \"dato\":\"2025-12-13\",\"navn\":\"ASKO Cup Beitostølen\",\"klasse\":\"G13\",\"distanse\":\"Sprint\",\n     \"art\":\"skiskyting\",\"plass\":\"4\",\"tid\":\"13:42\",\"etter\":\"0:39\",\n     \"skyting\":[\n       {\"stilling\":\"liggende\",\"treff\":4,\"bom\":[2],\"skytetid\":\"28\",\"standtid\":\"35\"},\n       {\"stilling\":\"liggende\",\"treff\":5}\n     ],\n     \"obs\":\"Importert fra resultatliste\"\n   }\n }}}\n}}\n\nRegler:\n- \"name\" skal være nøyaktig «{NAVN}». Ikke ta med andre utøvere enn denne, selv om de står på bildene.\n- Ett objekt per renn under \"renn\". Nøkkelen skal være \"imp-\" + dato + \"-\" + kort navn med små bokstaver, a–z, tall og bindestrek (æ→ae, ø→o, å→a). Samme renn skal alltid få samme nøkkel, så det ikke blir dobbelt opp hvis det importeres to ganger.\n- \"dato\" er ÅÅÅÅ-MM-DD. Står bare dag og måned, bruk sesongen i overskriften: juli–desember hører til det første årstallet, januar–juni til det andre (sesong 2025–26: 13. des. = 2025-12-13, 8. feb. = 2026-02-08).\n- \"art\" er \"skiskyting\", eller \"langrenn\" for renn uten skyting (langrenn, løp, trail).\n- \"plass\", \"tid\" og \"etter\" er tekst slik de står (\"13:42\", \"0:39\"). Står ikke etter-tid, la feltet være ute (vinneren).\n- \"skyting\" er én oppføring per skyting i rekkefølge. \"stilling\" er \"liggende\" eller \"stående\". \"treff\" er et heltall 0–5 (5 minus antall bom). Står skytingen som «0+1», blir det treff 5 og 4.\n- Valgfritt per skyting, bare hvis det står på bildet: \"bom\" (hvilke blinker 1–5 som var bom, som tall), \"skytetid\" og \"standtid\" (tid på matta) i hele sekunder som tekst, \"forste\"/\"siste\" (true hvis bom på første/siste skudd), \"bukk\" (true/false).\n- Valgfritt per renn: \"distanse\" (øvelse, f.eks. Sprint, Normal, Fellesstart), \"klasse\", \"obs\" (kort merknad, f.eks. løpstider per runde eller rangeringer som ikke har eget felt).\n- Finner du ikke skytingen for et renn, la \"skyting\" være ute. Gjett aldri tall.\n- Er du usikker på et tall fordi bildet er uskarpt, la det være ute og skriv det i \"obs\".\n";
+const kiPrompt=a=>KI_PROMPT.split('{NAVN}').join(a.name).split('{KLASSE}').join(a.grp?' (klasse '+a.grp+')':'');
 function vKort(){
   const a=ath(S.kid);if(!a){S.view='ath';return vAth()}
   const sub=[a.grp,a.start&&'Neste start '+fmtD(a.start.slice(0,10))+(a.start.length>10?' kl. '+a.start.slice(11,16):'')].filter(Boolean).map(esc).join(' · ');
@@ -722,7 +724,15 @@ function vKort(){
     <div class="row" style="margin-top:12px"><button class="btn sm" data-delath="${a.id}" style="color:var(--danger)">Slett utøveren</button></div></details>
    <div class="card"><h2>Skytestatistikk</h2>${kStat(a)}</div>
    ${S.kf?kForm(a):`<button class="btn pri" data-k="ny" style="width:100%">+ Renn som ikke er ført på standplass</button><p class="note" style="margin:-4px 0 0;text-align:center">Også renn fra tidligere sesonger.</p>`}
-   <div class="card"><h2>Renndagbok</h2>${kListe(a)}</div></div>`;
+   <div class="card"><h2>Renndagbok</h2>${kListe(a)}</div>
+   <details class="card" id="kKi"${S.kki?' open':''}><summary><b>Hente tidligere resultater med KI</b></summary>
+    <ol class="note" style="margin:8px 0;padding-left:20px"><li>Ta skjermbilder av resultatlistene (og gjerne resultatsidene) til ${esc(a.name)}.</li>
+     <li>Trykk «Kopier prompt», og lim den inn i en KI-app (for eksempel ChatGPT, Gemini eller Claude) sammen med skjermbildene.</li>
+     <li>Kopier svaret og lim det inn under. Du ser hva som legges til før noe lagres.</li></ol>
+    <div class="row"><button class="btn" data-k="kiCopy">Kopier prompt</button></div>
+    <textarea id="kiIn" placeholder="Lim inn svaret fra KI-appen her" style="margin-top:8px;min-height:110px;font-size:13px"></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn pri" data-k="kiMerge">Legg inn i renndagboka</button></div>
+    <p class="note" style="margin:6px 0 0">Importerer du de samme rennene på nytt, blir det ikke dobbelt opp. Sjekk tallene etterpå, KI-er kan lese feil.</p></details></div>`;
 }
 function kOpen(id,sid){const a=ath(S.kid),K=KO(a.id).renn;
   if(sid){const e=Object.entries(K).find(([k,r])=>r.sid==sid);const it=kRenn(a).find(i=>i.sid==sid);
@@ -738,6 +748,8 @@ function kClick(d){
   if(d.ksid){kOpen(null,d.ksid);return true}
   const F=S.kf;
   if(d.k=='ny'){kOpen(null);return true}
+  if(d.k=='kiCopy'){const t=kiPrompt(ath(S.kid));(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Prompten er kopiert'),()=>{const x=$('#kiIn');x.value=t;x.select();toast('Merk og kopier teksten i feltet')});return true}
+  if(d.k=='kiMerge'){let t=($('#kiIn').value||'').trim().replace(/^```(json)?/i,'').replace(/```$/,'').trim();const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i){toast('Fant ingen data i teksten');return true}mergeFile(t.slice(i,j+1));return true}
   if(!F)return false;
   if(d.k=='avbryt'){S.kf=null;render();return true}
   if(d.k=='addsk'){const l=F.skyt[F.skyt.length-1]||{};F.skyt.push({stilling:l.stilling||'liggende',bukk:l.bukk});render();return true}
@@ -803,7 +815,7 @@ function mergeFile(txt){let o;try{o=JSON.parse(txt)}catch(_){toast('Fila kunne i
   const keep=D;D=JSON.parse(JSON.stringify(keep));let R;try{R=mergeIn(nd)}catch(e){D=keep;toast('Sammenslåingen feilet');return}const res=D;D=keep;
   const parts=[R.ath&&R.ath+' utøvere',R.ses&&R.ses+' økter',R.ser&&R.ser+' serier',R.renn&&R.renn+' renn i dagboka'].filter(Boolean);
   if(!parts.length&&!R.upd&&!R.del){toast('Ingenting nytt i fila');return}
-  ask(`Slå sammen med fila fra ${(o.saved||'').slice(0,10)}?\n\n${parts.length?'Nytt: '+parts.join(', ')+'.':'Ingenting nytt å legge til.'}${R.upd?`\nOppdatert: ${R.upd} rettede serier eller notater.`:''}${R.del?`\nSlettet på den andre telefonen: ${R.del}.`:''}\n\nAlt annet på denne telefonen beholdes.`,'Slå sammen',
+  ask(`Slå sammen med dataene fra ${(o.saved||'').slice(0,10)}?\n\n${parts.length?'Nytt: '+parts.join(', ')+'.':'Ingenting nytt å legge til.'}${R.upd?`\nOppdatert: ${R.upd} rettede serier eller notater.`:''}${R.del?`\nSlettet på den andre telefonen: ${R.del}.`:''}\n\nAlt annet på denne telefonen beholdes.`,'Slå sammen',
     ()=>{D=res;save();Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();toast('Fila er slått sammen')})}
 
 function vRes(){
@@ -926,7 +938,7 @@ document.addEventListener('change',e=>{
   if(d.abk){ath(d.abk).bukk=t.checked;save();if(S.view=='kort')render();return}
   if(d.af){const a=ath(d.id);a[d.af]=d.af=='click'?Math.max(.5,+t.value||2.5):t.value;save();if(S.view=='kort')render();return}
 });
-document.addEventListener('toggle',e=>{if(e.target.id=='kOm')S.kopen=e.target.open;if(e.target.dataset&&e.target.dataset.kdet!=null)(S.kdet=S.kdet||{})[e.target.dataset.kdet]=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id=='kOm')S.kopen=e.target.open;if(e.target.id=='kKi')S.kki=e.target.open;if(e.target.dataset&&e.target.dataset.kdet!=null)(S.kdet=S.kdet||{})[e.target.dataset.kdet]=e.target.open},true);
 document.addEventListener('input',e=>{const kd=e.target.dataset;if(S.kf&&kd.kf){S.kf.r[kd.kf]=e.target.value;return}if(S.kf&&kd.ksf!=null){S.kf.skyt[+kd.ksf][kd.kk]=e.target.value;return}if(e.target.id=='note')S.note=e.target.value;if(e.target.id=='wms'){const v=parseFloat(e.target.value.replace(',','.'));S.wind.ms=isNaN(v)?null:Math.max(0,Math.min(40,v))}if(e.target.dataset.qname!=null){(S.qnames=S.qnames||[])[+e.target.dataset.qname]=e.target.value}});
 document.addEventListener('toggle',e=>{if(e.target.id=='more')S.more=e.target.open},true);
 

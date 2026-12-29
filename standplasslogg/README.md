@@ -49,6 +49,17 @@ Appen har ingen server, så deling skjer med en fil:
 
 Er dere begge med på samme renn, kan dere føre hver deres utøver og slå sammen etterpå.
 
+## Hente tidligere resultater med KI
+
+På skiskytterkortet til hver utøver ligger **Hente tidligere resultater med KI**:
+
+1. Ta skjermbilder av resultatlistene og gjerne resultatsidene.
+2. Trykk **Kopier prompt**. Navnet og klassen til utøveren er fylt inn.
+3. Lim prompten inn i en KI-app sammen med bildene.
+4. Lim svaret inn i feltet og trykk **Legg inn i renndagboka**. Du ser hva som legges til før noe lagres.
+
+Hvert renn får en fast nøkkel ut fra dato og navn, så det blir ikke dobbelt opp om du importerer samme renn igjen. Prompten ligger også i `KI-PROMPT.txt`, der `{NAVN}` og `{KLASSE}` byttes ut med utøverens navn og klasse. Sjekk tallene etterpå, siden en KI kan lese feil.
+
 ## Oppdatere appen
 
 - Endringer gjøres i `index.html`.
