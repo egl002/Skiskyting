@@ -96,6 +96,10 @@ nav.tabs button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
 .stand .ctl .timer{font-size:22px}
 .stand .ctl .bkchip{min-height:32px;font-size:13px}
 .stand .ctl>.row>.btn:not(.sm){min-height:38px;padding:4px 10px;font-size:14px}
+.mpanel{padding:10px 12px}.mrow{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;min-height:44px}.mrow:first-of-type{border-top:0}
+.mnm{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt{font:700 20px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums;min-width:48px;text-align:right}.mt.run{color:var(--acc)}
+.mfill{padding:0 0 8px;display:flex;flex-direction:column;gap:6px}.mblk{display:flex;gap:8px;justify-content:center}.mblk .dot{cursor:pointer;width:40px;height:40px}
 .skru{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px;background:var(--hover);display:flex;flex-direction:column;gap:8px}
 .skrurow{display:flex;align-items:center;gap:8px}.skrurow .sl{width:52px;color:var(--mute)}.skrurow .sv{flex:1;text-align:center;font-size:17px}.skrurow .btn{width:48px;font-size:20px}
 .skrub{border-color:var(--acc)}
@@ -192,7 +196,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=26;   // samme tall som i sw.js (standplasslogg-26). Øk begge ved hver endring.
+const APPV=27;   // samme tall som i sw.js (standplasslogg-27). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -245,8 +249,15 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 
 /* ---------- tilstand ---------- */
 const S={view:'stand',aid:null,ph:null,pos:'L',mode:'pkt',cur:[],edit:null,wind:{d:null,s:0},note:'',
-  mat:{start:null,last:null,stopped:null},drag:null,rf:'konk',rAid:null,showPrev:true,lastSaved:null};
+  drag:null,rf:'konk',rAid:null,showPrev:true,lastSaved:null};
 const ses=()=>D.ses.find(s=>s.id==D.cur)||D.ses[0];
+// Mattetid per utøver i økta: klokka går videre når du bytter utøver. S.mat er alltid klokka til utøveren som vises.
+const MKEY='skilogg-mats';S.mats=(()=>{try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(_){return{}}})();
+const mk=aid=>((ses()||{}).id||'')+':'+aid;
+const matOf=aid=>S.mats[mk(aid)]||(S.mats[mk(aid)]={start:null,stopped:null});
+Object.defineProperty(S,'mat',{get(){return matOf(S.aid)},set(v){S.mats[mk(S.aid)]=v;saveMats()}});
+function saveMats(){const n=Date.now(),o={};for(const k in S.mats){const m=S.mats[k];if(m&&m.start&&n-m.start<864e5)o[k]=m}S.mats=o;try{localStorage.setItem(MKEY,JSON.stringify(o))}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveMats()});
 const ath=id=>D.ath.find(a=>a.id==id);
 const parts=s=>s.parts.map(ath).filter(Boolean).sort((a,b)=>(s.type=='renn'?(s.start[a.id]||999)-(s.start[b.id]||999):0)||(s.skive[a.id]||99)-(s.skive[b.id]||99)||a.name.localeCompare(b.name,'nb'));
 const serOf=(sid,aid)=>D.ser.filter(x=>x.sid==sid&&x.aid==aid).sort((a,b)=>a.t-b.t);
@@ -395,6 +406,7 @@ function vStand(){
     </div>
     <div class="chips" style="margin-top:8px">${chips}</div>
   </div>`}
+  ${P.length>1?matPanel(s,P):''}
   <div class="stand">
    <div class="stack">
     <div class="card stack ctl" style="gap:8px">
@@ -466,9 +478,38 @@ function openZoom(){
     ${sg&&P.length>=3?`<div class="adv">${sg.txt} ${sg.mv}</div>`:''}`;
   z.hidden=false;
 }
+/* ---------- felles mattetid: flere utøvere på matta samtidig ---------- */
+function matPanel(s,P){
+  const now=Date.now(),any=P.some(x=>{const m=matOf(x.id);return m.start&&!m.stopped});
+  const row=x=>{const m=matOf(x.id),run=m.start&&!m.stopped,t=m.start?fmtT(((m.stopped||now)-m.start)/1000):'',sv=m.saved&&D.ser.find(q=>q.id==m.saved);
+    const head=`<div class="mrow"><button class="mnm" data-aid="${x.id}" title="Vis ${esc(x.name)} på blinken"><b>${esc(x.name.split(' ')[0])}</b> <span class="sub">${s.skive[x.id]?'skive '+s.skive[x.id]:''}${m.start?' · '+POS[m.pos||S.pos].toLowerCase():''}</span></button>
+      <span class="mt${run?' run':''}" data-mt="${x.id}">${t}</span>
+      ${run?`<button class="btn sm" data-mo="${x.id}">■ Ut</button>`:sv&&m.done?`<span class="tag" style="color:var(--ok);border-color:var(--ok)">${hits(sv)}/5</span><button class="btn sm" data-mi="${x.id}">Inn</button>`:m.stopped&&m.later?`<button class="btn sm" data-mf="${x.id}">Fyll inn</button>`:m.stopped?'':`<button class="btn sm" data-mi="${x.id}">Inn</button>`}</div>`;
+    if(!(m.stopped&&!m.done&&!m.later))return head;
+    const b=m.blk||[1,1,1,1,1],a=ath(x.id);
+    return head+`<div class="mfill"><div class="mblk"${a&&a.dir=='HV'?' style="flex-direction:row-reverse"':''}>${b.map((v,i)=>`<button class="dot ${v?'hit':'miss'}" data-mb="${x.id}" data-i="${i}" aria-label="Blink ${i+1}: ${v?'treff':'bom'}">${i+1}</button>`).join('')}</div>
+      <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm pri" data-ms="${x.id}" style="flex:1">Lagre · ${b.filter(Boolean).length} treff</button><button class="btn sm" data-ml="${x.id}">Senere</button><button class="btn sm" data-mx="${x.id}" aria-label="Forkast tida">✕</button></div>
+      <div class="note" style="margin:2px 0 0">Trykk på blinkene som ble bom. Eller trykk på navnet og legg inn treffpunktene på blinken.</div></div>`};
+  return `<div class="card mpanel"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">På matta</h2>${any?'':`<button class="btn sm pri" data-act="allIn">▶ Alle inn</button>`}</div>${P.map(row).join('')}</div>`}
+function matClick(d){
+  const s=ses();if(!s)return false;
+  if(d.act=='allIn'){const n=Date.now();parts(s).forEach(x=>{const m=matOf(x.id);if(!(m.start&&!m.stopped))S.mats[mk(x.id)]={start:n,stopped:null,pos:S.pos}});if(S.cur.length==5&&!S.edit){S.cur=[];S.lastSaved=null}saveMats();render();tick();return true}
+  if(d.mi){S.mats[mk(d.mi)]={start:Date.now(),stopped:null,pos:S.pos};if(d.mi==S.aid&&S.cur.length==5&&!S.edit){S.cur=[];S.lastSaved=null}saveMats();render();tick();return true}
+  if(d.mo){const m=matOf(d.mo);m.stopped=Date.now();m.blk=[1,1,1,1,1];
+    // Har utøveren allerede fått serien lagt inn på blinken, får den mattetida med en gang
+    const sv=m.saved&&D.ser.find(q=>q.id==m.saved);if(sv&&sv.t>=m.start){sv.mat=Math.round((m.stopped-m.start)/1000);m.done=1;save()}
+    saveMats();render();tick();toast(ath(d.mo).name.split(' ')[0]+': '+fmtT((m.stopped-m.start)/1000)+' på matta');return true}
+  if(d.mb){const m=matOf(d.mb);m.blk=m.blk||[1,1,1,1,1];m.blk[+d.i]=m.blk[+d.i]?0:1;saveMats();render();return true}
+  if(d.ml){matOf(d.ml).later=1;saveMats();render();return true}
+  if(d.mf){matOf(d.mf).later=0;saveMats();render();return true}
+  if(d.mx){ask('Forkaste tida uten å lagre en serie?','Forkast',()=>{delete S.mats[mk(d.mx)];saveMats();render()});return true}
+  if(d.ms){const m=matOf(d.ms),a=ath(d.ms),b=m.blk||[1,1,1,1,1];
+    const x={id:uid(),sid:s.id,aid:a.id,ph:S.ph||defPh(),pos:m.pos||S.pos,bukk:!!a.bukk,shots:b.map(v=>v?{x:0,y:0,q:1}:{x:79,y:79,q:1}),t:Date.now(),last:null,mat:Math.round((m.stopped-m.start)/1000),wind:{...S.wind},note:''};
+    D.ser.push(x);m.done=1;m.saved=x.id;save();saveMats();render();toast(`${a.name.split(' ')[0]}: ${hits(x)} av 5 · ${fmtT(x.mat)}`);return true}
+  return false}
 function addShot(sh){
   if(S.cur.length>=5){if(S.edit)return;S.cur=[];S.lastSaved=null}
-  if(S.cur.length==0&&!S.edit&&S.mat.start&&S.mat.stopped){S.mat={start:null,last:null,stopped:null}}
+  if(S.cur.length==0&&!S.edit&&S.mat.start&&S.mat.stopped&&S.mat.done){S.mat={start:null,last:null,stopped:null}}
   S.sel=null;S.cur.push(sh);
   if(S.cur.length==5&&!S.edit)commit();
   render();
@@ -476,7 +517,8 @@ function addShot(sh){
 function commit(){
   const s=ses(),now=Date.now();
   const last=S.mat.start?Math.round((now-S.mat.start)/1000):null;
-  const x={id:uid(),sid:s.id,aid:S.aid,ph:S.ph,pos:S.pos,bukk:!!(ath(S.aid)||{}).bukk,shots:S.cur.map(q=>({...q})),t:now,last,mat:null,wind:{...S.wind},note:S.note.trim()};
+  const M=S.mat,x={id:uid(),sid:s.id,aid:S.aid,ph:S.ph,pos:S.pos,bukk:!!(ath(S.aid)||{}).bukk,shots:S.cur.map(q=>({...q})),t:now,last:M.stopped?null:last,mat:M.start&&M.stopped?Math.round((M.stopped-M.start)/1000):null,wind:{...S.wind},note:S.note.trim()};
+  if(M.start&&M.stopped){M.done=1;M.saved=x.id;saveMats()}else if(M.start)M.saved=x.id;
   if(S.skruPre){x.skruFor=S.skruPre;S.skruPre=null}
   D.ser.push(x);save();S.lastSaved=x.id;S.note='';
   toast(`Serie lagret · ${hits(x)} av 5 treff`);
@@ -972,6 +1014,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-act]');if(!b)return;const d=b.dataset;const s=ses();
   if(d.view){S.view=d.view;S.kf=null;render();toTop();requestAnimationFrame(()=>toTop());return}
   if(skiClick(d))return;
+  if(S.view=='stand'&&matClick(d))return;
   if(kClick(d))return;
   if(d.aid){switchAth(d.aid);return}
   if(d.ph){S.ph=d.ph;render();return}
@@ -1039,8 +1082,8 @@ document.addEventListener('click',e=>{
   if(A=='clear'){if(S.edit){S.cur=[];render();return}if(S.cur.length==5&&S.lastSaved){S.cur=[];S.lastSaved=null;render();return}S.cur=[];render();return}
   if(A=='saveEdit'){const x=D.ser.find(q=>q.id==S.edit);x.shots=S.cur.map(q=>({...q}));x.mt=Date.now();x.bukk=!!S.eb;x.pos=S.pos;x.ph=S.ph;save();S.edit=null;S.cur=[];toast('Serien er rettet');render();return}
   if(A=='cancelEdit'){S.edit=null;S.cur=[];render();return}
-  if(A=='matIn'){S.mat={start:Date.now(),stopped:null};if(S.cur.length==5&&!S.edit){S.cur=[];S.lastSaved=null}render();tick();return}
-  if(A=='matOut'){S.mat.stopped=Date.now();const tot=Math.round((S.mat.stopped-S.mat.start)/1000);if(S.lastSaved){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.mat=tot;save()}}toast('Tid på matta: '+fmtT(tot));render();return}
+  if(A=='matIn'){S.mat={start:Date.now(),stopped:null,pos:S.pos};if(S.cur.length==5&&!S.edit){S.cur=[];S.lastSaved=null}render();tick();return}
+  if(A=='matOut'){S.mat.stopped=Date.now();const tot=Math.round((S.mat.stopped-S.mat.start)/1000);if(S.lastSaved){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.mat=tot;S.mat.done=1;save()}}saveMats();toast('Tid på matta: '+fmtT(tot));render();return}
   if(A=='newSes'){const type=$('#ntype .on').dataset.nt;const name=$('#nname').value.trim()||(type=='renn'?'Renn':'Trening');const sk=Math.max(1,+$('#nsk').value||8);
     const z={id:uid(),type,name,date:$('#ndate').value||today(),skiver:sk,parts:D.ath.map(a=>a.id),skive:{},start:{}};z.parts.forEach((a,i)=>{z.skive[a]=i%sk+1;if(type=='renn')z.start[a]=101+i});D.ses.push(z);D.cur=z.id;save();S.aid=null;S.ph=null;render();toast('Økta er opprettet');return}
   if(A=='autoSk'){autoSk(s);save();render();return}
@@ -1252,7 +1295,7 @@ function switchAth(id){
   // En påbegynt serie tas vare på per utøver, så du kan bytte fram og tilbake.
   S.drafts=S.drafts||{};if(!S.edit&&S.cur.length&&S.cur.length<5)S.drafts[S.aid]={cur:S.cur,pos:S.pos,ph:S.ph};else delete S.drafts[S.aid];
   const dr=S.drafts[id];delete S.drafts[id];
-  S.sel=null;S.aid=id;S.cur=dr?dr.cur:[];if(dr){S.pos=dr.pos;S.ph=dr.ph}S.edit=null;S.lastSaved=null;S.skru=null;S.note='';S.mat={start:null,stopped:null};render();
+  S.sel=null;S.aid=id;S.cur=dr?dr.cur:[];if(dr){S.pos=dr.pos;S.ph=dr.ph}S.edit=null;S.lastSaved=null;S.skru=null;S.note='';render();tick();
 }
 function freeSk(s){const c={};s.parts.forEach(p=>{const k=s.skive[p];if(k)c[k]=(c[k]||0)+1});let best=1;for(let k=1;k<=s.skiver;k++)if((c[k]||0)<(c[best]||0))best=k;return best}
 function autoSk(s){const P=parts(s);s.skive={};P.forEach((a,i)=>s.skive[a.id]=i%s.skiver+1)}
@@ -1264,7 +1307,10 @@ function impStart(s){
   parts(s).forEach((a,i)=>s.skive[a.id]=i%s.skiver+1);save();render();
   toast(ok+' koblet'+(miss.length?' · ikke funnet: '+miss.join(', '):''));
 }
-function tick(){clearInterval(tick.h);tick.h=setInterval(()=>{const el=$('#timer');if(!S.mat.start||S.mat.stopped||!el){clearInterval(tick.h);return}el.textContent=fmtT((Date.now()-S.mat.start)/1000)},250)}
+function tick(){clearInterval(tick.h);tick.h=setInterval(()=>{const el=$('#timer'),q=[...document.querySelectorAll('[data-mt]')];let any=false;
+  if(el&&S.mat.start&&!S.mat.stopped){el.textContent=fmtT((Date.now()-S.mat.start)/1000);any=true}
+  q.forEach(e=>{const m=matOf(e.dataset.mt);if(m.start&&!m.stopped){e.textContent=fmtT((Date.now()-m.start)/1000);any=true}});
+  if(!any)clearInterval(tick.h)},250)}
 window.addEventListener('storage',e=>{if(e.key==KEY&&S.view=='live'){D=load();vLive()}});
 window.addEventListener('beforeunload',e=>{if((S.cur.length&&S.cur.length<5)||(S.drafts&&Object.keys(S.drafts).length)){e.preventDefault();e.returnValue=''}});
 if(!D.ses.some(z=>z.date==today()))S.view='quick';
