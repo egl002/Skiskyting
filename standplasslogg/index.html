@@ -99,6 +99,8 @@ nav.tabs button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
 .mpanel{padding:10px 12px}.mrow{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;min-height:44px}.mrow:first-of-type{border-top:0}
 .mnm{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mt{font:700 20px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums;min-width:48px;text-align:right}.mt.run{color:var(--acc)}
+.livebar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}.livebar.on{border:1px solid var(--acc);border-radius:12px;padding:6px 10px}
+.livebar .sp{flex:1}.ldot{width:10px;height:10px;border-radius:50%;background:#ff4d55;animation:lp 1.4s infinite}@keyframes lp{50%{opacity:.3}}
 .mcnt{align-self:center;font-weight:700;color:var(--mute);min-width:30px;text-align:center}
 .mfill{padding:0 0 8px;display:flex;flex-direction:column;gap:6px}.mblk{display:flex;gap:8px;justify-content:center}.mblk .dot{cursor:pointer;width:40px;height:40px}
 .skru{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px;background:var(--hover);display:flex;flex-direction:column;gap:8px}
@@ -197,7 +199,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=28;   // samme tall som i sw.js (standplasslogg-28). Øk begge ved hver endring.
+const APPV=29;   // samme tall som i sw.js (standplasslogg-29). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -361,6 +363,7 @@ function render(){
   $('#hsub').textContent=(s.type=='renn'?'Renn':'Trening')+' · '+s.parts.length+' utøvere · '+s.skiver+' skiver';
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view==({kort:'ath',test:'ski'}[S.view]||S.view)));
   ({stand:vStand,oekt:vOekt,ath:vAth,res:vRes,quick:vQuick,live:vLive,kort:vKort,ski:vSki,test:vTest})[S.view]();
+  if(s&&s.live)livePush();
   clearInterval(render.lh);if(S.view=='live')render.lh=setInterval(()=>{if(S.view=='live'){D=load();vLive()}},3000);
 }
 
@@ -408,6 +411,7 @@ function vStand(){
     <div class="chips" style="margin-top:8px">${chips}</div>
   </div>`}
   ${P.length>1?matPanel(s,P):''}
+  ${liveBar(s)}
   <div class="stand">
    <div class="stack">
     <div class="card stack ctl" style="gap:8px">
@@ -479,6 +483,42 @@ function openZoom(){
     ${sg&&P.length>=3?`<div class="adv">${sg.txt} ${sg.mv}</div>`:''}`;
   z.hidden=false;
 }
+/* ---------- live-deling: skuddene sendes til en felles visningsside ---------- */
+// Alle med samme kode skriver sine utøvere til /live/<kode>/a/<utøver>. Visningssiden live.html leser hele koden.
+const LDB='https://live-shooting-default-rtdb.europe-west1.firebasedatabase.app';
+const liveCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';const r=crypto.getRandomValues(new Uint8Array(12));r.forEach(x=>c+=a[x%a.length]);return c};
+const liveUrl=c=>new URL('live.html#'+c,location.href).href;
+const parseCode=v=>{v=String(v||'').trim();const m=v.match(/[#=]([a-z0-9]{12,})\s*$/i)||v.match(/^([a-z0-9]{12,})$/i);return m?m[1].toLowerCase():null};
+function livePayload(s,a){const m=matOf(a.id);let c=[];
+  if(a.id==S.aid&&S.cur.length&&!S.edit)c=S.cur.map(q=>[q.x,q.y,isHit(q,S.pos)?1:0,q.q?1:0,q.skip?1:0]);
+  else if(m.start&&!m.done&&m.blk)c=m.blk.map(v=>[0,0,v?1:0,1,0]);
+  const ser=serOf(s.id,a.id).slice(-8).map(x=>({p:x.pos,m:x.mat??null,t:x.t,sh:x.shots.map(q=>[q.x,q.y,isHit(q,x.pos)?1:0,q.q?1:0,q.skip?1:0])}));
+  return {n:a.name,dir:a.dir||'VH',sk:s.skive[a.id]||null,nr:s.type=='renn'?s.start[a.id]||null:null,pos:(a.id==S.aid?S.pos:(m.start&&!m.done&&m.pos)||(ser.length?ser[ser.length-1].p:S.pos)),
+    m:m.start?{s:m.start,e:m.stopped||null,d:m.done?1:0}:null,c,ser}}
+const liveLast={};
+function livePush(){clearTimeout(livePush.h);livePush.h=setTimeout(()=>{const s=ses();if(!s||!s.live)return;
+  const put=(path,o)=>{const j=JSON.stringify(o);if(liveLast[path]===j)return;liveLast[path]=j;
+    fetch(LDB+'/live/'+s.live+path+'.json',{method:'PUT',body:j}).then(r=>{if(!r.ok){delete liveLast[path];S.liveErr=r.status}else S.liveErr=null}).catch(()=>{delete liveLast[path];S.liveErr='nett'})};
+  put('/meta',{navn:s.name||'',type:s.type});parts(s).forEach(a=>put('/a/'+a.id,{...livePayload(s,a),t:Date.now()}))},400)}
+setInterval(()=>{const s=ses();if(s&&s.live&&S.liveErr){Object.keys(liveLast).forEach(k=>delete liveLast[k]);livePush()}},15000);
+function liveBar(s){
+  if(s.live)return `<div class="livebar on"><span class="ldot"></span><b>Live</b><span class="sub">kode ${s.live.slice(0,4)}…${S.liveErr?' · <span style="color:var(--danger)">får ikke sendt'+(S.liveErr=='nett'?' (ingen dekning)':'')+'</span>':''}</span><span class="sp"></span><button class="btn sm" data-act="liveShare">Del lenke</button><button class="btn sm" data-act="liveStop">Stopp</button></div>`;
+  if(!S.liveOpen)return `<div class="livebar"><button class="btn sm" data-act="liveOpen">📡 Del live</button></div>`;
+  return `<div class="card stack" style="gap:8px"><b>Del live</b><p class="note" style="margin:0">Skuddene og mattetida sendes til en visningsside. Alle med lenken kan se den, uten app. Har en annen også appen oppe, kan den bli med på samme kode, så kommer begges utøvere på samme side.</p>
+   <button class="btn pri" data-act="liveNew">Start ny deling</button>
+   <div class="row" style="flex-wrap:nowrap"><input type="text" id="liveJoin" placeholder="Kode eller lenke fra en annen" style="flex:1"><button class="btn" data-act="liveJoin">Bli med</button></div>
+   <button class="btn sm" data-act="liveOpen" style="align-self:flex-start">Avbryt</button></div>`}
+function liveClick(d){const s=ses();if(!s)return false;
+  if(d.act=='liveOpen'){S.liveOpen=!S.liveOpen;render();return true}
+  if(d.act=='liveNew'||d.act=='liveJoin'){const c=d.act=='liveNew'?liveCode():parseCode($('#liveJoin').value);if(!c){toast('Fant ingen kode i det du limte inn');return true}
+    s.live=c;S.liveOpen=false;save();render();if(d.act=='liveNew')liveShare(s);else toast('Du er med i live-delingen');return true}
+  if(d.act=='liveShare'){liveShare(s);return true}
+  if(d.act=='liveStop'){ask('Stoppe live-delingen? Utøverne dine fjernes fra visningssiden.','Stopp',()=>{const c=s.live;parts(s).forEach(a=>{fetch(LDB+'/live/'+c+'/a/'+a.id+'.json',{method:'DELETE'}).catch(()=>{});delete liveLast['/a/'+a.id]});delete liveLast['/meta'];delete s.live;save();render();toast('Live-delingen er stoppet')});return true}
+  return false}
+function liveShare(s){const u=liveUrl(s.live);
+  if(navigator.share)navigator.share({title:'Skilogg live',text:'Følg skytingen live:',url:u}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>toast('Lenken er kopiert'),()=>prompt('Kopier lenken',u));else prompt('Kopier lenken',u)}
+
 /* ---------- felles mattetid: flere utøvere på matta samtidig ---------- */
 function matPanel(s,P){
   const now=Date.now(),any=P.some(x=>{const m=matOf(x.id);return m.start&&!m.stopped});
@@ -1020,7 +1060,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-act]');if(!b)return;const d=b.dataset;const s=ses();
   if(d.view){S.view=d.view;S.kf=null;render();toTop();requestAnimationFrame(()=>toTop());return}
   if(skiClick(d))return;
-  if(S.view=='stand'&&matClick(d))return;
+  if(S.view=='stand'&&(matClick(d)||liveClick(d)))return;
   if(kClick(d))return;
   if(d.aid){switchAth(d.aid);return}
   if(d.ph){S.ph=d.ph;render();return}
