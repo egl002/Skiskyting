@@ -368,7 +368,7 @@ function vAth(){
     <div class="row" style="margin-top:6px"><button class="btn pri" data-act="addAth">Legg til</button></div></div>
    <div class="card"><h2>Lagring</h2>
     <p class="note" style="margin:0 0 8px">I skissen lagres alt på denne enheten, også uten nett. I den ferdige løsningen synkroniseres seriene mellom trenernes telefoner når dekningen er tilbake.</p>
-    <div class="row"><button class="btn" data-act="csv">Last ned alle serier (CSV)</button><button class="btn" data-act="reset">Tilbakestill til eksempel</button></div></div>
+    <div class="row"><button class="btn" data-act="csv">Kopier alle serier (CSV)</button><button class="btn" data-act="reset">Tilbakestill til eksempel</button></div><textarea id="csvOut" hidden readonly style="margin-top:8px;font-size:12px;min-height:140px"></textarea></div>
   </div></div>`;
 }
 
@@ -432,7 +432,7 @@ document.addEventListener('click',e=>{
   if(A=='csv'){const rows=[['dato','okt','utover','fase','stilling','skudd','treff','x_mm','y_mm','tid_siste_skudd','mattid','vind','kommentar']];
     D.ser.forEach(x=>{const z=D.ses.find(q=>q.id==x.sid),a=ath(x.aid);if(!z||!a)return;x.shots.forEach((q,i)=>rows.push([z.date,z.name,a.name,PH[x.ph],POS[x.pos],i+1,q.skip?'ikke avfyrt':isHit(q,x.pos)?1:0,q.skip||q.q?'':q.x,q.skip||q.q?'':q.y,x.last??'',x.mat??'',x.wind&&x.wind.d!=null?WDN[x.wind.d]+' '+x.wind.s:'',x.note||'']))});
     const csv=rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n');
-    const u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));const l=document.createElement('a');l.href=u;l.download='standplasslogg.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000);return}
+    const o=$('#csvOut');o.hidden=false;o.value=csv;o.select();navigator.clipboard?.writeText(csv).then(()=>toast('CSV er kopiert. Lim inn i Excel.'),()=>toast('Merk teksten og kopier den'));return}
   if(A=='reset'){if(!confirm('Erstatte alt på denne enheten med eksempeldata?'))return;D=example();save();Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null});render();return}
   if(A=='copyRes'){const lines=[s.name+' · '+fmtD(s.date)];parts(s).forEach(a=>{const L=serOf(s.id,a.id).filter(x=>S.rf=='alle'||s.type!='renn'||x.ph==S.rf);lines.push(a.name+': '+L.map(x=>x.pos+' '+hits(x)+'/5').join(', '))});
     navigator.clipboard?.writeText(lines.join('\n')).then(()=>toast('Kopiert'),()=>toast('Kunne ikke kopiere'));return}
