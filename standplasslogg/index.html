@@ -25,8 +25,10 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 /* Appskall: bare innholdet ruller, så toppfelt og faner står stille når du bytter fane */
-html,body{height:100%;overflow:hidden}
-#scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+html{height:calc(100% + env(safe-area-inset-top));overflow:hidden}
+body{height:100%;overflow:hidden}
+/* iPhone fra hjemskjermen: høyden kan bli for liten med gjennomsiktig statuslinje, så html gjøres så høy som hele skjermen og fanene ligger nederst i flyten */
+#scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;padding-bottom:12px}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;margin:0;line-height:1.1}
@@ -57,7 +59,7 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--hover);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--mute)}
 .seg.red button.on{background:var(--acc);color:var(--onacc);box-shadow:none}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background-color:light-dark(#ffffff,#0e1521);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:relative;flex:none;z-index:6;background-color:light-dark(#ffffff,#0e1521);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;min-width:0;border:0;background:none;min-height:64px;font-weight:600;cursor:pointer;display:grid;place-items:center;gap:0;font-size:13px;color:var(--mute)}
 nav.tabs button b{font-size:22px;line-height:1}
 nav.tabs button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
@@ -168,7 +170,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=13;   // samme tall som i sw.js (standplasslogg-13). Øk begge ved hver endring.
+const APPV=14;   // samme tall som i sw.js (standplasslogg-14). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
