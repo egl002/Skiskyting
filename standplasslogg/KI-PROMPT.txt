@@ -1,4 +1,4 @@
-Du skal lese skjermbildene jeg legger ved og lage data som kan importeres i appen «Standplasslogg». Bildene er resultatlister og resultatsider fra skiskytterrenn (for eksempel fra EQ Timing) for utøveren {NAVN}{KLASSE}.
+Du skal lese skjermbildene jeg legger ved og lage data som kan importeres i appen «Skilogg». Bildene er resultatlister og resultatsider fra skiskytterrenn (for eksempel fra EQ Timing) for utøveren {NAVN}{KLASSE}.
 
 Svar med KUN gyldig JSON, uten forklaring og uten ```-markering, i nøyaktig dette formatet:
 

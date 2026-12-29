@@ -1,6 +1,6 @@
-# Standplasslogg
+# Skilogg
 
-En enkel app for å logge skyting på trening og renn i skiskyting, med et skiskytterkort og en renndagbok for hver utøver. Den er laget for intern bruk i klubben og trenger verken lisens eller innlogging.
+En enkel app for skiskyting på standplass, renn og langrenn, skitest og en renndagbok for hver utøver. Den er laget for intern bruk i klubben og trenger verken lisens eller innlogging.
 
 ## Hva appen kan
 

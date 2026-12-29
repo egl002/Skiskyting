@@ -1,7 +1,7 @@
 {
-  "name": "Standplasslogg",
-  "short_name": "Standplass",
-  "description": "Logg av skyting på trening og renn i skiskyting, med skiskytterkort og renndagbok per utøver.",
+  "name": "Skilogg",
+  "short_name": "Skilogg",
+  "description": "Skiskyting på standplass, renn og langrenn, skitest og renndagbok per utøver.",
   "lang": "nb",
   "start_url": "./",
   "scope": "./",
