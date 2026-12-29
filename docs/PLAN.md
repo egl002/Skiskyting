@@ -385,7 +385,7 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - Serien lagres av seg selv ved femte skudd. «Angre skudd» åpner den igjen. «Rett» på en lagret serie lar deg flytte skudd i ettertid.
 - **Slette:** trykk på nummeret til et skudd (eller på skuddet i blinken når serien er full) og velg «Slett skudd». Er serien lagret, åpnes den igjen til et nytt skudd er lagt inn. Hele serier slettes med søppelkassen i lista eller med «Slett hele serien» når du retter.
 - **Mattid:** knappen ligger rett over blinken. «Inn på matta» starter klokka. Tiden til siste skudd lagres med serien, og «Ut av matta» lagrer hele tiden.
-- **Vind:** retning (8 piler) og styrke, og en kommentar per serie.
+- **Vind:** retning (8 piler) og styrke, valgfri vindhastighet i m/s (komma eller punktum), og en kommentar per serie. Vinden blir stående til neste serie.
 - **Siktejustering:** forslag ut fra midtpunktet i serien, med mm per knepp per utøver (standard 2,5 mm, oppgitt av arrangøren: 2–3 mm på 50 m).
 - **Økter:** trening eller renn, dato, antall skiver, deltakere, automatisk skivefordeling. For renn kan en startliste limes inn («101 Navn»).
 - **Utøvere:** liste, innliming fra Excel med gruppe, høyre-/venstreskytter.

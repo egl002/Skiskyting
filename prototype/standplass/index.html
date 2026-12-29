@@ -135,6 +135,7 @@ const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 st�
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
 const WD=['↓','↙','←','↖','↑','↗','→','↘'];   // vinden blåser mot pilen
+const msTxt=v=>String(v).replace('.',',')+' m/s';
 const WDN=['fra skytteren','fra venstre bak','fra venstre','fra venstre foran','mot skytteren','fra høyre foran','fra høyre','fra høyre bak'];
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -159,7 +160,7 @@ function example(){
   const mk=(s,a,ph,pos,t)=>{const sd=(pos=='L'?8:24)*a.sk;const shots=[];
     for(let k=0;k<5;k++){if(rnd()<.03){shots.push({skip:1});continue}
       shots.push({x:+(a.ox*(pos=='L'?1:1.6)+gs()*sd).toFixed(1),y:+(a.oy*(pos=='L'?1:1.6)+gs()*sd).toFixed(1)})}
-    ser.push({id:uid(),sid:s.id,aid:a.id,ph,pos,shots,t,last:+(18+rnd()*14).toFixed(0),mat:+(26+rnd()*16).toFixed(0),wind:{d:Math.floor(rnd()*8),s:Math.floor(rnd()*3)},note:''})};
+    ser.push({id:uid(),sid:s.id,aid:a.id,ph,pos,shots,t,last:+(18+rnd()*14).toFixed(0),mat:+(26+rnd()*16).toFixed(0),wind:(()=>{const st=Math.floor(rnd()*3);return{d:Math.floor(rnd()*8),s:st,ms:rnd()<.5?+(st*1.6+rnd()*1.2).toFixed(1):null}})(),note:''})};
   ath.forEach((a,i)=>{
     const t1=new Date(iso(-7)+'T18:00').getTime()+i*60000;
     for(let k=0;k<6;k++)mk(ses[0],a,'tren',k%2?'S':'L',t1+k*300000);
@@ -290,9 +291,10 @@ function vStand(){
    </div>
    <div class="stack">
     <details class="card" id="more" ${S.more?'open':''}>
-      <summary><b>Vind og kommentar</b> <span class="note">${S.wind.d!=null?'vind '+WDN[S.wind.d]+(S.wind.s?' · '+['','svak','middels','sterk'][S.wind.s]:''):'valgfritt'}${S.note?' · 💬':''}</span></summary>
+      <summary><b>Vind og kommentar</b> <span class="note">${S.wind.d!=null||S.wind.ms!=null?'vind '+(S.wind.d!=null?WDN[S.wind.d]:'')+(S.wind.s?' · '+['','svak','middels','sterk'][S.wind.s]:'')+(S.wind.ms!=null?' · '+msTxt(S.wind.ms):''):'valgfritt'}${S.note?' · 💬':''}</span></summary>
       <div class="wind" style="margin-top:10px">${WD.map((w,i)=>`<button data-wd="${i}" class="${S.wind.d===i?'on':''}" title="Vind ${WDN[i]}">${w}</button>`).join('')}<button data-wd="-1" class="${S.wind.d==null?'on':''}" title="Ingen vind registrert" style="width:auto;padding:0 10px;font-size:15px">Ingen</button></div>
       <div class="seg" style="margin-top:8px">${['Stille','Svak','Middels','Sterk'].map((w,i)=>`<button data-ws="${i}" class="${S.wind.s==i?'on':''}">${w}</button>`).join('')}</div>
+      <label class="f" style="margin-top:10px">Vindhastighet, hvis du har den (m/s)<div class="row" style="flex-wrap:nowrap"><input type="text" id="wms" inputmode="decimal" placeholder="F.eks. 2,5" value="${S.wind.ms!=null?String(S.wind.ms).replace(".",","):''}" style="max-width:140px"><span class="note">Blir stående til du endrer den.</span></div></label>
       <label class="f" style="margin-top:10px">Kommentar til serien<input type="text" id="note" value="${esc(S.note)}" placeholder="F.eks. puls, tempo, stress"></label>
     </details>
     <div class="card">
@@ -458,7 +460,7 @@ function vRes(){
     const k=st(all.filter(x=>x.ph=='konk'),'L'),k2=st(all.filter(x=>x.ph=='konk'),'S');
     hist=`<div class="card"><h2>${esc(ra.name)} <span class="sub">hele sesongen</span></h2>
     <p class="note" style="margin:0 0 8px">Konkurranseskyting fra renn: liggende <b>${k.p??'–'} %</b> (${k.h}/${k.sh}), stående <b>${k2.p??'–'} %</b> (${k2.h}/${k2.sh}). Innskyting og trening står i lista, men er ikke med i disse tallene.</p>
-    <table class="hist"><tr><th>Økt</th><th>Serier</th></tr>${bySes.map(z=>`<tr><td><b>${esc(z.name)}</b><br><span class="note">${fmtD(z.date)}</span></td><td>${all.filter(x=>x.sid==z.id).sort((a,b)=>a.t-b.t).map(x=>`<div class="row" style="gap:6px;margin:2px 0"><span class="tag ${x.ph=='konk'?'renn':''}" style="min-width:86px">${PH[x.ph]}</span><span class="tag ${x.pos}">${x.pos}</span>${dots(x.shots,x.pos,'sm',-1,false,ra.dir)}${x.wind&&x.wind.d!=null?`<span class="note" title="Vind ${WDN[x.wind.d]}">${WD[x.wind.d]}${'·'.repeat(x.wind.s)}</span>`:''}${x.note?`<span class="note">💬 ${esc(x.note)}</span>`:''}</div>`).join('')}</td></tr>`).join('')}</table></div>`}
+    <table class="hist"><tr><th>Økt</th><th>Serier</th></tr>${bySes.map(z=>`<tr><td><b>${esc(z.name)}</b><br><span class="note">${fmtD(z.date)}</span></td><td>${all.filter(x=>x.sid==z.id).sort((a,b)=>a.t-b.t).map(x=>`<div class="row" style="gap:6px;margin:2px 0"><span class="tag ${x.ph=='konk'?'renn':''}" style="min-width:86px">${PH[x.ph]}</span><span class="tag ${x.pos}">${x.pos}</span>${dots(x.shots,x.pos,'sm',-1,false,ra.dir)}${x.wind&&x.wind.d!=null?`<span class="note" title="Vind ${WDN[x.wind.d]}">${WD[x.wind.d]}${'·'.repeat(x.wind.s)}${x.wind.ms!=null?' '+msTxt(x.wind.ms):''}</span>`:''}${x.note?`<span class="note">💬 ${esc(x.note)}</span>`:''}</div>`).join('')}</td></tr>`).join('')}</table></div>`}
   $('#main').innerHTML=`<div class="stack"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${esc(s.name)}</h2>
     <div class="seg rseg">${(s.type=='renn'?['konk','inn','alle']:['tren','alle']).map(p=>`<button data-rf="${p}" class="${f==p?'on':''}">${p=='alle'?'Alle':PH[p]}</button>`).join('')}</div></div>
     <div style="overflow-x:auto"><table><tr><th>Utøver</th><th class="num">Liggende</th><th class="num">Stående</th><th class="num">Totalt</th><th class="num" title="Snitt fra inn på matta til siste skudd">Mattid</th></tr>${rows}</table></div>
@@ -523,8 +525,8 @@ document.addEventListener('click',e=>{
   if(A=='addAth'){const L=$('#athIn').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0;
     L.forEach(l=>{const [nm,g]=l.split(/[;\t]/).map(x=>(x||'').trim());if(!nm||/^navn$/i.test(nm))return;if(D.ath.some(a=>a.name.toLowerCase()==nm.toLowerCase()))return;D.ath.push({id:uid(),name:nm,grp:g||'',hand:'H',click:2.5});n++});
     save();render();toast(n+' utøvere lagt til');return}
-  if(A=='csv'){const rows=[['dato','okt','utover','fase','stilling','skudd','treff','x_mm','y_mm','tid_siste_skudd','mattid','vind','kommentar']];
-    D.ser.forEach(x=>{const z=D.ses.find(q=>q.id==x.sid),a=ath(x.aid);if(!z||!a)return;x.shots.forEach((q,i)=>rows.push([z.date,z.name,a.name,PH[x.ph],POS[x.pos],i+1,q.skip?'ikke avfyrt':isHit(q,x.pos)?1:0,q.skip||q.q?'':q.x,q.skip||q.q?'':q.y,x.last??'',x.mat??'',x.wind&&x.wind.d!=null?WDN[x.wind.d]+' '+x.wind.s:'',x.note||'']))});
+  if(A=='csv'){const rows=[['dato','okt','utover','fase','stilling','skudd','treff','x_mm','y_mm','tid_siste_skudd','mattid','vind','vind_ms','kommentar']];
+    D.ser.forEach(x=>{const z=D.ses.find(q=>q.id==x.sid),a=ath(x.aid);if(!z||!a)return;x.shots.forEach((q,i)=>rows.push([z.date,z.name,a.name,PH[x.ph],POS[x.pos],i+1,q.skip?'ikke avfyrt':isHit(q,x.pos)?1:0,q.skip||q.q?'':q.x,q.skip||q.q?'':q.y,x.last??'',x.mat??'',x.wind&&x.wind.d!=null?WDN[x.wind.d]+' '+x.wind.s:'',x.wind&&x.wind.ms!=null?x.wind.ms:'',x.note||'']))});
     const csv=rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n');
     const o=$('#csvOut');o.hidden=false;o.value=csv;o.select();navigator.clipboard?.writeText(csv).then(()=>toast('CSV er kopiert. Lim inn i Excel.'),()=>toast('Merk teksten og kopier den'));return}
   if(A=='reset'){ask('Erstatte alt på denne enheten med eksempeldata?','Erstatt',()=>{D=example();save();Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render()});return}
@@ -542,7 +544,7 @@ document.addEventListener('change',e=>{
   if(d.stnr){s.start[d.stnr]=t.value===''?null:+t.value;save();return}
   if(d.af){const a=ath(d.id);a[d.af]=d.af=='click'?Math.max(.5,+t.value||2.5):t.value;save();return}
 });
-document.addEventListener('input',e=>{if(e.target.id=='note')S.note=e.target.value;if(e.target.dataset.qname!=null){(S.qnames=S.qnames||[])[+e.target.dataset.qname]=e.target.value}});
+document.addEventListener('input',e=>{if(e.target.id=='note')S.note=e.target.value;if(e.target.id=='wms'){const v=parseFloat(e.target.value.replace(',','.'));S.wind.ms=isNaN(v)?null:Math.max(0,Math.min(40,v))}if(e.target.dataset.qname!=null){(S.qnames=S.qnames||[])[+e.target.dataset.qname]=e.target.value}});
 document.addEventListener('toggle',e=>{if(e.target.id=='more')S.more=e.target.open},true);
 
 function switchAth(id){
