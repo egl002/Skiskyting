@@ -1,4 +1,4 @@
-Du skal lese skjermbildene jeg legger ved og lage data som kan importeres i appen «Standplasslogg». Bildene er resultatlister og resultatsider fra skiskytterrenn for utøveren {NAVN}{KLASSE}.
+Du skal lese skjermbildene jeg legger ved og lage data som kan importeres i appen «Standplasslogg». Bildene er resultatlister og resultatsider fra skiskytterrenn (for eksempel fra EQ Timing) for utøveren {NAVN}{KLASSE}.
 
 Svar med KUN gyldig JSON, uten forklaring og uten ```-markering, i nøyaktig dette formatet:
 
@@ -6,26 +6,30 @@ Svar med KUN gyldig JSON, uten forklaring og uten ```-markering, i nøyaktig det
  "ath":[{"id":"imp-ath","name":"{NAVN}"}],
  "ses":[],"ser":[],
  "kort":{"imp-ath":{"renn":{
-   "imp-2025-12-13-beitostolen-sprint":{
-     "dato":"2025-12-13","navn":"ASKO Cup Beitostølen","klasse":"G13","distanse":"Sprint",
-     "art":"skiskyting","plass":"4","tid":"13:42","etter":"0:39",
+   "imp-2026-11-29-bruse-cup-geilo-fellesstart":{
+     "dato":"2026-11-29","navn":"Bruse Cup Geilo","klasse":"G12","distanse":"Fellesstart 2 skytinger",
+     "art":"skiskyting","startnr":"572","plass":"2","plassTot":"5","tid":"9:57.7","etter":"0:06.0",
+     "skitid":"8:06.4","skytetidTot":"1:51.2","siste":"2:57.2",
      "skyting":[
-       {"stilling":"liggende","treff":4,"bom":[2],"skytetid":"28","standtid":"35"},
-       {"stilling":"liggende","treff":5}
-     ],
-     "obs":"Importert fra resultatliste"
+       {"stilling":"liggende","treff":5,"skytetid":"0:54.9","runde":"3:43.2","plassEtter":"1"},
+       {"stilling":"liggende","treff":2,"skytetid":"0:56.2","runde":"3:17.1","plassEtter":"3"}
+     ]
    }
  }}}
 }}
 
 Regler:
 - "name" skal være nøyaktig «{NAVN}». Ikke ta med andre utøvere enn denne, selv om de står på bildene.
-- Ett objekt per renn under "renn". Nøkkelen skal være "imp-" + dato + "-" + kort navn med små bokstaver, a–z, tall og bindestrek (æ→ae, ø→o, å→a). Samme renn skal alltid få samme nøkkel, så det ikke blir dobbelt opp hvis det importeres to ganger.
-- "dato" er ÅÅÅÅ-MM-DD. Står bare dag og måned, bruk sesongen i overskriften: juli–desember hører til det første årstallet, januar–juni til det andre (sesong 2025–26: 13. des. = 2025-12-13, 8. feb. = 2026-02-08).
+- Ett objekt per renn under "renn". Nøkkelen skal være "imp-" + dato + "-" + kort navn og øvelse med små bokstaver, a–z, tall og bindestrek (æ→ae, ø→o, å→a). Samme renn skal alltid få samme nøkkel, så det ikke blir dobbelt opp hvis det importeres to ganger.
+- "dato" er ÅÅÅÅ-MM-DD. Står bare dag og måned, bruk sesongen i overskriften: juli–desember hører til det første årstallet, januar–juni til det andre (sesong 2025–26: 13. des. = 2025-12-13, 8. feb. = 2026-02-08). Resultatsiden for ett renn viser ofte ikke dato eller rennets navn: finn dem i resultatlista ved å sammenligne sluttid, klasse og øvelse. Finner du ikke datoen, la "dato" være ute og skriv det i "obs". Gjett aldri dato.
 - "art" er "skiskyting", eller "langrenn" for renn uten skyting (langrenn, løp, trail).
-- "plass", "tid" og "etter" er tekst slik de står ("13:42", "0:39"). Står ikke etter-tid, la feltet være ute (vinneren).
-- "skyting" er én oppføring per skyting i rekkefølge. "stilling" er "liggende" eller "stående". "treff" er et heltall 0–5 (5 minus antall bom). Står skytingen som «0+1», blir det treff 5 og 4.
-- Valgfritt per skyting, bare hvis det står på bildet: "bom" (hvilke blinker 1–5 som var bom, som tall), "skytetid" og "standtid" (tid på matta) i hele sekunder som tekst, "forste"/"siste" (true hvis bom på første/siste skudd), "bukk" (true/false).
-- Valgfritt per renn: "distanse" (øvelse, f.eks. Sprint, Normal, Fellesstart), "klasse", "obs" (kort merknad, f.eks. løpstider per runde eller rangeringer som ikke har eget felt).
-- Finner du ikke skytingen for et renn, la "skyting" være ute. Gjett aldri tall.
-- Er du usikker på et tall fordi bildet er uskarpt, la det være ute og skriv det i "obs".
+- "klasse" er klassen (G12, J13 …). "distanse" er øvelsen (Sprint, Normal, Fellesstart 2 skytinger …).
+- "plass" er plassering i klassen. "plassTot" er plassering totalt. "startnr" er startnummeret.
+- Alle tider er tekst slik de står ("9:57.7", "0:06.0", "0:54.9"). "tid" er sluttid, "etter" er tid bak leder (la den være ute for vinneren eller når den er 0), "skitid" og "skytetidTot" er fra «Hvor ble tiden brukt», "siste" er rundetiden for siste runde.
+- "skyting" er én oppføring per skyting i rekkefølge:
+  - "stilling" er "liggende" eller "stående" (står det ikke, bruk "liggende").
+  - "treff" er et heltall 0–5 (5 minus antall bom). Står skytingen som «0+1», blir det treff 5 og 4. Står det ikke treff (for eksempel i klasser uten registrert skyting), la "treff" være ute.
+  - "skytetid" er skytetiden for skytingen. "runde" er rundetiden inn til skytingen. "plassEtter" er plasseringen rett etter skytingen («Ned fra 1. til 3. plass» = "3», «Holdt 1. plass» = "1").
+  - Bare hvis det står: "bom" (hvilke blinker 1–5 som var bom, som tall), "standtid" (tid på matta), "forste"/"siste" (true hvis bom på første/siste skudd).
+- Valgfritt per renn: "obs" for annet nyttig som ikke har eget felt, for eksempel beste runde eller mellomtider.
+- Er du usikker på et tall fordi bildet er uskarpt, la det være ute og skriv det i "obs". Gjett aldri tall.
