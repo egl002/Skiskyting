@@ -21,7 +21,7 @@ Svar med KUN gyldig JSON, uten forklaring og uten ```-markering, i nøyaktig det
 Regler:
 - "name" skal være nøyaktig «{NAVN}». Ikke ta med andre utøvere enn denne, selv om de står på bildene.
 - Ett objekt per renn under "renn". Nøkkelen skal være "imp-" + dato + "-" + kort navn og øvelse med små bokstaver, a–z, tall og bindestrek (æ→ae, ø→o, å→a). Samme renn skal alltid få samme nøkkel, så det ikke blir dobbelt opp hvis det importeres to ganger.
-- "dato" er ÅÅÅÅ-MM-DD. Står bare dag og måned, bruk sesongen i overskriften: juli–desember hører til det første årstallet, januar–juni til det andre (sesong 2025–26: 13. des. = 2025-12-13, 8. feb. = 2026-02-08). Resultatsiden for ett renn viser ofte ikke dato eller rennets navn: finn dem i resultatlista ved å sammenligne sluttid, klasse og øvelse. Finner du ikke datoen, la "dato" være ute og skriv det i "obs". Gjett aldri dato.
+- "dato" er ÅÅÅÅ-MM-DD. Står bare dag og måned, finn året i overskriften over lista. Hos EQ Timing er overskriften kalenderåret («2026 · 18 resultater» betyr år 2026, der 18 er antall resultater). Står det en sesong («Sesong 2025–26»), hører juli–desember til det første årstallet og januar–juni til det andre. Resultatsiden for ett renn viser ofte ikke dato eller rennets navn: finn dem i resultatlista ved å sammenligne sluttid, klasse og øvelse. Finner du ikke datoen, la "dato" være ute og skriv det i "obs". Gjett aldri dato.
 - "art" er "skiskyting", eller "langrenn" for renn uten skyting (langrenn, løp, trail).
 - "klasse" er klassen (G12, J13 …). "distanse" er øvelsen (Sprint, Normal, Fellesstart 2 skytinger …).
 - "plass" er plassering i klassen. "plassTot" er plassering totalt. "startnr" er startnummeret.
@@ -31,5 +31,7 @@ Regler:
   - "treff" er et heltall 0–5 (5 minus antall bom). Står skytingen som «0+1», blir det treff 5 og 4. Står det ikke treff (for eksempel i klasser uten registrert skyting), la "treff" være ute.
   - "skytetid" er skytetiden for skytingen. "runde" er rundetiden inn til skytingen. "plassEtter" er plasseringen rett etter skytingen («Ned fra 1. til 3. plass» = "3», «Holdt 1. plass» = "1").
   - Bare hvis det står: "bom" (hvilke blinker 1–5 som var bom, som tall), "standtid" (tid på matta), "forste"/"siste" (true hvis bom på første/siste skudd).
+- Startet utøveren ikke (DNS) eller fullførte ikke (DNF), ta med rennet uten tider og skriv det i "obs".
+- En medalje eller farget runding i lista viser plasseringen (gull = 1, sølv = 2, bronse = 3). Står det bare «–», la "plass" være ute.
 - Valgfritt per renn: "obs" for annet nyttig som ikke har eget felt, for eksempel beste runde eller mellomtider.
 - Er du usikker på et tall fordi bildet er uskarpt, la det være ute og skriv det i "obs". Gjett aldri tall.
