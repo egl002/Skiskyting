@@ -398,7 +398,7 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - **Resultater:** treffprosent liggende/stående/totalt og snitt mattid per utøver. Filter på konkurranse/innskyting. Sesongoversikt per utøver der bare konkurranseskyting fra renn teller. Kopier som tekst og CSV-uttrekk.
 - **Påbegynte serier** tas vare på per utøver, så du kan bytte fram og tilbake midt i en serie.
 - **Del skytingen live** (av som standard, slås på per økt): følgerne ser konkurranseseriene i renn (ikke innskyting), med treff/bom og tid. Treffpunkt, kommentarer og siktejustering deles ikke. Skissen viser hvordan det ser ut for følgerne.
-- **Utseende:** mørkt blågrått tema med grønn aksentfarge og svake diagonale striper som standard. Lys og «som telefonen» kan velges under Utøvere → Visning. Rødt brukes bare for skudd og for sletting.
+- **Utseende:** mørkt blågrått tema med nedtonet rød aksentfarge (i retning Geilo IL-rødt) og svake diagonale striper som standard. Aksentfargen brukes sparsomt: hovedknapper, fasevalget og aktiv fane. Andre valg markeres nøytralt. Lys og «som telefonen» kan velges under Utøvere → Visning.
 - Alt lagres på enheten (localStorage) og virker uten nett.
 
 **Til den ferdige løsningen**
