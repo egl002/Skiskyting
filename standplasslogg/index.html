@@ -150,6 +150,14 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 .bomrow button.on{background:var(--accsoft);border-color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.kort summary{cursor:pointer;min-height:30px;font-size:17px}
 .kort .btn.on{background:var(--accsoft);border-color:var(--acc);color:var(--ink);font-weight:700}
+.sheet{background:#fbfaf6;color:#111;border-radius:12px;padding:12px;font-size:14px}
+.sheet .shd{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #111;margin-bottom:10px}
+.sheet .shd>div{border:1px solid #111;padding:4px 6px;min-height:30px;font-weight:600}.sheet .shd span{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:#555}
+.sheet .sbody{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.sheet .stb{border-collapse:collapse;flex:1 1 200px}.sheet .stb th{font-size:11px;text-transform:uppercase;color:#555;text-align:left;padding:2px 6px}.sheet .stb td{border:1.5px solid #111;padding:5px 6px;font-weight:600;background:#fff}
+.sheet .stb td+td{text-align:center;white-space:nowrap}.sheet .ssub{font-size:11px;font-weight:400;color:#555}
+.sheet .sbr{display:flex;align-items:stretch;flex:1 1 260px}.sheet .sbc{display:flex;flex-direction:column;justify-content:space-around;flex:1;min-width:0}.sheet .sbc.sa{flex:0 0 14px;font-weight:700;font-size:18px}
+.sheet .sbm{display:flex;flex-direction:column;justify-content:center;gap:3px;margin:4px 0;align-items:center}.sheet .sbx{border:1.5px solid #111;background:#fff;padding:3px 5px;width:100%;font-size:12px;min-height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet .sbx.w{font-weight:800;box-shadow:inset 0 0 0 1.5px #111}
 .skirow{border:1px solid var(--line);border-radius:12px;padding:8px}.match{border:1px solid var(--line);border-radius:12px;padding:8px}
 .kob{min-height:54px;line-height:1.2}.kob.on{background:var(--accsoft);border-color:var(--acc);color:var(--ink);font-weight:700}.kob.out{opacity:.55}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 30%;min-height:44px;border-top:1px solid var(--line);margin-top:-1px}
@@ -184,7 +192,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=21;   // samme tall som i sw.js (standplasslogg-21). Øk begge ved hver endring.
+const APPV=22;   // samme tall som i sw.js (standplasslogg-22). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -1103,6 +1111,22 @@ function rundeRank(t){const M={};t.kand.forEach(k=>M[k.id]={id:k.id,v:0,n:0,cm:0
   const L=Object.values(M).filter(x=>x.n).sort((a,b)=>b.cm/b.n-a.cm/a.n||b.v/b.n-a.v/a.n);
   L.forEach((x,i)=>x.p=i&&L[i-1].cm/L[i-1].n==x.cm/x.n&&L[i-1].v/L[i-1].n==x.v/x.n?L[i-1].p:i+1);return L}
 const tRank=t=>t.metode=='utslag'?koRank(t):rundeRank(t);
+// Diff: cm bak beste par. Runder: snitt per runde mot beste snitt. Utslag: summen av avstandene langs veien til vinneren.
+function tDiff(t){const D2={};
+  if(t.metode=='utslag'){const B=bracket(t);if(!B.length)return D2;const fin=B[B.length-1][0];if(!fin.w)return D2;D2[fin.w]=0;let any=false;
+    for(let r=B.length-1;r>=0;r--)B[r].forEach(m=>{if(!(m.w&&m.a&&m.b))return;const l=m.w==m.a?m.b:m.a,c=String(m.cm??'').trim();if(c)any=true;D2[l]=D2[m.w]!=null&&c?D2[m.w]+cmNum(c):null});
+    return any?D2:{}}
+  const L=rundeRank(t);if(!L.length||!t.heats.some(h=>String(h.cm??'').trim()))return D2;const best=L[0].cm/L[0].n;L.forEach(x=>D2[x.id]=Math.round((best-x.cm/x.n)*10)/10);return D2}
+const fmtDiff=v=>v==null?'–':v==0?'0':'+'+String(v).replace('.',',')+' cm';
+function tSheet(t){
+  const rk=tRank(t),df=tDiff(t),P={};rk.forEach(x=>P[x.id]=x.p);
+  const rows=[...t.kand].sort((a,b)=>(P[a.id]||99)-(P[b.id]||99)||(df[a.id]??999)-(df[b.id]??999));
+  const sno=[t.luft!=null&&t.luft!==''?'luft '+t.luft+'°':null,t.sno!=null&&t.sno!==''?'snø '+t.sno+'°':null,t.fukt?t.fukt+' %':null,t.snotype||null].filter(Boolean).join(', ');
+  const box=(id,on)=>`<div class="sbx${on?' w':''}">${id&&id!='?'?esc(kNavn(t,id)):'&nbsp;'}</div>`;
+  let br='';if(t.metode=='utslag'&&t.kand.length>1){const B=bracket(t),fin=B[B.length-1][0];
+    br=`<div class="sbr">${B.map(ms=>`<div class="sbc">${ms.map(m=>`<div class="sbm">${box(m.a,m.w&&m.w==m.a)}${box(m.b,m.w&&m.w==m.b)}</div>`).join('')}</div><div class="sbc sa">${ms.map(()=>'<div class="sbm">›</div>').join('')}</div>`).join('')}<div class="sbc"><div class="sbm">${box(fin.w,!!fin.w)}</div></div></div>`}
+  return `<div class="sheet"><div class="shd"><div><span>Dato</span>${esc(fmtDY?fmtDY(t.date):t.date)}</div><div><span>Snødata</span>${esc(sno)||'&nbsp;'}</div><div><span>Sted</span>${esc(t.sted||'')||'&nbsp;'}</div><div><span>Test</span>${esc([t.hva,t.art=='klassisk'?'feste og glid':'glid'].filter(Boolean).join(' · '))}</div></div>
+   <div class="sbody"><table class="stb"><tr><th>Ski</th><th>Rank</th><th>Diff</th></tr>${rows.map(k=>`<tr><td>${esc(kNavn(t,k.id))}${k.smoring?`<div class="ssub">${esc(k.smoring)}</div>`:''}</td><td>${P[k.id]||'–'}</td><td>${fmtDiff(df[k.id])}</td></tr>`).join('')}</table>${br}</div></div>`}
 const tWin=t=>{const r=tRank(t);return r.length&&r[0].p==1?r[0].id:null};
 const fmtCm=v=>(v>0?'+':v<0?'−':'')+String(Math.abs(Math.round(v*10)/10)).replace('.',',')+' cm';
 
@@ -1155,16 +1179,18 @@ function vTest(){
     ${t.heats.length?`<h3>Kjørt <span class="sub">${t.heats.length}</span></h3><div class="stack" style="gap:4px">${t.heats.map((h,i)=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><span><span class="sub">${i+1}.</span> <b>${esc(kNavn(t,h.w))}</b> foran ${esc(kNavn(t,h.w==h.a?h.b:h.a))}${h.cm!==''&&h.cm!=null?' · '+esc(String(h.cm).replace('.',','))+' cm':''}</span><button type="button" class="btn sm" data-hdel="${h.id}" aria-label="Slett runde ${i+1}" style="min-width:36px;padding:4px 8px">✕</button></div>`).join('')}</div>`:''}</div>`;
   const rk=tRank(t),kl=t.art=='klassisk';
   const avg=(k)=>{const v=t.kand.find(x=>x.id==k);return v};
-  const res=rk.length||kl?`<div class="card"><h2>Resultat</h2>${rk.length?`<div class="stack" style="gap:4px">${rk.map(x=>{const k=avg(x.id);return `<div class="row" style="gap:8px;flex-wrap:nowrap"><b style="min-width:26px">${x.p}.</b><span style="flex:1"><b>${esc(kNavn(t,x.id))}</b>${k.smoring?' <span class="sub">'+esc(k.smoring)+'</span>':''}<br><span class="sub">${[t.metode=='utslag'?null:`snitt ${fmtCm(x.cm/x.n)} per runde, ${x.v} av ${x.n} seire`,kl&&k.fest?'feste '+k.fest+'/5':null,kl&&k.gk?'glid '+k.gk+'/5':null].filter(Boolean).join(' · ')}</span></span></div>`}).join('')}</div>`:''}
+  const df=tDiff(t);const res=rk.length||kl?`<div class="card"><h2>Resultat</h2>${rk.length?`<div class="stack" style="gap:4px">${rk.map(x=>{const k=avg(x.id);return `<div class="row" style="gap:8px;flex-wrap:nowrap"><b style="min-width:26px">${x.p}.</b>${df[x.id]!=null?`<b style="order:3;white-space:nowrap">${fmtDiff(df[x.id])}</b>`:''}<span style="flex:1"><b>${esc(kNavn(t,x.id))}</b>${k.smoring?' <span class="sub">'+esc(k.smoring)+'</span>':''}<br><span class="sub">${[t.metode=='utslag'?null:`snitt ${fmtCm(x.cm/x.n)} per runde, ${x.v} av ${x.n} seire`,kl&&k.fest?'feste '+k.fest+'/5':null,kl&&k.gk?'glid '+k.gk+'/5':null].filter(Boolean).join(' · ')}</span></span></div>`}).join('')}</div>`:''}
     ${kl&&!rk.length&&t.kand.some(k=>k.fest||k.gk)?`<div class="stack" style="gap:4px">${[...t.kand].sort((a,b)=>((b.fest||0)+(b.gk||0))-((a.fest||0)+(a.gk||0))).map(k=>`<div><b>${esc(kNavn(t,k.id))}</b> <span class="sub">${['feste '+(k.fest||'–')+'/5','glid '+(k.gk||'–')+'/5'].join(' · ')}</span></div>`).join('')}</div>`:''}
     ${!rk.length&&!(kl&&t.kand.some(k=>k.fest||k.gk))?'<p class="note" style="margin:0">Kommer når du har ført runder eller karakterer.</p>':''}</div>`:'';
   $('#main').innerHTML=`<div class="stack">
-   <div class="row" style="justify-content:space-between"><button class="btn" data-view="ski">‹ Skitest</button></div>
+   <div class="row" style="justify-content:space-between"><button class="btn" data-view="ski">‹ Skitest</button><button class="btn${S.tsheet?' on':''}" data-act="tSheet">${S.tsheet?'Skjul skjemaet':'▤ Vis som skjema'}</button></div>
+   ${S.tsheet?tSheet(t):''}
    <div class="cols"><div class="stack">
    <div class="card"><h2>Test</h2>
     <div class="g2">${fld('date','Dato','','','date')}${fld('sted','Sted','Lysløypa, stadion …')}</div>
     ${D.ath.length?`<label class="kl">Utøver<select data-tf="aid"><option value="">Ingen bestemt</option>${D.ath.map(a=>`<option value="${a.id}"${t.aid==a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`:''}
-    <div class="kl">Hva testes</div>${seg('art',[['glid','Glid'],['klassisk','Klassisk: feste og glid']])}
+    ${fld('hva','Test','Struktur, glider, fest +2 …')}
+    <div class="kl">Type</div>${seg('art',[['glid','Glid'],['klassisk','Klassisk: feste og glid']])}
     <div class="kl">Oppsett</div>${seg('metode',[['runder','Runde for runde'],['utslag','Kvart-, semi- og finale']])}</div>
    <div class="card"><h2>Forhold</h2>
     <div class="g3">${fld('luft','Luft °C','','decimal')}${fld('sno','Snø °C','','decimal')}${fld('fukt','Fukt %','','numeric')}</div>
@@ -1188,6 +1214,7 @@ function skiClick(d){
   if(d.skidel){const s=SKL().find(x=>x.id==d.skidel);if(s)ask(`Slette ${s.navn} fra skiparken? Testene beholdes.`,'Slett',()=>{tomb([s.id]);D.ski=SKL().filter(x=>x.id!=s.id);TL().forEach(t=>t.kand.forEach(k=>{if(k.ski==s.id){k.navn=k.navn||s.navn;k.ski=''}}));save();render()});return true}
   const t=S.view=='test'?tst(S.tid):null;if(!t)return false;
   if(d.tset){t[d.tset]=d.tset=='snotype'&&t.snotype==d.tv?'':d.tv;tTouch(t);render();return true}
+  if(d.act=='tSheet'){S.tsheet=!S.tsheet;render();if(S.tsheet)toTop();return true}
   if(d.act=='addKand'){t.kand.push({id:uid(),ski:''});tTouch(t);render();return true}
   if(d.act=='parkAll'){skiOf(t.aid).forEach(s=>{if(!t.kand.some(k=>k.ski==s.id))t.kand.push({id:uid(),ski:s.id})});tTouch(t);render();return true}
   if(d.kdel2!=null){const k=t.kand[+d.kdel2];if(!k)return true;const go=()=>{t.kand=t.kand.filter(x=>x.id!=k.id);t.heats=t.heats.filter(h=>h.a!=k.id&&h.b!=k.id);tTouch(t);render()};
