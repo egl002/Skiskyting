@@ -341,10 +341,12 @@ function tgPt(e){const svg=$('#tg');const p=svg.createSVGPoint();p.x=e.clientX;p
     if(m){if(!S.edit&&S.lastSaved&&S.cur.length==5){const x=D.ser.find(q=>q.id==S.lastSaved);if(x){x.shots=S.cur.map(q=>({...q}));save()}}render()}});
 }
 
-function applyTpl(t){D.qn=t.n;S.qt=t.type;S.qnames=[...t.names];S.qtpl=t.id}
-function startSes(type,names){
+function applyTpl(t){D.qn=t.n;S.qt=t.type;S.qnames=[...t.names];S.qdirs=[...(t.dirs||[])];S.qtpl=t.id}
+// Skyteretning i skjemaet: eget valg, ellers det utøveren har fra før, ellers venstre mot høyre.
+function qDir(k){const v=(S.qdirs||[])[k];if(v)return v;const nm=((S.qnames||[])[k]||'').trim().toLowerCase();const a=nm&&D.ath.find(x=>x.name.toLowerCase()==nm);return a&&a.dir||'VH'}
+function startSes(type,names,dirs=[]){
   const ids=[];names.forEach((raw,k)=>{const nm=(raw||'').trim()||('Utøver '+(k+1));let a=D.ath.find(x=>x.name.toLowerCase()==nm.toLowerCase());
-    if(!a){a={id:uid(),name:nm,grp:'',hand:'H',click:2.5};D.ath.push(a)}if(!ids.includes(a.id))ids.push(a.id)});
+    if(!a){a={id:uid(),name:nm,grp:'',hand:'H',dir:'VH',click:2.5};D.ath.push(a)}if(dirs[k])a.dir=dirs[k];if(!ids.includes(a.id))ids.push(a.id)});
   const z={id:uid(),type,name:(type=='renn'?'Renn ':'Trening ')+fmtD(today()),date:today(),skiver:ids.length,parts:ids,skive:{},start:{},live:false};ids.forEach((a,i)=>z.skive[a]=i+1);
   D.ses.push(z);D.cur=z.id;save();Object.assign(S,{view:'stand',aid:ids[0],ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();scrollTo(0,0);
 }
@@ -352,7 +354,7 @@ function vQuick(){
   D.tpls=D.tpls||[];
   if(S.qnames==null){const d=D.tpls.find(t=>t.def);if(d)applyTpl(d);else S.qnames=[]}
   const n=D.qn||2,t=S.qt||'tren';
-  const tl=D.tpls.map(x=>`<div class="item${x.def?' cur':''}"><div style="flex:1"><b>${esc(x.name)}</b> ${x.def?'<span class="tag" style="color:var(--ok);border-color:var(--ok)">Fast</span>':''}<div class="note">${x.type=='renn'?'Renn':'Trening'} · ${x.names.map(q=>esc(q||'–')).join(', ')}</div></div>
+  const tl=D.tpls.map(x=>`<div class="item${x.def?' cur':''}"><div style="flex:1"><b>${esc(x.name)}</b> ${x.def?'<span class="tag" style="color:var(--ok);border-color:var(--ok)">Fast</span>':''}<div class="note">${x.type=='renn'?'Renn':'Trening'} · ${x.names.map((q,k)=>esc(q||'–')+' '+((x.dirs||[])[k]=='HV'?'←':'→')).join(', ')}</div></div>
     <button class="btn pri" data-tstart="${x.id}">Start</button><button class="btn sm" data-tmenu="${x.id}" aria-label="Mer for ${esc(x.name)}">⋯</button></div>
     ${S.tmenu==x.id?`<div class="row" style="margin:-4px 0 4px 12px">${x.def?'':`<button class="btn sm" data-tdef="${x.id}">Gjør til fast mal</button>`}<button class="btn sm" data-tload="${x.id}">Endre</button><button class="btn sm" data-tdel="${x.id}" style="color:var(--acc)">Slett</button></div>`:''}`).join('');const known=[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb'));
   const last=ses();
@@ -363,7 +365,7 @@ function vQuick(){
     <div class="seg red"><button data-qt="tren" class="${t=='tren'?'on':''}">Trening</button><button data-qt="renn" class="${t=='renn'?'on':''}">Renn</button></div>
     <div><div class="note" style="margin-bottom:6px">Hvor mange utøvere skal du følge?</div>
       <div class="qn">${[1,2,3,4,5,6].map(k=>`<button data-qn="${k}" class="${k==n?'on':''}">${k}</button>`).join('')}</div></div>
-    <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>`<label class="f">Utøver ${k+1}<input type="text" data-qname="${k}" list="knownAth" value="${esc((S.qnames||[])[k]||'')}" placeholder="Navn (kan stå tomt)"></label>`).join('')}</div>
+    <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>{const dr=qDir(k);return `<div class="f"><label for="qn${k}">Utøver ${k+1}</label><div class="row" style="flex-wrap:nowrap"><input type="text" id="qn${k}" data-qname="${k}" list="knownAth" value="${esc((S.qnames||[])[k]||'')}" placeholder="Navn (kan stå tomt)"><button class="btn" data-qdir="${k}" style="min-width:118px" title="Skyteretning">${dr=='HV'?'← Fra høyre':'→ Fra venstre'}</button></div></div>`}).join('')}</div>
     <datalist id="knownAth">${known.map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist>
     <button class="btn big pri" data-act="qstart">Start på standplass</button>
     <div class="row"><input type="text" id="tplName" placeholder="Navn på malen, f.eks. Tirsdagstrening" style="flex:1 1 200px" value="${esc(S.qtpl?(D.tpls.find(x=>x.id==S.qtpl)||{}).name||'':'')}"><button class="btn" data-act="tsave">${S.qtpl&&D.tpls.some(x=>x.id==S.qtpl)?'Oppdater malen':'Lagre som mal'}</button></div>
@@ -479,7 +481,8 @@ document.addEventListener('click',e=>{
   if(d.dsel){S.sel=S.sel===+d.dsel?null:+d.dsel;render();return}
   if(d.delser){const x=D.ser.find(q=>q.id==d.delser);if(!x)return;ask(`Slette serien (${PH[x.ph].toLowerCase()}, ${POS[x.pos].toLowerCase()}, ${hits(x)} av 5 treff)?`,'Slett',()=>{
     D.ser=D.ser.filter(q=>q.id!=x.id);if(S.edit==x.id){S.edit=null;S.cur=[]}if(S.lastSaved==x.id){S.lastSaved=null;S.cur=[]}S.sel=null;save();render();toast('Serien er slettet')});return}
-  if(d.tstart){const t=D.tpls.find(x=>x.id==d.tstart);startSes(t.type,t.names.slice(0,t.n));return}
+  if(d.tstart){const t=D.tpls.find(x=>x.id==d.tstart);startSes(t.type,t.names.slice(0,t.n),(t.dirs||[]).slice(0,t.n));return}
+  if(d.qdir){const k=+d.qdir;(S.qdirs=S.qdirs||[])[k]=qDir(k)=='HV'?'VH':'HV';render();return}
   if(d.tmenu){S.tmenu=S.tmenu==d.tmenu?null:d.tmenu;render();return}
   if(d.tdef){D.tpls.forEach(x=>x.def=x.id==d.tdef);S.tmenu=null;save();render();return}
   if(d.tload){applyTpl(D.tpls.find(x=>x.id==d.tload));S.tmenu=null;render();return}
@@ -497,11 +500,11 @@ document.addEventListener('click',e=>{
     if(!S.edit&&S.cur.length==5&&S.lastSaved){D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save()}
     S.cur.splice(i,1);S.sel=null;render();toast(`Skudd ${i+1} er slettet. Trykk på blinken for å legge inn et nytt.`);return}
   if(A=='liveView'){S.view='live';render();scrollTo(0,0);return}
-  if(A=='quick'){S.view='quick';S.qnames=null;render();scrollTo(0,0);return}
+  if(A=='quick'){S.view='quick';S.qnames=null;S.qdirs=null;render();scrollTo(0,0);return}
   if(A=='qcont'){S.view='stand';S.aid=null;S.ph=null;save();render();return}
-  if(A=='qstart'){const n=D.qn||2;startSes(S.qt||'tren',Array.from({length:n},(_,k)=>(S.qnames||[])[k]||''));return}
-  if(A=='tsave'){D.tpls=D.tpls||[];const n=D.qn||2;const nm=$('#tplName').value.trim()||((S.qt=='renn'?'Renn':'Trening')+' · '+n+' utøvere');const names=Array.from({length:n},(_,k)=>((S.qnames||[])[k]||'').trim());
-    let t=D.tpls.find(x=>x.id==S.qtpl);if(t)Object.assign(t,{name:nm,type:S.qt||'tren',n,names});else{t={id:uid(),name:nm,type:S.qt||'tren',n,names,def:!D.tpls.length};D.tpls.push(t);S.qtpl=t.id}
+  if(A=='qstart'){const n=D.qn||2;startSes(S.qt||'tren',Array.from({length:n},(_,k)=>(S.qnames||[])[k]||''),Array.from({length:n},(_,k)=>(S.qdirs||[])[k]||null));return}
+  if(A=='tsave'){D.tpls=D.tpls||[];const n=D.qn||2;const nm=$('#tplName').value.trim()||((S.qt=='renn'?'Renn':'Trening')+' · '+n+' utøvere');const names=Array.from({length:n},(_,k)=>((S.qnames||[])[k]||'').trim());const dirs=Array.from({length:n},(_,k)=>qDir(k));
+    let t=D.tpls.find(x=>x.id==S.qtpl);if(t)Object.assign(t,{name:nm,type:S.qt||'tren',n,names,dirs});else{t={id:uid(),name:nm,type:S.qt||'tren',n,names,dirs,def:!D.tpls.length};D.tpls.push(t);S.qtpl=t.id}
     save();render();toast(t.def?'Lagret som fast mal':'Malen er lagret');return}
   if(A=='prevA'||A=='nextA'){const P=parts(s),i=P.findIndex(x=>x.id==S.aid)+(A=='nextA'?1:-1);if(P[i])switchAth(P[i].id);return}
   if(A=='qhit'||A=='qmiss'){addShot(A=='qhit'?{x:0,y:0,q:1}:{x:79,y:79,q:1});return}
