@@ -193,6 +193,7 @@ Hver fase avsluttes med en demo og din godkjenning.
 | **7 Egne kart m.m.** | Flere utskriftsvarianter (per lag, per område), opplasting av eget bilde eller kart. Ved behov: offline | Eget flyfoto fungerer |
 | **8 Akkreditering** | Soner med farge og kode, adgangsmatrise (hvem kommer inn hvor), kontrollpunkter, eget kartlag og utskrift av sonekart | Et sonekart kan skrives ut og brukes av vakter og akkrediteringen |
 | **9 Mannskapsplan** | Poster i kartet (personell), dager og puljer, mannskapsregister, fordeling av personer på poster, varsler om tomme poster og dobbeltbooking, import fra Excel, utskrift og vaktkort med kart. Mannskapet kan åpne sin egen post på mobil (bygger på fase 6) | Funksjonærlista for et helt renn kan lages i verktøyet i stedet for i Excel |
+| **10 Standplasslogg** | Egen modul for trenere: logg av skudd på trening og renn (treffpunkt eller rask treff/bom), innskyting og konkurranse, mattid, vind, siktejustering, økter med skiver og startnummer, treffprosent. Fungerer uten nett og synkroniserer mellom telefoner (bygger på fase 1 og 5) | Trenerne kan føre en hel treningsøkt og et renn på standplass uten papir |
 
 Rekkefølgen gir tidlig nytte: etter fase 2 kan verktøyet allerede brukes til mengdeberegning.
 
@@ -367,3 +368,29 @@ Mål: planlegge mannskapet som trengs for å gjennomføre rennet, og knytte hver
 | Påmelding | Arrangøren fordeler selv | Ingen påmeldingsskjema. Fordeling skjer i tabellen eller ved å dra navn til poster |
 | Utsending | En liste som kan kopieres holder | Kopier-knapp for navn, telefon og e-post per økt, post eller rolle. Ingen SMS- eller e-posttjeneste |
 | Omfang | Hele arrangementet: sekretariat, løype, start/mål, parkering, sanitet og alt annet | Poster kan også ligge utenfor kartet (f.eks. sekretariat inne), gruppert per funksjonsområde |
+
+## 18. Standplasslogg (egen modul, skisse 29.12)
+
+Et rent standplassverktøy for å logge skyting på trening og renn. Det er en egen modul ved siden av stadionplanen, og deler bare utøverliste og økter. Skissen ligger i `prototype/standplass/index.html`.
+
+**Prøves i skissen nå**
+
+- **Standplass:** velg utøver med piler eller startnummer/skive-knapper. Velg innskyting/konkurranse (renn) eller trening, og liggende/stående.
+- **Treffpunkt:** trykk på blinken der skuddet traff. Treff regnes ut fra treffområdet: Ø45 mm liggende og Ø115 mm stående. Et skudd kan dras på plass før du slipper. Forrige serie vises blått.
+- **Rask treff/bom:** to store knapper når det ikke er tid til treffpunkt.
+- **Ikke avfyrt:** høyst to per serie. Telles som bom.
+- Serien lagres av seg selv ved femte skudd. «Angre skudd» åpner den igjen. «Rett» på en lagret serie lar deg flytte skudd i ettertid.
+- **Mattid:** «Inn på matta» starter klokka. Tiden til siste skudd lagres med serien, og «Ut av matta» lagrer hele tiden.
+- **Vind:** retning (8 piler) og styrke, og en kommentar per serie.
+- **Siktejustering:** forslag ut fra midtpunktet i serien, med mm per knepp per utøver (standard 6 mm, må sjekkes mot våpenet).
+- **Økter:** trening eller renn, dato, antall skiver, deltakere, automatisk skivefordeling. For renn kan en startliste limes inn («101 Navn»).
+- **Utøvere:** liste, innliming fra Excel med gruppe, høyre-/venstreskytter.
+- **Resultater:** treffprosent liggende/stående/totalt og snitt mattid per utøver. Filter på konkurranse/innskyting. Sesongoversikt per utøver der bare konkurranseskyting fra renn teller. Kopier som tekst og CSV-uttrekk.
+- Alt lagres på enheten (localStorage) og virker uten nett.
+
+**Til den ferdige løsningen**
+
+- Innlogging for trenere, deling av økter og synkronisering mellom telefoner med kø når det ikke er dekning.
+- Personvern: utøvere er ofte barn. Klubben er behandlingsansvarlig, og kommentarer skal være saklige.
+- Mulig senere: import av startliste fra fil, kobling til elektroniske skiver.
+
