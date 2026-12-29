@@ -269,6 +269,10 @@ function vStand(){
       <div class="row" style="justify-content:space-between">
         <div class="seg" style="flex:1;max-width:320px"><button data-mode="pkt" class="${S.mode=='pkt'?'on':''}">Treffpunkt</button><button data-mode="rask" class="${S.mode=='rask'?'on':''}">Rask treff/bom</button></div>
       </div>
+      <div class="row matrow" style="flex-wrap:nowrap">
+        ${matRun?`<button class="btn big" data-act="matOut" style="flex:1">Ut av matta</button>`:`<button class="btn big pri" data-act="matIn" style="flex:1">Inn på matta</button>`}
+        <div style="text-align:center;min-width:92px"><span class="timer${matRun?' run':''}" id="timer">${matTxt}</span><div class="note" style="font-size:12px;line-height:1.1">${matRun?'på matta':S.mat.start?'stoppet':'mattid'}</div></div>
+      </div>
       ${S.mode=='pkt'?tgtSvg(S.cur,S.showPrev?prev:null,S.pos):`<div class="grid2"><button class="btn big" style="background:#fff;color:#111;border:3px solid #111" data-act="qhit" ${done?'disabled':''}>Treff</button><button class="btn big" style="background:#111;color:#fff;border-color:#111" data-act="qmiss" ${done?'disabled':''}>Bom</button></div>`}
       <div class="row" style="justify-content:center;gap:6px;margin-top:4px"><button class="btn sm" data-act="dirTog" title="Skyteretning for ${esc(a.name)}, huskes til neste gang">${a.dir=='HV'?'← Skyter fra høyre mot venstre':'→ Skyter fra venstre mot høyre'}</button></div>
       ${dots(S.cur,S.pos,'',n,true,a.dir)}
@@ -285,11 +289,6 @@ function vStand(){
     </div>
    </div>
    <div class="stack">
-    <div class="card row" style="justify-content:space-between;padding:10px 12px">
-      <div><h2 style="margin:0;font-size:18px">Mattid</h2><span class="note">${S.mat.start&&S.mat.stopped?'stoppet':'til siste skudd lagres med serien'}</span></div>
-      <span class="timer${matRun?' run':''}" id="timer">${matTxt}</span>
-      ${matRun?`<button class="btn big" data-act="matOut" style="min-width:150px">Ut av matta</button>`:`<button class="btn big pri" data-act="matIn" style="min-width:150px">Inn på matta</button>`}
-    </div>
     <details class="card" id="more" ${S.more?'open':''}>
       <summary><b>Vind og kommentar</b> <span class="note">${S.wind.d!=null?'vind '+WDN[S.wind.d]+(S.wind.s?' · '+['','svak','middels','sterk'][S.wind.s]:''):'valgfritt'}${S.note?' · 💬':''}</span></summary>
       <div class="wind" style="margin-top:10px">${WD.map((w,i)=>`<button data-wd="${i}" class="${S.wind.d===i?'on':''}" title="Vind ${WDN[i]}">${w}</button>`).join('')}<button data-wd="-1" class="${S.wind.d==null?'on':''}" title="Ingen vind registrert" style="width:auto;padding:0 10px;font-size:15px">Ingen</button></div>
