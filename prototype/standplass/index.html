@@ -148,7 +148,7 @@ function example(){
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const gs=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(2*Math.PI*rnd());
   const names=[['Ingrid Haug','15–16 år'],['Sander Lie','15–16 år'],['Mia Berg','15–16 år'],['Jonas Dahl','15–16 år'],['Emma Strand','13–14 år'],['Henrik Moe','13–14 år'],['Sofie Lund','13–14 år'],['Elias Bakken','13–14 år']];
-  const ath=names.map(([n,g],i)=>({id:'a'+i,name:n,grp:g,hand:i==3?'V':'H',click:2.5,ox:gs()*6,oy:gs()*6,sk:i<4?1:1.4}));
+  const ath=names.map(([n,g],i)=>({id:'a'+i,name:n,grp:g,hand:i==3?'V':'H',dir:i==3||i==6?'HV':'VH',click:2.5,ox:gs()*6,oy:gs()*6,sk:i<4?1:1.4}));
   const d=new Date();const iso=k=>{const x=new Date(d);x.setDate(x.getDate()+k);return x.toISOString().slice(0,10)};
   const ses=[
     {id:'s1',type:'tren',name:'Fellestrening tirsdag',date:iso(-7),skiver:8,parts:ath.map(a=>a.id),skive:{},start:{}},
@@ -215,8 +215,9 @@ function tgtSvg(cur,prev,pos){
     <text x="${s.x+4.2}" y="${s.y-3.2}" font-size="6.5" font-weight="700" fill="${hit?'#fff':'#e5383b'}" stroke="${hit?'#000':'#fff'}" stroke-width=".25" font-family="Barlow" pointer-events="none">${i+1}</text></g>`});
   return h+'</svg>';
 }
-function dots(shots,pos,cls='',nextIdx=-1,sel=false){
-  let h=`<div class="dots ${cls}">`;
+// dir 'HV' = utøveren skyter fra høyre mot venstre: skudd 1 vises lengst til høyre.
+function dots(shots,pos,cls='',nextIdx=-1,sel=false,dir='VH'){
+  let h=`<div class="dots ${cls}"${dir=='HV'?' style="flex-direction:row-reverse;justify-content:'+(cls?'flex-end':'center')+'"':''}>`;
   for(let i=0;i<5;i++){const s=shots[i];const tg=sel&&s?'button':'span';const at=sel&&s?` data-dsel="${i}" aria-label="Velg skudd ${i+1}"`:'';const on=sel&&S.sel===i?' selx':'';
     if(!s)h+=`<span class="dot${i==nextIdx?' next':''}">${cls?'':i+1}</span>`;
     else if(s.skip)h+=`<${tg}${at} class="dot skip${on}" title="Ikke avfyrt">${cls?'':'–'}</${tg}>`;
@@ -269,7 +270,8 @@ function vStand(){
         <div class="seg" style="flex:1;max-width:320px"><button data-mode="pkt" class="${S.mode=='pkt'?'on':''}">Treffpunkt</button><button data-mode="rask" class="${S.mode=='rask'?'on':''}">Rask treff/bom</button></div>
       </div>
       ${S.mode=='pkt'?tgtSvg(S.cur,S.showPrev?prev:null,S.pos):`<div class="grid2"><button class="btn big" style="background:#fff;color:#111;border:3px solid #111" data-act="qhit" ${done?'disabled':''}>Treff</button><button class="btn big" style="background:#111;color:#fff;border-color:#111" data-act="qmiss" ${done?'disabled':''}>Bom</button></div>`}
-      ${dots(S.cur,S.pos,'',n,true)}
+      <div class="row" style="justify-content:center;gap:6px;margin-top:4px"><button class="btn sm" data-act="dirTog" title="Skyteretning for ${esc(a.name)}, huskes til neste gang">${a.dir=='HV'?'← Skyter fra høyre mot venstre':'→ Skyter fra venstre mot høyre'}</button></div>
+      ${dots(S.cur,S.pos,'',n,true,a.dir)}
       ${S.sel!=null&&S.cur[S.sel]?`<div class="row" style="justify-content:center"><button class="btn pri" data-act="delShot">Slett skudd ${S.sel+1}</button><button class="btn" data-act="unsel">Avbryt</button></div>`:(n?`<div class="note" style="text-align:center">Trykk på et nummer for å slette det skuddet.</div>`:'')}
       <div class="count">${done?`<b>${hits({shots:S.cur,pos:S.pos})} av 5</b> treff`:`<b>${5-n}</b> skudd igjen i serien`}${S.mode=='pkt'&&prev&&S.showPrev?' · blå = forrige serie':''}</div>
       <div class="row">
@@ -296,7 +298,7 @@ function vStand(){
     </details>
     <div class="card">
       <h2>Serier i dag <span class="sub">${esc(a.name.split(' ')[0])}</span></h2><p class="note" style="margin:-4px 0 6px">Hvit = treff, svart = bom, stripet = ikke avfyrt. Øverste tid er til siste skudd, nederste er hele tiden på matta.</p>
-      ${list.length?`<table><tr><th>#</th><th>Type</th><th>Treff</th><th class="num">Mattid</th><th></th></tr>${list.map((x,i)=>`<tr${S.edit==x.id?' style="background:var(--sel)"':''}><td>${i+1}</td><td><span class="tag ${x.ph=='konk'?'renn':''}">${PH[x.ph]}</span> <span class="tag ${x.pos}">${x.pos}</span>${x.note?` <span title="${esc(x.note)}">💬</span>`:''}</td><td>${dots(x.shots,x.pos,'sm')}</td><td class="num">${fmtT(x.last)}${x.mat?'<br><span class="note">'+fmtT(x.mat)+'</span>':''}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-editser="${x.id}">Rett</button><button class="btn sm" data-delser="${x.id}" aria-label="Slett serie ${i+1}" title="Slett serien">🗑</button></div></td></tr>`).join('')}</table>`:`<p class="empty">Ingen serier ennå.</p>`}
+      ${list.length?`<table><tr><th>#</th><th>Type</th><th>Treff</th><th class="num">Mattid</th><th></th></tr>${list.map((x,i)=>`<tr${S.edit==x.id?' style="background:var(--sel)"':''}><td>${i+1}</td><td><span class="tag ${x.ph=='konk'?'renn':''}">${PH[x.ph]}</span> <span class="tag ${x.pos}">${x.pos}</span>${x.note?` <span title="${esc(x.note)}">💬</span>`:''}</td><td>${dots(x.shots,x.pos,'sm',-1,false,a.dir)}</td><td class="num">${fmtT(x.last)}${x.mat?'<br><span class="note">'+fmtT(x.mat)+'</span>':''}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-editser="${x.id}">Rett</button><button class="btn sm" data-delser="${x.id}" aria-label="Slett serie ${i+1}" title="Slett serien">🗑</button></div></td></tr>`).join('')}</table>`:`<p class="empty">Ingen serier ennå.</p>`}
     </div>
    </div>
   </div></div>`;
@@ -383,7 +385,7 @@ function vLive(){
       <span class="note">${L.length?`${L.length} ${L.length==1?'skyting':'skytinger'} · <b style="color:var(--ink)">${bom} bom</b>`:'ikke skutt ennå'}</span></div>
       ${L.map((x,i)=>{const fresh=now-x.t<120000;return `<div class="row" style="gap:10px;margin-top:8px;${fresh?'background:var(--sel);border-radius:10px;padding:4px 6px':''}">
         <span style="min-width:92px"><b>${s.type=='renn'?'Skyting '+(i+1):'Serie '+(i+1)}</b> <span class="tag ${x.pos}">${x.pos}</span></span>
-        ${dots(x.shots,x.pos)}<b>${hits(x)}/5</b><span class="note">${fresh?'nå':new Date(x.t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</span></div>`}).join('')}</div>`}).join('');
+        ${dots(x.shots,x.pos,'',-1,false,a.dir)}<b>${hits(x)}/5</b><span class="note">${fresh?'nå':new Date(x.t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</span></div>`}).join('')}</div>`}).join('');
   $('#main').innerHTML=`<div class="stack" style="max-width:720px;margin:0 auto">
     <div class="row" style="justify-content:space-between"><button class="btn" data-view="stand">‹ Tilbake til standplass</button><span class="note">Oppdatert ${new Date().toLocaleTimeString('nb-NO')}</span></div>
     <div class="adv"><b>Slik ser det ut for følgerne.</b> Visningen oppdateres av seg selv. ${s.type=='renn'?'Bare konkurranseserier vises, ikke innskyting. ':''}Treffpunkt, kommentarer og siktejustering deles ikke. I den ferdige løsningen får du en lenke å dele, og den slutter å virke når økta er over.</div>
@@ -423,9 +425,10 @@ function vAth(){
   const A=[...D.ath].sort((a,b)=>(a.grp||'').localeCompare(b.grp||'','nb')||a.name.localeCompare(b.name,'nb'));
   $('#main').innerHTML=`<div class="cols">
   <div class="card"><h2>Utøvere <span class="sub">${A.length}</span></h2>
-   <table><tr><th>Navn</th><th>Gruppe</th><th>Skyter</th><th class="num" title="Hvor mye treffet flytter seg per knepp på 50 m">mm/knepp</th><th></th></tr>
+   <table><tr><th>Navn</th><th>Gruppe</th><th>Skyter</th><th title="Rekkefølgen utøveren skyter de fem blinkene i">Retning</th><th class="num" title="Hvor mye treffet flytter seg per knepp på 50 m">mm/knepp</th><th></th></tr>
    ${A.map(a=>`<tr><td><input type="text" data-af="name" data-id="${a.id}" value="${esc(a.name)}" style="min-height:36px"></td><td><input type="text" data-af="grp" data-id="${a.id}" value="${esc(a.grp||'')}" style="min-height:36px"></td>
    <td><select data-af="hand" data-id="${a.id}" style="min-height:36px;width:auto"><option value="H"${a.hand!='V'?' selected':''}>Høyre</option><option value="V"${a.hand=='V'?' selected':''}>Venstre</option></select></td>
+   <td><select data-af="dir" data-id="${a.id}" style="min-height:36px;width:auto"><option value="VH"${a.dir!='HV'?' selected':''}>Venstre → høyre</option><option value="HV"${a.dir=='HV'?' selected':''}>Høyre → venstre</option></select></td>
    <td class="num"><input type="number" step="0.5" min="0.5" data-af="click" data-id="${a.id}" value="${a.click||2.5}" style="width:70px;min-height:36px"></td>
    <td><button class="btn sm" data-delath="${a.id}" aria-label="Slett ${esc(a.name)}">✕</button></td></tr>`).join('')}</table></div>
   <div class="stack">
@@ -454,7 +457,7 @@ function vRes(){
     const k=st(all.filter(x=>x.ph=='konk'),'L'),k2=st(all.filter(x=>x.ph=='konk'),'S');
     hist=`<div class="card"><h2>${esc(ra.name)} <span class="sub">hele sesongen</span></h2>
     <p class="note" style="margin:0 0 8px">Konkurranseskyting fra renn: liggende <b>${k.p??'–'} %</b> (${k.h}/${k.sh}), stående <b>${k2.p??'–'} %</b> (${k2.h}/${k2.sh}). Innskyting og trening står i lista, men er ikke med i disse tallene.</p>
-    <table class="hist"><tr><th>Økt</th><th>Serier</th></tr>${bySes.map(z=>`<tr><td><b>${esc(z.name)}</b><br><span class="note">${fmtD(z.date)}</span></td><td>${all.filter(x=>x.sid==z.id).sort((a,b)=>a.t-b.t).map(x=>`<div class="row" style="gap:6px;margin:2px 0"><span class="tag ${x.ph=='konk'?'renn':''}" style="min-width:86px">${PH[x.ph]}</span><span class="tag ${x.pos}">${x.pos}</span>${dots(x.shots,x.pos,'sm')}${x.wind&&x.wind.d!=null?`<span class="note" title="Vind ${WDN[x.wind.d]}">${WD[x.wind.d]}${'·'.repeat(x.wind.s)}</span>`:''}${x.note?`<span class="note">💬 ${esc(x.note)}</span>`:''}</div>`).join('')}</td></tr>`).join('')}</table></div>`}
+    <table class="hist"><tr><th>Økt</th><th>Serier</th></tr>${bySes.map(z=>`<tr><td><b>${esc(z.name)}</b><br><span class="note">${fmtD(z.date)}</span></td><td>${all.filter(x=>x.sid==z.id).sort((a,b)=>a.t-b.t).map(x=>`<div class="row" style="gap:6px;margin:2px 0"><span class="tag ${x.ph=='konk'?'renn':''}" style="min-width:86px">${PH[x.ph]}</span><span class="tag ${x.pos}">${x.pos}</span>${dots(x.shots,x.pos,'sm',-1,false,ra.dir)}${x.wind&&x.wind.d!=null?`<span class="note" title="Vind ${WDN[x.wind.d]}">${WD[x.wind.d]}${'·'.repeat(x.wind.s)}</span>`:''}${x.note?`<span class="note">💬 ${esc(x.note)}</span>`:''}</div>`).join('')}</td></tr>`).join('')}</table></div>`}
   $('#main').innerHTML=`<div class="stack"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${esc(s.name)}</h2>
     <div class="seg rseg">${(s.type=='renn'?['konk','inn','alle']:['tren','alle']).map(p=>`<button data-rf="${p}" class="${f==p?'on':''}">${p=='alle'?'Alle':PH[p]}</button>`).join('')}</div></div>
     <div style="overflow-x:auto"><table><tr><th>Utøver</th><th class="num">Liggende</th><th class="num">Stående</th><th class="num">Totalt</th><th class="num" title="Snitt fra inn på matta til siste skudd">Mattid</th></tr>${rows}</table></div>
@@ -488,6 +491,7 @@ document.addEventListener('click',e=>{
   if(d.editser){const x=D.ser.find(q=>q.id==d.editser);S.edit=x.id;S.cur=x.shots.map(q=>({...q}));S.pos=x.pos;S.ph=x.ph;S.mode=x.shots.some(q=>!q.skip&&!q.q)?'pkt':'rask';render();scrollTo(0,0);return}
   if(d.delath){const a=ath(d.delath);ask(`Slette ${a.name}? Seriene til utøveren slettes også.`,'Slett',()=>{D.ath=D.ath.filter(x=>x.id!=a.id);D.ser=D.ser.filter(x=>x.aid!=a.id);D.ses.forEach(z=>z.parts=z.parts.filter(p=>p!=a.id));save();render()});return}
   const A=d.act;if(!A)return;
+  if(A=='dirTog'){const a=ath(S.aid);a.dir=a.dir=='HV'?'VH':'HV';save();render();toast(a.name+(a.dir=='HV'?' skyter fra høyre mot venstre':' skyter fra venstre mot høyre'));return}
   if(A=='unsel'){S.sel=null;render();return}
   if(A=='delShot'){const i=S.sel;if(i==null)return;
     if(!S.edit&&S.cur.length==5&&S.lastSaved){D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save()}

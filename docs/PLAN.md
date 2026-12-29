@@ -389,6 +389,7 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - **Siktejustering:** forslag ut fra midtpunktet i serien, med mm per knepp per utøver (standard 2,5 mm, oppgitt av arrangøren: 2–3 mm på 50 m).
 - **Økter:** trening eller renn, dato, antall skiver, deltakere, automatisk skivefordeling. For renn kan en startliste limes inn («101 Navn»).
 - **Utøvere:** liste, innliming fra Excel med gruppe, høyre-/venstreskytter.
+- **Skyteretning per utøver:** venstre mot høyre eller høyre mot venstre. Velges med én knapp på standplass eller under Utøvere, og huskes for utøveren. Skuddrekka (1–5) vises i samme rekkefølge som blinkene skytes, også i lista, resultatene og live-visningen.
 - **Resultater:** treffprosent liggende/stående/totalt og snitt mattid per utøver. Filter på konkurranse/innskyting. Sesongoversikt per utøver der bare konkurranseskyting fra renn teller. Kopier som tekst og CSV-uttrekk.
 - **Påbegynte serier** tas vare på per utøver, så du kan bytte fram og tilbake midt i en serie.
 - **Del skytingen live** (av som standard, slås på per økt): følgerne ser konkurranseseriene i renn (ikke innskyting), med treff/bom og tid. Treffpunkt, kommentarer og siktejustering deles ikke. Skissen viser hvordan det ser ut for følgerne.
