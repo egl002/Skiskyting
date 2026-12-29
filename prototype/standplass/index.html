@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Standplasslogg skisse</title>
-<meta name="claude:search" content="Klikkbar skisse av et standplassverktøy for skiskyting: logg av skudd på trening og renn, med treffpunkt eller rask treff/bom, liggende og stående, innskyting og konkurranse, mattid, vind, forslag til siktejustering, økter med skiver og startnummer, utøverliste og treffprosent. Lagres lokalt på enheten.">
+<meta name="claude:search" content="Klikkbar skisse av et standplassverktøy for skiskyting: logg av skudd på trening og renn, med treffpunkt eller rask treff/bom, liggende og stående, innskyting og konkurranse, mattetid, vind, forslag til siktejustering, økter med skiver og startnummer, utøverliste og treffprosent. Lagres lokalt på enheten.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -337,7 +337,7 @@ function vStand(){
       </div>
       <div class="row matrow" style="flex-wrap:nowrap">
         ${matRun?`<button class="btn big" data-act="matOut" style="flex:1">Ut av matta</button>`:`<button class="btn big pri" data-act="matIn" style="flex:1">Inn på matta</button>`}
-        <div style="text-align:center;min-width:92px"><span class="timer${matRun?' run':''}" id="timer">${matTxt}</span><div class="note" style="font-size:12px;line-height:1.1">${matRun?'på matta':S.mat.start?'stoppet':'mattid'}</div></div>
+        <div style="text-align:center;min-width:92px"><span class="timer${matRun?' run':''}" id="timer">${matTxt}</span><div class="note" style="font-size:12px;line-height:1.1">${matRun?'på matta':S.mat.start?'stoppet':'mattetid'}</div></div>
       </div>
       ${S.mode=='pkt'?tgtSvg(S.cur,earlier,S.pos,PLACE()=='dra'?{vb:DRAVB,help:1,token:(S.cur.length>=5&&!S.edit?1:(S.cur.length<5?S.cur.length+1:0))}:{}):`<div class="grid2"><button class="btn big" style="background:#fff;color:#111;border:3px solid #111" data-act="qhit" ${done?'disabled':''}>Treff</button><button class="btn big" style="background:#111;color:#fff;border-color:#111" data-act="qmiss" ${done?'disabled':''}>Bom</button></div>`}
       <div class="row" style="justify-content:center;gap:6px;margin-top:4px"><button class="btn sm" data-act="dirTog" title="Skyteretning for ${esc(a.name)}, huskes til neste gang">${a.dir=='HV'?'← Skyter fra høyre mot venstre':'→ Skyter fra venstre mot høyre'}</button></div>
@@ -368,7 +368,7 @@ function vStand(){
     </details>
     <div class="card">
       <h2>Serier i dag <span class="sub">${esc(a.name.split(' ')[0])}</span></h2><p class="note" style="margin:-4px 0 6px">Hvit = treff, svart = bom, stripet = ikke avfyrt. Øverste tid er til siste skudd, nederste er hele tiden på matta.</p>
-      ${list.length?`<table><tr><th>#</th><th>Type</th><th>Treff</th><th class="num">Mattid</th><th></th></tr>${list.map((x,i)=>`<tr${S.edit==x.id?' style="background:var(--sel)"':''}><td>${i+1}</td><td><span class="tag ${x.ph=='konk'?'renn':''}">${PH[x.ph]}</span> <span class="tag ${x.pos}">${x.pos}</span>${x.bukk?'<span class="tag bk" title="Skutt med bukk">Bukk</span>':''}${x.note?` <span title="${esc(x.note)}">💬</span>`:''}</td><td>${dots(x.shots,x.pos,'sm',-1,false,a.dir)}</td><td class="num">${fmtT(x.last)}${x.mat?'<br><span class="note">'+fmtT(x.mat)+'</span>':''}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-editser="${x.id}">Rett</button><button class="btn sm" data-delser="${x.id}" aria-label="Slett serie ${i+1}" title="Slett serien">🗑</button></div></td></tr>`).join('')}</table>`:`<p class="empty">Ingen serier ennå.</p>`}
+      ${list.length?`<table><tr><th>#</th><th>Type</th><th>Treff</th><th class="num">Mattetid</th><th></th></tr>${list.map((x,i)=>`<tr${S.edit==x.id?' style="background:var(--sel)"':''}><td>${i+1}</td><td><span class="tag ${x.ph=='konk'?'renn':''}">${PH[x.ph]}</span> <span class="tag ${x.pos}">${x.pos}</span>${x.bukk?'<span class="tag bk" title="Skutt med bukk">Bukk</span>':''}${x.note?` <span title="${esc(x.note)}">💬</span>`:''}</td><td>${dots(x.shots,x.pos,'sm',-1,false,a.dir)}</td><td class="num">${fmtT(x.last)}${x.mat?'<br><span class="note">'+fmtT(x.mat)+'</span>':''}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-editser="${x.id}">Rett</button><button class="btn sm" data-delser="${x.id}" aria-label="Slett serie ${i+1}" title="Slett serien">🗑</button></div></td></tr>`).join('')}</table>`:`<p class="empty">Ingen serier ennå.</p>`}
     </div>
    </div>
   </div></div>`;
@@ -600,7 +600,7 @@ function kStat(a){
     h+=`<h3 style="margin-top:0">Fra standplassloggen <span class="sub">sesong ${ses} · uten innskyting</span></h3>
     <table><tr><th></th><th class="num">Trening</th><th class="num">Renn</th></tr>
     ${rows.map(([n,f])=>`<tr><td>${n}</td><td class="num">${sPst(T.filter(f))}</td><td class="num">${sPst(K.filter(f))}</td></tr>`).join('')}
-    <tr><td>Snitt mattid</td><td class="num">${mt(T)}</td><td class="num">${mt(K)}</td></tr></table>
+    <tr><td>Snitt mattetid</td><td class="num">${mt(T)}</td><td class="num">${mt(K)}</td></tr></table>
     <div class="note" style="margin-top:6px">Bom per blink: ${bom}</div>`}
   // Fra renndagboka
   const med=kSort(a.id).map(e=>e[1]).filter(r=>kSk(r).length);
@@ -633,7 +633,7 @@ function kForm(a){
     <div class="kl">Hvordan var skia?</div>${kBtns([['bra','Bra'],['ok','OK'],['dårlig','Dårlig']],r.vurdering,'data-kr="vurdering"')}</details>
    <div class="card"><h2>Utøverens ord</h2><div class="kl">Følelse</div>${kBtns([['🙂','🙂'],['😐','😐'],['🙁','🙁']],r.folelse,'data-kr="folelse"')}
     ${ta('bra','Én ting som gikk bra')}${ta('ove','Én ting å øve på')}</div>
-   ${cand.length?`<div class="adv">Hent skytingen fra standplassloggen: ${cand.map(s=>`<button type="button" class="btn sm" data-kfrom="${s.id}">${esc(s.name)} · ${fmtD(s.date)}</button>`).join(' ')}<br><span class="note">Treff, bom per blink, første og siste skudd, mattid og vind fylles ut. Du kan rette etterpå.</span></div>`:''}
+   ${cand.length?`<div class="adv">Hent skytingen fra standplassloggen: ${cand.map(s=>`<button type="button" class="btn sm" data-kfrom="${s.id}">${esc(s.name)} · ${fmtD(s.date)}</button>`).join(' ')}<br><span class="note">Treff, bom per blink, første og siste skudd, mattetid og vind fylles ut. Du kan rette etterpå.</span></div>`:''}
    ${F.skyt.map((s,n)=>`<div class="card"><h2>Skyting ${n+1}</h2>
     <div class="kl">Stilling</div>${kBtns([['liggende','Liggende'],['stående','Stående']],s.stilling,`data-ks="${n}" data-kk="stilling"`)}
     <div class="kl">Bukk</div>${kBtns([[true,'Med'],[false,'Uten']],s.bukk,`data-ks="${n}" data-kk="bukk"`)}
@@ -725,7 +725,7 @@ function vRes(){
     <table class="hist"><tr><th>Økt</th><th>Serier</th></tr>${bySes.map(z=>`<tr><td><b>${esc(z.name)}</b><br><span class="note">${fmtD(z.date)}</span></td><td>${all.filter(x=>x.sid==z.id).sort((a,b)=>a.t-b.t).map(x=>`<div class="row" style="gap:6px;margin:2px 0"><span class="tag ${x.ph=='konk'?'renn':''}" style="min-width:86px">${PH[x.ph]}</span><span class="tag ${x.pos}">${x.pos}</span>${x.bukk?'<span class="tag bk" title="Skutt med bukk">Bukk</span>':''}${dots(x.shots,x.pos,'sm',-1,false,ra.dir)}${x.wind&&x.wind.d!=null?`<span class="note" title="Vind ${WDN[x.wind.d]}">${WD[x.wind.d]}${'·'.repeat(x.wind.s)}${x.wind.ms!=null?' '+msTxt(x.wind.ms):''}</span>`:''}${x.note?`<span class="note">💬 ${esc(x.note)}</span>`:''}</div>`).join('')}</td></tr>`).join('')}</table></div>`}
   $('#main').innerHTML=`<div class="stack"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${esc(s.name)}</h2>
     <div class="seg rseg">${rfOpts(s.type).map(p=>`<button data-rf="${p}" class="${f==p?'on':''}">${p=='alle'?'Alle':PH[p]}</button>`).join('')}</div></div>
-    <div style="overflow-x:auto"><table><tr><th>Utøver</th><th class="num">Liggende</th><th class="num">Stående</th><th class="num">Totalt</th><th class="num" title="Snitt fra inn på matta til siste skudd">Mattid</th></tr>${rows}</table></div>
+    <div style="overflow-x:auto"><table><tr><th>Utøver</th><th class="num">Liggende</th><th class="num">Stående</th><th class="num">Totalt</th><th class="num" title="Snitt fra inn på matta til siste skudd">Mattetid</th></tr>${rows}</table></div>
     <div class="row" style="margin-top:10px"><button class="btn" data-act="copyRes">Kopier som tekst</button></div></div>${hist}</div>`;
 }
 
@@ -797,7 +797,7 @@ document.addEventListener('click',e=>{
   if(A=='addAth'){const L=$('#athIn').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0;
     L.forEach(l=>{const [nm,g]=l.split(/[;\t]/).map(x=>(x||'').trim());if(!nm||/^navn$/i.test(nm))return;if(D.ath.some(a=>a.name.toLowerCase()==nm.toLowerCase()))return;D.ath.push({id:uid(),name:nm,grp:g||'',hand:'H',click:2.5});n++});
     save();render();toast(n+' utøvere lagt til');return}
-  if(A=='csv'){const rows=[['dato','okt','utover','fase','stilling','skudd','treff','x_mm','y_mm','tid_siste_skudd','mattid','vind','vind_ms','bukk','kommentar']];
+  if(A=='csv'){const rows=[['dato','okt','utover','fase','stilling','skudd','treff','x_mm','y_mm','tid_siste_skudd','mattetid','vind','vind_ms','bukk','kommentar']];
     D.ser.forEach(x=>{const z=D.ses.find(q=>q.id==x.sid),a=ath(x.aid);if(!z||!a)return;x.shots.forEach((q,i)=>rows.push([z.date,z.name,a.name,PH[x.ph],POS[x.pos],i+1,q.skip?'ikke avfyrt':isHit(q,x.pos)?1:0,q.skip||q.q?'':q.x,q.skip||q.q?'':q.y,x.last??'',x.mat??'',x.wind&&x.wind.d!=null?WDN[x.wind.d]+' '+x.wind.s:'',x.wind&&x.wind.ms!=null?x.wind.ms:'',x.bukk?'ja':'',x.note||'']))});
     const csv=rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n');
     const o=$('#csvOut');o.hidden=false;o.value=csv;o.select();navigator.clipboard?.writeText(csv).then(()=>toast('CSV er kopiert. Lim inn i Excel.'),()=>toast('Merk teksten og kopier den'));return}

@@ -193,7 +193,7 @@ Hver fase avsluttes med en demo og din godkjenning.
 | **7 Egne kart m.m.** | Flere utskriftsvarianter (per lag, per område), opplasting av eget bilde eller kart. Ved behov: offline | Eget flyfoto fungerer |
 | **8 Akkreditering** | Soner med farge og kode, adgangsmatrise (hvem kommer inn hvor), kontrollpunkter, eget kartlag og utskrift av sonekart | Et sonekart kan skrives ut og brukes av vakter og akkrediteringen |
 | **9 Mannskapsplan** | Poster i kartet (personell), dager og puljer, mannskapsregister, fordeling av personer på poster, varsler om tomme poster og dobbeltbooking, import fra Excel, utskrift og vaktkort med kart. Mannskapet kan åpne sin egen post på mobil (bygger på fase 6) | Funksjonærlista for et helt renn kan lages i verktøyet i stedet for i Excel |
-| **10 Standplasslogg** | Egen modul for trenere: logg av skudd på trening og renn (treffpunkt eller rask treff/bom), innskyting og konkurranse, mattid, vind, siktejustering, økter med skiver og startnummer, treffprosent. Fungerer uten nett og synkroniserer mellom telefoner (bygger på fase 1 og 5) | Trenerne kan føre en hel treningsøkt og et renn på standplass uten papir |
+| **10 Standplasslogg** | Egen modul for trenere: logg av skudd på trening og renn (treffpunkt eller rask treff/bom), innskyting og konkurranse, mattetid, vind, siktejustering, økter med skiver og startnummer, treffprosent. Fungerer uten nett og synkroniserer mellom telefoner (bygger på fase 1 og 5) | Trenerne kan føre en hel treningsøkt og et renn på standplass uten papir |
 
 Rekkefølgen gir tidlig nytte: etter fase 2 kan verktøyet allerede brukes til mengdeberegning.
 
@@ -377,7 +377,7 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 
 - **Ny økt i dag (hurtigstart):** velg trening eller renn og hvor mange utøvere du skal følge (oftest 2, antallet huskes). Navn kan stå tomt eller hentes fra tidligere. Appen åpner her når det ikke finnes noen økt i dag.
 - **Maler:** lagre et oppsett (trening/renn, antall, navn og skyteretning per utøver) som mal. Retningen settes på utøverne når økta startes fra malen. Den første blir den **faste malen** og fyller ut skjemaet av seg selv når appen åpnes uten en økt for i dag. Hver mal har en Start-knapp, og en annen mal kan gjøres fast.
-- **Enkel standplass:** med 1–4 utøvere vises de som store faner øverst. Mattid er én knapp, og vind og kommentar ligger sammenfoldet.
+- **Enkel standplass:** med 1–4 utøvere vises de som store faner øverst. Mattetid er én knapp, og vind og kommentar ligger sammenfoldet.
 - **Standplass:** velg utøver med piler eller startnummer/skive-knapper. Velg innskyting eller konkurranse (renn), innskyting eller trening (trening), og liggende/stående. Begge starter på innskyting.
 - **Treffpunkt:** trykk på blinken der skuddet traff. Treff regnes ut fra treffområdet: Ø45 mm liggende og Ø115 mm stående. Et skudd kan dras på plass før du slipper. Forrige serie vises blått.
 - **Forstørr:** viser serien som pågår, eller den siste lagrede, i fullskjerm. Bildet er zoomet inn på skuddene, med treff og bom, antall treff og siktejustering. Praktisk når utøveren skal se treffbildet.
@@ -389,19 +389,19 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - **Ikke avfyrt:** høyst to per serie. Telles som bom.
 - Serien lagres av seg selv ved femte skudd. «Angre skudd» åpner den igjen. «Rett» på en lagret serie lar deg flytte skudd i ettertid.
 - **Flytte og slette:** trykk på nummeret til et skudd. Da er det valgt, og et trykk eller drag i blinken flytter det (også i en serie som nettopp er lagret). «Slett skudd» sletter det. Etter en full serie starter et trykk i blinken alltid neste serie. Er serien lagret, åpnes den igjen til et nytt skudd er lagt inn. Hele serier slettes med søppelkassen i lista eller med «Slett hele serien» når du retter.
-- **Mattid:** knappen ligger rett over blinken. «Inn på matta» starter klokka. Tiden til siste skudd lagres med serien, og «Ut av matta» lagrer hele tiden.
+- **Mattetid:** knappen ligger rett over blinken. «Inn på matta» starter klokka. Tiden til siste skudd lagres med serien, og «Ut av matta» lagrer hele tiden.
 - **Vind:** retning (8 piler) og styrke, valgfri vindhastighet i m/s (komma eller punktum), og en kommentar per serie. Vinden blir stående til neste serie.
 - **Siktejustering:** forslag ut fra midtpunktet i serien, med mm per knepp per utøver (standard 2,5 mm, oppgitt av arrangøren: 2–3 mm på 50 m).
 - **Økter:** trening eller renn, dato, antall skiver, deltakere, automatisk skivefordeling. For renn kan en startliste limes inn («101 Navn»).
 - **Utøvere:** liste, innliming fra Excel med gruppe, høyre-/venstreskytter.
 - **Skyteretning per utøver:** venstre mot høyre eller høyre mot venstre. Velges med én knapp på standplass eller under Utøvere, og huskes for utøveren. Skuddrekka (1–5) vises i samme rekkefølge som blinkene skytes, også i lista, resultatene og live-visningen.
-- **Resultater:** treffprosent liggende/stående/totalt og snitt mattid per utøver. Filter på konkurranse/innskyting. Sesongoversikt per utøver der bare konkurranseskyting fra renn teller. Kopier som tekst og CSV-uttrekk.
+- **Resultater:** treffprosent liggende/stående/totalt og snitt mattetid per utøver. Filter på konkurranse/innskyting. Sesongoversikt per utøver der bare konkurranseskyting fra renn teller. Kopier som tekst og CSV-uttrekk.
 - **Påbegynte serier** tas vare på per utøver, så du kan bytte fram og tilbake midt i en serie.
 - **Del skytingen live** (av som standard, slås på per økt): følgerne ser konkurranseseriene i renn (ikke innskyting), med treff/bom og tid. Treffpunkt, kommentarer og siktejustering deles ikke. Skissen viser hvordan det ser ut for følgerne.
 - **Skiskytterkortet per utøver:** trykk på en utøver under Utøvere. Kortet har «Om utøveren» (navn, klasse, neste start, lenke til resultater, skyter, skyteretning, bukk, mm per knepp), skytestatistikk og renndagbok.
-  - Statistikken viser treff fra standplassloggen (trening og renn denne sesongen, uten innskyting, delt på liggende med/uten bukk og stående, snitt mattid, bom per blink) og fra renndagboka (siste 5 renn og sesong).
+  - Statistikken viser treff fra standplassloggen (trening og renn denne sesongen, uten innskyting, delt på liggende med/uten bukk og stående, snitt mattetid, bom per blink) og fra renndagboka (siste 5 renn og sesong).
   - Renndagboka har de samme feltene som det separate kortet: rennet, forhold og ski, utøverens ord, skytinger og trener/foresatt. Alt er valgfritt.
-  - «Hent skytingen fra standplassloggen» fyller inn skytingene fra et renn: treff, bom per blink (ut fra skyteretningen), bom på første og siste skudd, mattid og vind.
+  - «Hent skytingen fra standplassloggen» fyller inn skytingene fra et renn: treff, bom per blink (ut fra skyteretningen), bom på første og siste skudd, mattetid og vind.
 - **Utseende:** mørkt blågrått tema med nedtonet rød aksentfarge (i retning Geilo IL-rødt) og svake diagonale striper som standard. Aksentfargen brukes sparsomt: hovedknapper, fasevalget og aktiv fane. Andre valg markeres nøytralt. Lys og «som telefonen» kan velges under Utøvere → Visning.
 - Alt lagres på enheten (localStorage) og virker uten nett.
 
