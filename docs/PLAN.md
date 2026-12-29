@@ -383,6 +383,7 @@ Et rent standplassverktøy for å logge skyting på trening og renn. Det er en e
 - **Rask treff/bom:** to store knapper når det ikke er tid til treffpunkt.
 - **Ikke avfyrt:** høyst to per serie. Telles som bom.
 - Serien lagres av seg selv ved femte skudd. «Angre skudd» åpner den igjen. «Rett» på en lagret serie lar deg flytte skudd i ettertid.
+- **Slette:** trykk på nummeret til et skudd (eller på skuddet i blinken når serien er full) og velg «Slett skudd». Er serien lagret, åpnes den igjen til et nytt skudd er lagt inn. Hele serier slettes med søppelkassen i lista eller med «Slett hele serien» når du retter.
 - **Mattid:** «Inn på matta» starter klokka. Tiden til siste skudd lagres med serien, og «Ut av matta» lagrer hele tiden.
 - **Vind:** retning (8 piler) og styrke, og en kommentar per serie.
 - **Siktejustering:** forslag ut fra midtpunktet i serien, med mm per knepp per utøver (standard 2,5 mm, oppgitt av arrangøren: 2–3 mm på 50 m).
