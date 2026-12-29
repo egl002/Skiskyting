@@ -477,6 +477,12 @@ function tgPt(e){const svg=$('#tg');const p=svg.createSVGPoint();p.x=e.clientX;p
 
 function applyTpl(t){D.qn=t.n;S.qt=t.type;S.qnames=[...t.names];S.qdirs=[...(t.dirs||[])];S.qbukk=[...(t.bukk||[])];S.qtpl=t.id}
 // Skyteretning i skjemaet: eget valg, ellers det utøveren har fra før, ellers venstre mot høyre.
+// Navnefelt i hurtigstarten: nedtrekksliste over utøverne, eller tekstfelt for en ny utøver
+function qField(k,known){const v=((S.qnames||[])[k]||'').trim(),low=v.toLowerCase();
+  const isKnown=known.some(a=>a.name.toLowerCase()==low);
+  if(!known.length||(S.qnew&&S.qnew[k])||(v&&!isKnown))return `<input type="text" id="qn${k}" data-qname="${k}" value="${esc(v)}" placeholder="Navn på ny utøver (kan stå tomt)">${known.length?`<button class="btn" data-qlist="${k}" title="Velg fra lista" aria-label="Velg fra lista" style="min-width:0;flex:none;padding:8px 10px">☰</button>`:''}`;
+  const taken=new Set((S.qnames||[]).filter((x,j)=>j!=k&&x).map(x=>x.trim().toLowerCase()));
+  return `<select id="qn${k}" data-qsel="${k}" style="flex:1;min-width:0"><option value="">Velg utøver …</option>${known.map(a=>`<option value="${esc(a.name)}"${a.name.toLowerCase()==low?' selected':''}${taken.has(a.name.toLowerCase())?' disabled':''}>${esc(a.name)}${a.grp?' · '+esc(a.grp):''}</option>`).join('')}<option value="__ny">+ Ny utøver …</option></select>`}
 function qBukk(k){const v=(S.qbukk||[])[k];if(v!=null)return v;const nm=((S.qnames||[])[k]||'').trim().toLowerCase();const a=nm&&D.ath.find(x=>x.name.toLowerCase()==nm);return !!(a&&a.bukk)}
 function qDir(k){const v=(S.qdirs||[])[k];if(v)return v;const nm=((S.qnames||[])[k]||'').trim().toLowerCase();const a=nm&&D.ath.find(x=>x.name.toLowerCase()==nm);return a&&a.dir||'VH'}
 function startSes(type,names,dirs=[],bukk=[]){
@@ -500,7 +506,7 @@ function vQuick(){
     <div class="seg red"><button data-qt="tren" class="${t=='tren'?'on':''}">Trening</button><button data-qt="renn" class="${t=='renn'?'on':''}">Renn</button></div>
     <div><div class="note" style="margin-bottom:6px">Hvor mange utøvere skal du følge?</div>
       <div class="qn">${[1,2,3,4,5,6].map(k=>`<button data-qn="${k}" class="${k==n?'on':''}">${k}</button>`).join('')}</div></div>
-    <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>{const dr=qDir(k);return `<div class="f"><label for="qn${k}">Utøver ${k+1}</label><div class="row" style="flex-wrap:nowrap"><input type="text" id="qn${k}" data-qname="${k}" list="knownAth" value="${esc((S.qnames||[])[k]||'')}" placeholder="Navn (kan stå tomt)"><button class="btn" data-qdir="${k}" style="min-width:0;flex:none;padding:8px 10px" title="Skyteretning">${dr=='HV'?'← Fra høyre':'→ Fra venstre'}</button><button class="bkchip${qBukk(k)?' on':''}" data-qbk="${k}" aria-pressed="${qBukk(k)}" title="Bukk som standard">${qBukk(k)?'✓ ':''}Bukk</button></div></div>`}).join('')}</div>
+    <div class="stack" style="gap:8px">${Array.from({length:n},(_,k)=>{const dr=qDir(k);return `<div class="f"><label for="qn${k}">Utøver ${k+1}</label><div class="row" style="flex-wrap:nowrap">${qField(k,known)}<button class="btn" data-qdir="${k}" style="min-width:0;flex:none;padding:8px 10px" title="Skyteretning">${dr=='HV'?'← Fra høyre':'→ Fra venstre'}</button><button class="bkchip${qBukk(k)?' on':''}" data-qbk="${k}" aria-pressed="${qBukk(k)}" title="Bukk som standard">${qBukk(k)?'✓ ':''}Bukk</button></div></div>`}).join('')}</div>
     <datalist id="knownAth">${known.map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist>
     <button class="btn big pri" data-act="qstart">Start på standplass</button>
     <div class="row"><input type="text" id="tplName" placeholder="Navn på malen, f.eks. Tirsdagstrening" style="flex:1 1 200px" value="${esc(S.qtpl?(D.tpls.find(x=>x.id==S.qtpl)||{}).name||'':'')}"><button class="btn" data-act="tsave">${S.qtpl&&D.tpls.some(x=>x.id==S.qtpl)?'Oppdater malen':'Lagre som mal'}</button></div>
@@ -843,6 +849,7 @@ document.addEventListener('click',e=>{
   if(d.delser){const x=D.ser.find(q=>q.id==d.delser);if(!x)return;ask(`Slette serien (${PH[x.ph].toLowerCase()}, ${POS[x.pos].toLowerCase()}, ${hits(x)} av 5 treff)?`,'Slett',()=>{
     tomb([x.id]);D.ser=D.ser.filter(q=>q.id!=x.id);if(S.edit==x.id){S.edit=null;S.cur=[]}if(S.lastSaved==x.id){S.lastSaved=null;S.cur=[]}S.sel=null;save();render();toast('Serien er slettet')});return}
   if(d.tstart){const t=D.tpls.find(x=>x.id==d.tstart);startSes(t.type,t.names.slice(0,t.n),(t.dirs||[]).slice(0,t.n),(t.bukk||[]).slice(0,t.n));return}
+  if(d.qlist!=null){const k=+d.qlist;(S.qnew=S.qnew||{})[k]=false;(S.qnames=S.qnames||[])[k]='';render();return}
   if(d.qbk){const k=+d.qbk;(S.qbukk=S.qbukk||[])[k]=!qBukk(k);render();return}
   if(d.qdir){const k=+d.qdir;(S.qdirs=S.qdirs||[])[k]=qDir(k)=='HV'?'VH':'HV';render();return}
   if(d.tmenu){S.tmenu=S.tmenu==d.tmenu?null:d.tmenu;render();return}
@@ -865,7 +872,7 @@ document.addEventListener('click',e=>{
     if(!S.edit&&S.cur.length==5&&S.lastSaved){tomb([S.lastSaved]);D.ser=D.ser.filter(x=>x.id!=S.lastSaved);S.lastSaved=null;save()}
     S.cur.splice(i,1);S.sel=null;render();toast(`Skudd ${i+1} er slettet. Trykk på blinken for å legge inn et nytt.`);return}
   if(A=='liveView'){S.view='live';render();scrollTo(0,0);return}
-  if(A=='quick'){S.view='quick';S.qnames=null;S.qdirs=null;S.qbukk=null;render();scrollTo(0,0);return}
+  if(A=='quick'){S.view='quick';S.qnew={};S.qnames=null;S.qdirs=null;S.qbukk=null;render();scrollTo(0,0);return}
   if(A=='qcont'){S.view='stand';S.aid=null;S.ph=null;save();render();return}
   if(A=='qstart'){const n=D.qn||2;startSes(S.qt||'tren',Array.from({length:n},(_,k)=>(S.qnames||[])[k]||''),Array.from({length:n},(_,k)=>(S.qdirs||[])[k]||null),Array.from({length:n},(_,k)=>(S.qbukk||[])[k]??null));return}
   if(A=='tsave'){D.tpls=D.tpls||[];const n=D.qn||2;const nm=$('#tplName').value.trim()||((S.qt=='renn'?'Renn':'Trening')+' · '+n+' utøvere');const names=Array.from({length:n},(_,k)=>((S.qnames||[])[k]||'').trim());const dirs=Array.from({length:n},(_,k)=>qDir(k));const bukk=Array.from({length:n},(_,k)=>qBukk(k));
@@ -902,6 +909,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset,s=ses();
+  if(d.qsel!=null){const k=+d.qsel;S.qnames=S.qnames||[];S.qnew=S.qnew||{};if(t.value=='__ny'){S.qnew[k]=true;S.qnames[k]=''}else S.qnames[k]=t.value;
+    if(S.qdirs)S.qdirs[k]=null;if(S.qbukk)S.qbukk[k]=null;render();if(S.qnew[k])$('#qn'+k)?.focus();return}
   if(t.id=='mergeIn'&&t.files[0]){t.files[0].text().then(mergeFile);t.value='';return}
   if(t.id=='restore'&&t.files[0]){t.files[0].text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(_){toast('Fila kunne ikke leses');return}
     const nd=o&&o.data;if(!nd||!Array.isArray(nd.ath)||!Array.isArray(nd.ses)||!Array.isArray(nd.ser)){toast('Dette er ikke en sikkerhetskopi fra Standplassloggen');return}

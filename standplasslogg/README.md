@@ -5,7 +5,7 @@ En enkel app for å logge skyting på trening og renn i skiskyting, med et skisk
 ## Hva appen kan
 
 - **Standplass:** treffpunkt i blinken (trykk eller dra) eller rask treff/bom, liggende og stående, innskyting, trening og konkurranse. I tillegg tid på matta, vind, bukk per serie og siktejustering i knepp.
-- **Hurtigstart og maler:** velg antall utøvere (oftest to), skyteretning og bukk. En fast mal fyller ut skjemaet av seg selv.
+- **Hurtigstart og maler:** velg antall utøvere (oftest to) og plukk dem fra en nedtrekksliste, eller legg til en ny. Skyteretning og bukk følger utøveren. En fast mal fyller ut skjemaet av seg selv.
 - **Skiskytterkort per utøver:** innstillinger, samlet skytestatistikk (trening, siste 5 renn, sesong eller alle sesonger) og renndagbok.
   - Renn-økter fra standplass kommer inn i dagboka av seg selv.
   - Andre renn, også fra tidligere sesonger, føres raskt for hånd med plassering, tid og bom per skyting.
