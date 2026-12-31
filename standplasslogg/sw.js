@@ -1,6 +1,6 @@
 // Offline: appen lagres på telefonen ved første besøk og virker uten dekning på standplass.
 // Øk versjonen når index.html endres (og APPV i index.html til samme tall), så telefonene får varsel om ny utgave.
-const V='standplasslogg-34';
+const V='standplasslogg-35';
 const FILES=['./','index.html','live.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
