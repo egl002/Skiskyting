@@ -199,7 +199,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=31;   // samme tall som i sw.js (standplasslogg-31). Øk begge ved hver endring.
+const APPV=32;   // samme tall som i sw.js (standplasslogg-32). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -727,6 +727,18 @@ function vOekt(){
   const nxt=L.find(x=>x.date>=t);
   const s=ses();
   $('#main').innerHTML=`<div class="cols">
+  <div class="card"><h2>${esc(s.name)}</h2>
+    <div class="grid2"><label class="f">Navn<input type="text" data-sf="name" value="${esc(s.name)}"></label><label class="f">Dato<input type="date" data-sf="date" value="${s.date}"></label></div>
+    <div class="grid2" style="margin-top:8px"><label class="f">Type<select data-sf="type"><option value="tren"${s.type=='tren'?' selected':''}>Trening</option><option value="renn"${s.type=='renn'?' selected':''}>Renn</option></select></label><label class="f">Skiver<input type="number" min="1" max="30" data-sf="skiver" value="${s.skiver}"></label></div>
+    <h3>Deltakere og skiver</h3>
+    <div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="autoSk">Fordel skiver på nytt</button><button class="btn sm" data-act="allIn">Ta med alle</button></div>
+    <table><tr><th>Med</th><th>Utøver</th>${s.type=='renn'?'<th class="num">Startnr</th>':''}<th class="num">Skive</th></tr>
+    ${[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb')).map(a=>{const on=s.parts.includes(a.id);return `<tr><td><input type="checkbox" data-part="${a.id}" ${on?'checked':''} style="width:22px;height:22px"></td><td>${esc(a.name)} <span class="note">${esc(a.grp||'')}</span></td>${s.type=='renn'?`<td class="num"><input type="number" data-stnr="${a.id}" value="${s.start[a.id]??''}" ${on?'':'disabled'} style="width:80px;min-height:36px"></td>`:''}<td class="num"><input type="number" min="1" max="${s.skiver}" data-sk="${a.id}" value="${s.skive[a.id]??''}" ${on?'':'disabled'} style="width:70px;min-height:36px"></td></tr>`}).join('')}</table>
+    <div class="row" style="margin-top:10px"><button class="btn pri" data-act="sesSave" style="flex:1">Lagre ${s.type=='renn'?'startnummer og skiver':'skiver'}</button></div>
+    ${s.type=='renn'?`<h3>Lim inn startliste</h3><p class="note" style="margin:0 0 6px">Én linje per utøver: startnummer og navn, for eksempel «101 Ingrid Haug». Navnene kobles mot utøverlista. Skivene fordeles etter startnummer.</p>
+    <textarea id="stl" placeholder="101 Ingrid Haug&#10;102 Sander Lie"></textarea><div class="row" style="margin-top:6px"><button class="btn" data-act="impStart">Les inn startliste</button></div>`:''}
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="delSes" style="color:var(--danger)">Slett økta</button></div>
+  </div>
   <div class="stack">
     <div class="card"><h2>Økter</h2><div class="list">${L.map(x=>{const n=D.ser.filter(q=>q.sid==x.id).length;return `<div class="item${x.id==s.id?' cur':''}">
       <div style="flex:1"><div><b>${esc(x.name)}</b> <span class="tag ${x.type=='renn'?'renn':''}">${x.type=='renn'?'Renn':'Trening'}</span>${x===nxt?' <span class="tag" style="border-color:var(--ok);color:var(--ok)">Neste</span>':''}</div>
@@ -737,17 +749,6 @@ function vOekt(){
       <label class="f">Navn<input type="text" id="nname" placeholder="F.eks. Fellestrening tirsdag"></label>
       <div class="grid2"><label class="f">Dato<input type="date" id="ndate" value="${t}"></label><label class="f">Antall skiver<input type="number" id="nsk" value="8" min="1" max="30"></label></div>
       <button class="btn pri" data-act="newSes">Opprett økt med alle utøverne</button></div></div>
-  </div>
-  <div class="card"><h2>${esc(s.name)}</h2>
-    <div class="grid2"><label class="f">Navn<input type="text" data-sf="name" value="${esc(s.name)}"></label><label class="f">Dato<input type="date" data-sf="date" value="${s.date}"></label></div>
-    <div class="grid2" style="margin-top:8px"><label class="f">Type<select data-sf="type"><option value="tren"${s.type=='tren'?' selected':''}>Trening</option><option value="renn"${s.type=='renn'?' selected':''}>Renn</option></select></label><label class="f">Skiver<input type="number" min="1" max="30" data-sf="skiver" value="${s.skiver}"></label></div>
-    <h3>Deltakere og skiver</h3>
-    <div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="autoSk">Fordel skiver på nytt</button><button class="btn sm" data-act="allIn">Ta med alle</button></div>
-    <table><tr><th>Med</th><th>Utøver</th>${s.type=='renn'?'<th class="num">Startnr</th>':''}<th class="num">Skive</th></tr>
-    ${[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb')).map(a=>{const on=s.parts.includes(a.id);return `<tr><td><input type="checkbox" data-part="${a.id}" ${on?'checked':''} style="width:22px;height:22px"></td><td>${esc(a.name)} <span class="note">${esc(a.grp||'')}</span></td>${s.type=='renn'?`<td class="num"><input type="number" data-stnr="${a.id}" value="${s.start[a.id]??''}" ${on?'':'disabled'} style="width:80px;min-height:36px"></td>`:''}<td class="num"><input type="number" min="1" max="${s.skiver}" data-sk="${a.id}" value="${s.skive[a.id]??''}" ${on?'':'disabled'} style="width:70px;min-height:36px"></td></tr>`}).join('')}</table>
-    ${s.type=='renn'?`<h3>Lim inn startliste</h3><p class="note" style="margin:0 0 6px">Én linje per utøver: startnummer og navn, for eksempel «101 Ingrid Haug». Navnene kobles mot utøverlista. Skivene fordeles etter startnummer.</p>
-    <textarea id="stl" placeholder="101 Ingrid Haug&#10;102 Sander Lie"></textarea><div class="row" style="margin-top:6px"><button class="btn" data-act="impStart">Les inn startliste</button></div>`:''}
-    <div class="row" style="margin-top:14px"><button class="btn" data-act="delSes" style="color:var(--danger)">Slett økta</button></div>
   </div></div>`;
 }
 
@@ -1125,6 +1126,9 @@ document.addEventListener('click',e=>{
   if(A=='liveView'){S.view='live';render();toTop();return}
   if(A=='quick'){S.view='quick';S.qnew={};S.qnames=null;S.qdirs=null;S.qbukk=null;render();toTop();return}
   if(A=='qcont'){S.view='stand';S.aid=null;S.ph=null;save();render();return}
+  if(A=='sesSave'){const s=ses();document.querySelectorAll('[data-stnr]').forEach(i=>{if(!i.disabled)s.start[i.dataset.stnr]=i.value===''?null:+i.value});
+    document.querySelectorAll('input[data-sk]').forEach(i=>{if(!i.disabled)s.skive[i.dataset.sk]=i.value===''?null:Math.max(1,Math.min(s.skiver,+i.value||1))});
+    document.activeElement&&document.activeElement.blur&&document.activeElement.blur();save();render();toast('Lagret');return}
   if(A=='qlSave'){const ids=[...document.querySelectorAll('[data-qla]')].filter(x=>x.checked).map(x=>x.dataset.qla);if(D.ath.length==1&&!ids.length)ids.push(D.ath[0].id);
     if(!ids.length){toast('Velg hvem som skal gå');return}const v=id=>($('#'+id).value||'').trim();
     const base={dato:v('qlDato')||today(),art:'langrenn',navn:v('qlNavn'),sted:v('qlSted'),stilart:S.qls||''};
