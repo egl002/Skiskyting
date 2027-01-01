@@ -35,7 +35,7 @@ h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;margin:0;line-hei
 header{position:relative;flex:none;z-index:5;background-color:light-dark(#ffffff,#0e1521);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 /* Fra hjemskjermen legger iPhone et uskarpt felt under klokka: litt mer luft, så tittelen står utenfor */
 @media (display-mode: standalone){header{padding-top:calc(22px + env(safe-area-inset-top))}}
-header h1{font-size:22px;font-style:italic;letter-spacing:.2px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+header h1{font-size:22px;font-style:italic;letter-spacing:.2px;display:flex;align-items:center;gap:8px;white-space:nowrap;touch-action:manipulation}
 .tgt{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#111 19% 48%,#fff 49% 58%,#111 59%);flex:none}
 .sp{flex:1}
 .sub{color:var(--mute);font-size:14px}
@@ -145,6 +145,18 @@ button.dot{cursor:pointer;padding:0;font:inherit;font-weight:700;font-size:13px}
 .dot.selx{outline:4px solid var(--blue);outline-offset:3px}
 body.form .dot.miss,body.form .dot.skip{border-radius:6px}
 body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
+#pakk{position:fixed;inset:0;z-index:16;background:var(--bg);display:flex;flex-direction:column}#pakk[hidden]{display:none}
+#pakk .ph{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background-color:light-dark(#ffffff,#0e1521);border-bottom:1px solid var(--line)}
+#pakk .ph h2{margin:0;flex:1;font-size:20px}#pakk .pb{flex:1;overflow-y:auto;padding:12px 14px calc(24px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+#pakk .pw{max-width:560px;margin:0 auto}
+.ck{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.ck>button:first-child{flex:1;display:flex;gap:13px;align-items:center;min-height:52px;padding:8px 0;font-size:17px;background:none;border:0;color:var(--ink);text-align:left;font-family:inherit;cursor:pointer}
+.ck small{display:block;font-size:13px;color:var(--mute)}
+.ck u{flex:none;width:28px;height:28px;border:2px solid var(--mute);border-radius:8px;display:grid;place-items:center;color:#fff;text-decoration:none;font-weight:700;font-size:17px}
+.ck [aria-checked=true] u{background:var(--ok);border-color:var(--ok)}
+.ck [aria-checked=true] b{color:var(--mute);text-decoration:line-through}
+.ck b{font-weight:400}.ck .x{flex:none;background:none;border:0;color:var(--mute);font-size:16px;padding:10px 4px 10px 12px;cursor:pointer}
+#pakk .cat{font-size:15px;color:var(--mute);margin:18px 0 0;text-transform:uppercase;letter-spacing:.04em}
 #zoom{position:fixed;inset:0;z-index:15;background:var(--panel);display:flex;flex-direction:column;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));gap:8px}
 #zoom[hidden]{display:none}
 #zoom .zt{flex:1;min-height:0;display:grid;place-items:center}
@@ -196,10 +208,11 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div class="toast" id="toast"></div>
 <div id="upd" hidden><span>Ny versjon av appen er klar.</span><button class="btn pri sm" data-act="updNow">Oppdater nå</button></div>
 <div id="zoom" hidden></div>
+<div id="pakk" hidden></div>
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=36;   // samme tall som i sw.js (standplasslogg-36). Øk begge ved hver endring.
+const APPV=37;   // samme tall som i sw.js (standplasslogg-37). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -248,6 +261,49 @@ function example(){
 }
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.ath&&d.ses){d.ath.forEach(a=>{if(a.click==6)a.click=2.5});return d}}catch(e){}return {ath:[],ses:[],ser:[],cur:null}}
 let D=load();if(!localStorage.getItem(KEY))save();
+/* ---------- pakkeliste (dobbelttrykk på Skilogg i toppen) ---------- */
+// sk:1 = bare skiskyting, ev:1 = ved behov
+const PAKK=[['Klær',[['Renndress'],['Overtrekk (dress)'],['Vest'],['Ull'],['Sokker'],['Pannebånd / lue'],['Buff'],['Varm jakke']]],
+  ['Sko',[['Sko'],['Skoovertrekk'],['Varme overtrekk',0,1],['Varme sko']]],
+  ['Hansker',[['Rennhansker'],['Overtrekk til rennhansker',0,1],['Oppvarmingshansker']]],
+  ['Ski og utstyr',[['Ski'],['Staver'],['Brikke']]],
+  ['Skyting',[['Våpen',1],['Ammunisjon',1]]],
+  ['Mat og drikke',[['Drikke'],['New Energy'],['Energibar e.l.']]],
+  ['Annet',[['Håndkle']]]];
+const PCATS=PAKK.map(c=>c[0]);
+const pkD=()=>D.pakk||(D.pakk={egne:[],av:{},har:{}});
+function pkList(aid){const P=pkD(),a=ath(aid)||{},lr=a.sport=='langrenn',off=P.av[aid]||[];
+  const L=[];PAKK.forEach(([c,it])=>it.forEach(([n,sk,ev])=>{if(sk&&lr)return;L.push({id:'d:'+n,cat:c,name:n,ev})}));
+  P.egne.filter(x=>!x.aid||x.aid==aid).forEach(x=>L.push({id:x.id,cat:x.cat,name:x.name,egen:1,bare:!!x.aid}));
+  return{on:L.filter(x=>!off.includes(x.id)),off:L.filter(x=>off.includes(x.id))}}
+function pakkOpen(){S.pk=1;const A=D.ath;if(!S.pka||!ath(S.pka))S.pka=(A[0]||{}).id||'_';pakkRender()}
+function pakkRender(){const el=$('#pakk');if(!S.pk){el.hidden=true;el.innerHTML='';return}el.hidden=false;
+  const P=pkD(),A=[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb')),aid=S.pka,har=P.har[aid]||{},{on,off}=pkList(aid);
+  const ok=on.filter(x=>har[x.id]).length,cats=[...PCATS,...new Set(on.map(x=>x.cat).filter(c=>!PCATS.includes(c)))];
+  const li=(x,isOff)=>`<div class="ck"><button role="checkbox" aria-checked="${!isOff&&!!har[x.id]}" data-pk="${esc(x.id)}"${isOff?' disabled':''}><u>${!isOff&&har[x.id]?'✓':''}</u><span><b>${esc(x.name)}</b>${x.ev||x.bare?`<small>${[x.ev&&'ved behov',x.bare&&'bare '+esc((ath(aid)||{}).name||'')].filter(Boolean).join(' · ')}</small>`:''}</span></button>${isOff?`<button class="x" data-pkon="${esc(x.id)}" aria-label="Ta med igjen">↺</button>`:`<button class="x" data-pkoff="${esc(x.id)}" aria-label="${x.egen?'Slett punktet':'Ikke aktuelt'}" title="${x.egen?'Slett punktet':'Ikke aktuelt for denne utøveren'}">✕</button>`}</div>`;
+  el.innerHTML=`<div class="ph"><h2>Pakkeliste</h2><span class="sub">${ok} av ${on.length}</span><button class="btn sm" data-act="pkClose">Lukk</button></div><div class="pb"><div class="pw">
+   ${A.length>1?`<div class="chips" style="margin-bottom:6px">${A.map(a=>{const h=P.har[a.id]||{},l=pkList(a.id).on;const n=l.filter(x=>h[x.id]).length;return `<button class="chip${a.id==aid?' on':''}" data-pka="${a.id}">${esc(a.name.split(' ')[0])} <span class="sub">${n}/${l.length}</span></button>`}).join('')}</div>`:''}
+   ${on.length&&ok==on.length?`<div class="adv" style="margin:6px 0">Alt er pakket ✓</div>`:''}
+   ${cats.map(c=>{const r=on.filter(x=>x.cat==c);return r.length?`<h3 class="cat">${esc(c)}</h3>${r.map(x=>li(x)).join('')}`:''}).join('')}
+   ${off.length?`<details style="margin-top:14px"><summary class="note">Ikke aktuelt (${off.length})</summary>${off.map(x=>li(x,1)).join('')}</details>`:''}
+   <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Eget punkt</h3>
+    <input id="pkNy" type="text" placeholder="Hva skal med?" autocomplete="off">
+    <div class="row" style="margin-top:8px;gap:8px"><select id="pkCat" style="flex:1">${PCATS.map(c=>`<option${c==S.pkc?' selected':''}>${c}</option>`).join('')}</select>
+    ${A.length?`<select id="pkFor" style="flex:1"><option value="">For alle</option>${A.map(a=>`<option value="${a.id}">Bare ${esc(a.name.split(' ')[0])}</option>`).join('')}</select>`:''}</div>
+    <button class="btn pri" data-act="pkAdd" style="margin-top:8px;width:100%">＋ Legg til</button></div>
+   <div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn" data-act="pkReset">Nullstill ${A.length>1?esc((ath(aid)||{name:''}).name.split(' ')[0]):'lista'}</button>${A.length>1?`<button class="btn" data-act="pkResetAll">Nullstill alle</button>`:''}</div>
+   <p class="note" style="margin-top:10px">Åpnes med dobbelttrykk på «Skilogg» øverst. Kryss av det som er i bagen, og nullstill før neste renn. ✕ flytter et punkt til «Ikke aktuelt» for denne utøveren.</p>
+  </div></div>`}
+function pakkClick(d){if(!S.pk)return false;const P=pkD(),aid=S.pka;
+  if(d.act=='pkClose'){S.pk=0;pakkRender();return true}
+  if(d.pka){S.pka=d.pka;pakkRender();return true}
+  if(d.pk){const h=P.har[aid]||(P.har[aid]={});h[d.pk]?delete h[d.pk]:h[d.pk]=1;save();pakkRender();return true}
+  if(d.pkoff){if(d.pkoff.startsWith('d:')){const o=P.av[aid]||(P.av[aid]=[]);o.push(d.pkoff)}else{const x=P.egne.find(q=>q.id==d.pkoff);if(x&&!confirm('Slette «'+x.name+'»'+(x.aid?'':' for alle')+'?'))return true;P.egne=P.egne.filter(q=>q.id!=d.pkoff)}save();pakkRender();return true}
+  if(d.pkon){P.av[aid]=(P.av[aid]||[]).filter(q=>q!=d.pkon);save();pakkRender();return true}
+  if(d.act=='pkAdd'){const n=$('#pkNy').value.trim();if(!n){$('#pkNy').focus();return true}S.pkc=$('#pkCat').value;const f=$('#pkFor');P.egne.push({id:uid(),name:n,cat:S.pkc,aid:f&&f.value||null});save();pakkRender();toast('«'+n+'» er lagt til');return true}
+  if(d.act=='pkReset'){P.har[aid]={};save();pakkRender();return true}
+  if(d.act=='pkResetAll'){P.har={};save();pakkRender();return true}
+  return true}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 
 /* ---------- tilstand ---------- */
@@ -1094,8 +1150,13 @@ function vRes(){
 }
 
 /* ---------- hendelser ---------- */
+// Dobbelttrykk på «Skilogg» i toppen åpner pakkelista
+{let t0=0;const h=document.querySelector('header h1');h.style.cursor='pointer';h.style.userSelect='none';h.style.webkitUserSelect='none';h.title='Dobbelttrykk for pakkeliste';
+  h.addEventListener('click',()=>{const n=Date.now();if(n-t0<400){t0=0;pakkOpen()}else t0=n});
+  h.addEventListener('dblclick',e=>e.preventDefault())}
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pkNy'){e.preventDefault();pakkClick({act:'pkAdd'})}});
 document.addEventListener('click',e=>{
-  const b=e.target.closest('button,[data-act]');if(!b)return;const d=b.dataset;const s=ses();
+  const b=e.target.closest('button,[data-act]');if(!b)return;const d=b.dataset;if(pakkClick(d))return;const s=ses();
   if(d.view){S.view=d.view;S.kf=null;render();toTop();requestAnimationFrame(()=>toTop());return}
   if(skiClick(d))return;
   if(S.view=='stand'&&(matClick(d)||liveClick(d)))return;
