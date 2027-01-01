@@ -212,7 +212,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=38;   // samme tall som i sw.js (standplasslogg-38). Øk begge ved hver endring.
+const APPV=39;   // samme tall som i sw.js (standplasslogg-39). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -271,7 +271,7 @@ const PAKK=[['Klær',[['Renndress'],['Overtrekk (dress)'],['Vest'],['Ull'],['Sok
   ['Mat og drikke',[['Drikke'],['New Energy'],['Energibar e.l.']]],
   ['Annet',[['Håndkle']]]];
 const PCATS=PAKK.map(c=>c[0]);
-const pkD=()=>D.pakk||(D.pakk={egne:[],av:{},har:{}});
+const pkD=()=>{const P=D.pakk||(D.pakk={egne:[],av:{},har:{}});P.mt=P.mt||{};return P};
 function pkList(aid){const P=pkD(),a=ath(aid)||{},lr=a.sport=='langrenn',off=P.av[aid]||[];
   const L=[];PAKK.forEach(([c,it])=>it.forEach(([n,sk,ev])=>{if(sk&&lr)return;L.push({id:'d:'+n,cat:c,name:n,ev})}));
   P.egne.filter(x=>!x.aid||x.aid==aid).forEach(x=>L.push({id:x.id,cat:x.cat,name:x.name,egen:1,bare:!!x.aid}));
@@ -292,17 +292,17 @@ function pakkRender(){const el=$('#pakk');if(!S.pk){el.hidden=true;el.innerHTML=
     ${A.length?`<select id="pkFor" style="flex:1"><option value="">For alle</option>${A.map(a=>`<option value="${a.id}">Bare ${esc(a.name.split(' ')[0])}</option>`).join('')}</select>`:''}</div>
     <button class="btn pri" data-act="pkAdd" style="margin-top:8px;width:100%">＋ Legg til</button></div>
    <div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn" data-act="pkReset">Nullstill ${A.length>1?esc((ath(aid)||{name:''}).name.split(' ')[0]):'lista'}</button>${A.length>1?`<button class="btn" data-act="pkResetAll">Nullstill alle</button>`:''}</div>
-   <p class="note" style="margin-top:10px">Åpnes med dobbelttrykk på «Skilogg» øverst. Kryss av det som er i bagen, og nullstill før neste renn. ✕ flytter et punkt til «Ikke aktuelt» for denne utøveren.</p>
+   <p class="note" style="margin-top:10px">Åpnes med dobbelttrykk på «Skilogg» øverst. Kryss av det som er i bagen, og nullstill før neste renn. ✕ flytter et punkt til «Ikke aktuelt» for denne utøveren. Lista blir med når du bruker «Slå sammen med fil».</p>
   </div></div>`;const nb=el.querySelector('.pb');const dt=el.querySelector('details');if(dt&&dop)dt.open=true;if(nb)nb.scrollTop=st}
-function pakkClick(d){if(!S.pk)return false;const P=pkD(),aid=S.pka;
+function pakkClick(d){if(!S.pk)return false;const P=pkD(),aid=S.pka,tt=()=>P.mt[aid]=Date.now();
   if(d.act=='pkClose'){S.pk=0;pakkRender();return true}
   if(d.pka){S.pka=d.pka;pakkRender();const nb=$('#pakk .pb');if(nb)nb.scrollTop=0;return true}
-  if(d.pk){const h=P.har[aid]||(P.har[aid]={});h[d.pk]?delete h[d.pk]:h[d.pk]=1;save();pakkRender();return true}
-  if(d.pkoff){if(d.pkoff.startsWith('d:')){const o=P.av[aid]||(P.av[aid]=[]);o.push(d.pkoff)}else{const x=P.egne.find(q=>q.id==d.pkoff);if(x&&!confirm('Slette «'+x.name+'»'+(x.aid?'':' for alle')+'?'))return true;P.egne=P.egne.filter(q=>q.id!=d.pkoff)}save();pakkRender();return true}
-  if(d.pkon){P.av[aid]=(P.av[aid]||[]).filter(q=>q!=d.pkon);save();pakkRender();return true}
+  if(d.pk){const h=P.har[aid]||(P.har[aid]={});h[d.pk]?delete h[d.pk]:h[d.pk]=1;tt();save();pakkRender();return true}
+  if(d.pkoff){if(d.pkoff.startsWith('d:')){const o=P.av[aid]||(P.av[aid]=[]);o.push(d.pkoff);tt()}else{const x=P.egne.find(q=>q.id==d.pkoff);if(x&&!confirm('Slette «'+x.name+'»'+(x.aid?'':' for alle')+'?'))return true;P.egne=P.egne.filter(q=>q.id!=d.pkoff);tomb([d.pkoff])}save();pakkRender();return true}
+  if(d.pkon){P.av[aid]=(P.av[aid]||[]).filter(q=>q!=d.pkon);tt();save();pakkRender();return true}
   if(d.act=='pkAdd'){const n=$('#pkNy').value.trim();if(!n){$('#pkNy').focus();return true}S.pkc=$('#pkCat').value;const f=$('#pkFor');P.egne.push({id:uid(),name:n,cat:S.pkc,aid:f&&f.value||null});save();pakkRender();toast('«'+n+'» er lagt til');return true}
-  if(d.act=='pkReset'){P.har[aid]={};save();pakkRender();return true}
-  if(d.act=='pkResetAll'){P.har={};save();pakkRender();return true}
+  if(d.act=='pkReset'){P.har[aid]={};tt();save();pakkRender();return true}
+  if(d.act=='pkResetAll'){P.har={};D.ath.forEach(a=>P.mt[a.id]=Date.now());save();pakkRender();return true}
   return true}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 
@@ -1106,6 +1106,11 @@ function mergeIn(nd){
   for(const k of ['ski','tests']){D[k]=D[k]||[];(nd[k]||[]).forEach(x=>{if(del.has(x.id))return;const y=JSON.parse(JSON.stringify(x));if(y.aid)y.aid=A(y.aid);
     const l=D[k].find(q=>q.id==x.id);if(!l){D[k].push(y);R[k]++}else if((x.mt||0)>(l.mt||0)){Object.assign(l,y);R.upd++}});
     const n=D[k].length;D[k]=D[k].filter(x=>!del.has(x.id));R.del+=n-D[k].length}
+  // Pakkeliste: egne punkter slås sammen, og for hvert barn vinner den nyeste avkrysningen
+  if(nd.pakk){const P=pkD(),Q=nd.pakk;(Q.egne||[]).forEach(x=>{if(del.has(x.id)||P.egne.some(q=>q.id==x.id))return;P.egne.push({...x,aid:x.aid?A(x.aid):null});R.upd++});
+    const ids=new Set([...Object.keys(Q.har||{}),...Object.keys(Q.av||{})]);
+    ids.forEach(aid=>{const la=A(aid),t=(Q.mt||{})[aid]||0;if(t>(P.mt[la]||0)||P.mt[la]==null&&!P.har[la]&&!P.av[la]){P.har[la]={...((Q.har||{})[aid]||{})};P.av[la]=[...((Q.av||{})[aid]||[])];P.mt[la]=t}});
+    P.egne=P.egne.filter(x=>!del.has(x.id))}
   // Slettinger fra den andre telefonen
   const n0=D.ser.length+D.ses.length+D.ath.length;
   D.ser=D.ser.filter(x=>!del.has(x.id)&&!del.has(x.sid)&&!del.has(x.aid));D.ses=D.ses.filter(x=>!del.has(x.id));D.ath=D.ath.filter(x=>!del.has(x.id));
