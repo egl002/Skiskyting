@@ -58,6 +58,7 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .grid2{display:grid;gap:10px;grid-template-columns:1fr 1fr}
 .innb{margin-top:5px;padding:5px 9px;border-radius:8px;background:var(--accsoft);border-left:3px solid var(--acc);font-size:15px}
 .rdots{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:5px}.rd{display:flex;align-items:center;gap:4px}.rdots .dots.sm{gap:3px}.rdots .dots.sm .dot{width:13px;height:13px;border-width:1.5px}
+.gdet{border-top:1px solid var(--line);padding-top:8px;margin-top:2px}.gdet summary{cursor:pointer;min-height:32px}
 .sirow{padding:9px 0;border-top:1px solid var(--line)}.sirow:first-child{border-top:0}
 .itbl{display:grid;gap:8px}.itbl .it{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:8px 0;border-top:1px solid var(--line)}.itbl .it>b{grid-column:1/-1}
 .itbl label{font-size:13px;color:var(--mute)}.itbl input{width:100%;min-height:38px}
@@ -219,7 +220,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=47;   // samme tall som i sw.js (standplasslogg-47). Øk begge ved hver endring.
+const APPV=48;   // samme tall som i sw.js (standplasslogg-48). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -497,10 +498,14 @@ function vStand(){
   const sg=sight(S.cur.length?S.cur:(prev?prev.shots:[]),a);
   const matRun=S.mat.start&&!S.mat.stopped;
   const matTxt=S.mat.start?fmtT(((S.mat.stopped||Date.now())-S.mat.start)/1000):'0:00';
-  const chips=P.map(x=>{const c=serOf(s.id,x.id).length;return `<button class="chip${x.id==a.id?' on':''}${c?' done':''}" data-aid="${x.id}">${s.type=='renn'&&s.start[x.id]?`<span class="n">${s.start[x.id]}</span>`:''}${esc(x.name.split(' ')[0])} <span class="sub">sk ${s.skive[x.id]||'–'}</span></button>`}).join('');
-  const few=P.length<=4;
-  const whoCard=few?`<div class="seg wtabs">${P.map(x=>{const c=serOf(s.id,x.id).length;return `<button data-aid="${x.id}" class="${x.id==a.id?'on':''}"><span class="wn">${esc(x.name)}</span><span class="wm">${s.type=='renn'&&s.start[x.id]?'#'+s.start[x.id]+' · ':''}${c} ${c==1?'serie':'serier'}${S.drafts&&S.drafts[x.id]?' · påbegynt':''}</span></button>`}).join('')}</div>`:'';
+  // Gjester ligger skjult bak «Gjester (n)» til du åpner dem, eller når en gjest er valgt
+  const GG=P.filter(x=>x.gjest),gOpen=!!D.gjVis||(a&&a.gjest),PV=GG.length&&!gOpen?P.filter(x=>!x.gjest):P;
+  const gTog=GG.length?`<button class="btn sm gtog" data-act="gjVis" aria-expanded="${gOpen}">${gOpen?'▾':'▸'} Gjester (${GG.length})</button>`:'';
+  const chips=PV.map(x=>{const c=serOf(s.id,x.id).length;return `<button class="chip${x.id==a.id?' on':''}${c?' done':''}" data-aid="${x.id}">${s.type=='renn'&&s.start[x.id]?`<span class="n">${s.start[x.id]}</span>`:''}${esc(x.name.split(' ')[0])} <span class="sub">sk ${s.skive[x.id]||'–'}</span></button>`}).join('');
+  const few=PV.length<=4;
+  const whoCard=few?`<div class="seg wtabs">${PV.map(x=>{const c=serOf(s.id,x.id).length;return `<button data-aid="${x.id}" class="${x.id==a.id?'on':''}"><span class="wn">${esc(x.name)}</span><span class="wm">${s.type=='renn'&&s.start[x.id]?'#'+s.start[x.id]+' · ':''}${c} ${c==1?'serie':'serier'}${S.drafts&&S.drafts[x.id]?' · påbegynt':''}</span></button>`}).join('')}</div>`:'';
   $('#main').innerHTML=`<div class="stack">
+  ${gTog?`<div class="row" style="justify-content:flex-end;margin:-4px 0 -6px">${gTog}</div>`:''}
   ${few?whoCard+innLine(s,a.id):`<div class="card" style="padding:10px 12px">
     <div class="who">
       <button class="btn arrow" data-act="prevA" ${idx<=0?'disabled':''} aria-label="Forrige utøver">‹</button>
@@ -643,7 +648,8 @@ function serRows(list,row){const inn=list.map((x,i)=>[x,i]).filter(([x])=>x.ph==
 const matOnIds=s=>s.matOn||parts(s).filter(a=>!a.gjest).map(a=>a.id);
 function matPanel(s,P0){
   const on=matOnIds(s),P=P0.filter(x=>on.includes(x.id)||(m=>m.start&&!m.done&&!m.later||m.start&&!m.stopped)(matOf(x.id)));
-  const sel=P0.length>2||P0.some(a=>a.gjest)?`<div class="chips" style="margin:6px 0 2px">${P0.map(x=>`<button class="chip${on.includes(x.id)?' on':''}" data-mon="${x.id}" aria-pressed="${on.includes(x.id)}">${s.type=='renn'&&s.start[x.id]?`<span class="n">${s.start[x.id]}</span>`:''}${esc(x.name.split(' ')[0])}</button>`).join('')}</div><div class="note" style="margin:0 0 4px">Trykk på navnene for å velge hvem som er på matta samtidig.</div>`:'';
+  const PC=D.gjVis?P0:P0.filter(x=>!x.gjest||on.includes(x.id));
+  const sel=P0.length>2||P0.some(a=>a.gjest)?`<div class="chips" style="margin:6px 0 2px">${PC.map(x=>`<button class="chip${on.includes(x.id)?' on':''}" data-mon="${x.id}" aria-pressed="${on.includes(x.id)}">${s.type=='renn'&&s.start[x.id]?`<span class="n">${s.start[x.id]}</span>`:''}${esc(x.name.split(' ')[0])}</button>`).join('')}${P0.some(x=>x.gjest)?`<button class="chip" data-act="gjVis">${D.gjVis?'▾ Skjul gjester':'▸ Gjester ('+P0.filter(x=>x.gjest).length+')'}</button>`:''}</div><div class="note" style="margin:0 0 4px">Trykk på navnene for å velge hvem som er på matta samtidig.</div>`:'';
   const now=Date.now(),any=P.some(x=>{const m=matOf(x.id);return m.start&&!m.stopped});
   const row=x=>{const m=matOf(x.id),run=m.start&&!m.stopped,t=m.start?fmtT(((m.stopped||now)-m.start)/1000):'',sv=m.saved&&D.ser.find(q=>q.id==m.saved);
     const head=`<div class="mrow"><button class="mnm" data-aid="${x.id}" title="Vis ${esc(x.name)} på blinken"><b>${esc(x.name.split(' ')[0])}</b> <span class="sub">${s.skive[x.id]?'skive '+s.skive[x.id]:''}${m.start?' · '+POS[m.pos||S.pos].toLowerCase():''}</span></button>
@@ -1050,10 +1056,11 @@ setInterval(()=>{let gone=false;document.querySelectorAll('[data-ic]').forEach(e
 function sesInfo(s){const P=parts(s).map(a=>({a,r:rOf(s,a.id)})),renn=s.type=='renn';
   const ord=x=>sTid(s,x.r.starttid)??(renn&&s.start[x.a.id]!=null?1e15+s.start[x.a.id]:2e15);P.sort((p,q)=>ord(p)-ord(q)||p.a.name.localeCompare(q.a.name,'nb'));
   const sted=[...new Set(P.map(x=>x.r.sted).filter(Boolean))].join(', ');
-  const rows=P.map(({a,r})=>{const st=sTid(s,r.starttid),fut=st&&st>Date.now();
+  const row1=({a,r})=>{const st=sTid(s,r.starttid),fut=st&&st>Date.now();
     const bits=[renn&&s.start[a.id]!=null?'Startnr <b>'+s.start[a.id]+'</b>':null,s.skive[a.id]?'Skive <b>'+s.skive[a.id]+'</b>':null,r.starttid?'Start kl. <b>'+esc(r.starttid)+'</b>':null,[r.distanse,r.stilart].filter(Boolean).map(esc).join(' ')||null].filter(Boolean);
     return `<div class="sirow"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><b>${esc(a.name)}</b>${fut?`<span class="upcd" data-cd="${st}" data-ht="1">${cdTxt(st,true)}</span>`:''}</div>
-      <div class="sub">${bits.join(' · ')||'–'}</div>${innLine(s,a.id)}${renn&&!a.gjest?`<div class="row" style="margin-top:6px">${kartBtn(a.id,s.id,null,r)}</div>`:''}</div>`}).join('');
+      <div class="sub">${bits.join(' · ')||'–'}</div>${innLine(s,a.id)}${renn&&!a.gjest?`<div class="row" style="margin-top:6px">${kartBtn(a.id,s.id,null,r)}</div>`:''}</div>`};
+  const GI=P.filter(x=>x.a.gjest),rows=P.filter(x=>!x.a.gjest).map(row1).join('')+(GI.length?`<details class="gdet"${D.gjVis?' open':''}><summary class="note">Gjester (${GI.length})</summary>${GI.map(row1).join('')}</details>`:'');
   return `<div class="card sinfo"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div><h2 style="margin:0">${esc(s.name)}</h2>
     <div class="sub">${[s.name.includes(fmtD(s.date))?null:fmtD(s.date),sted,s.skiver+' skiver'].filter(Boolean).map(esc).join(' · ')}</div></div>
     <span class="tag ${renn?'renn':''}">${s.arkiv?'Arkivert':renn?'Renn':'Trening'}</span></div>
@@ -1224,13 +1231,14 @@ function mergeFile(txt,toAth){let o;try{o=JSON.parse(txt)}catch(_){toast('Fila k
 function resSes(){const a=ses();if(a&&!a.arkiv&&a.type=='renn')return{s:a,lbl:'Aktivt renn'};
   const L=D.ses.filter(z=>z.type=='renn'&&z.date<=today()&&D.ser.some(x=>x.sid==z.id)).sort((p,q)=>q.date.localeCompare(p.date));
   if(L[0])return{s:L[0],lbl:'Siste renn'};if(a)return{s:a,lbl:a.type=='renn'?'Renn':'Økt'};const z=[...D.ses].sort((p,q)=>q.date.localeCompare(p.date))[0];return{s:z,lbl:'Siste økt'}}
-function resTop(s){const renn=s.type=='renn';return parts(s).map(a=>{const L=serOf(s.id,a.id).filter(x=>x.ph=='konk').sort((p,q)=>p.t-q.t),r=rOf(s,a.id);
+function resTop(s){const renn=s.type=='renn';const one=a=>{const L=serOf(s.id,a.id).filter(x=>x.ph=='konk').sort((p,q)=>p.t-q.t),r=rOf(s,a.id);
   const bom=L.map(x=>5-hits(x)),tot=bom.reduce((p,q)=>p+q,0),ms=L.filter(x=>x.mat!=null).map(x=>x.mat);
   const res=[r.plass&&'<b>'+esc(r.plass)+'.</b> plass',r.tid&&esc(r.tid)+(r.etter?' (+'+esc(r.etter)+')':'')].filter(Boolean).join(' · ');
   const sk=L.length?`Skyting <b>${bom.join('+')}</b> = ${tot} bom · ${L.map(x=>x.pos).join('')}${ms.length?' · mattetid '+fmtT(ms.reduce((p,q)=>p+q,0)/ms.length):''}`:(renn?'Ingen konkurranseserier ført':'');
   return `<div class="sirow"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><b>${esc(a.name)}${renn&&s.start[a.id]?` <span class="sub">#${s.start[a.id]}</span>`:''}</b><span>${res}</span></div>
     <div class="sub">${sk}</div>${L.length?`<div class="rdots">${L.map(x=>`<span class="rd"><span class="sub">${x.pos}</span>${dots(x.shots,hk(x),'sm',-1,false,a.dir)}</span>`).join('')}</div>`:''}
-    ${a.gjest?'':`<div class="row" style="margin-top:6px"><button class="btn sm" data-ksid="${s.id}" data-kaid="${a.id}">${r.tid||r.plass?'Endre resultat':'Legg inn resultat'}</button></div>`}</div>`}).join('')}
+    ${a.gjest?'':`<div class="row" style="margin-top:6px"><button class="btn sm" data-ksid="${s.id}" data-kaid="${a.id}">${r.tid||r.plass?'Endre resultat':'Legg inn resultat'}</button></div>`}</div>`};
+  const P=parts(s),G=P.filter(a=>a.gjest);return P.filter(a=>!a.gjest).map(one).join('')+(G.length?`<details class="gdet"${D.gjVis?' open':''}><summary class="note">Gjester (${G.length})</summary>${G.map(one).join('')}</details>`:'')}
 function vRes(){
   const RS=resSes(),s=RS.s,f=rfOf(s);S.resSid=s.id;
   const pick=x=>f=='alle'||x.ph==f;
@@ -1340,6 +1348,7 @@ document.addEventListener('click',e=>{
       if((r.starttid||'')!==t||(r.distanse||'')!==dv.trim()){if(t)r.starttid=t;else delete r.starttid;if(dv.trim())r.distanse=dv.trim();else delete r.distanse;r.mt=Date.now()}});
     s.mt=Date.now();s.skiver=Math.max(s.skiver,...Object.values(s.skive).filter(Number.isFinite));document.activeElement&&document.activeElement.blur&&document.activeElement.blur();save();render();toast('Lagret');return}
   if(A=='blTog'){if(S.edit)S.ebl=S.ebl=='stor'?null:'stor';else{const a=ath(S.aid);a.lstor=!a.lstor;a.mt=Date.now();save();toast(a.name.split(' ')[0]+(a.lstor?' skyter liggende på store blinker':' skyter liggende på små blinker'))}render();return}
+  if(A=='gjVis'){D.gjVis=!D.gjVis;save();render();return}
   if(A=='gjOpen'){S.gjOpen=!S.gjOpen;render();if(S.gjOpen)requestAnimationFrame(()=>{const e=$('#gjNr');e&&e.focus()});return}
   if(A=='gjClose'){S.gjOpen=false;render();return}
   if(A=='gjAdd'){const s=ses(),nm=$('#gjNm').value,nr=$('#gjNr').value.trim();if(!nm.trim()){$('#gjNm').focus();return}const g=addGj(s,nm,nr);save();S.aid=g.id;S.cur=[];S.edit=null;render();toast((nr?'#'+nr+' ':'')+g.name+' er lagt til');requestAnimationFrame(()=>{const e=$('#gjNr');e&&e.focus()});return}
