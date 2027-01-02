@@ -219,7 +219,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=45;   // samme tall som i sw.js (standplasslogg-45). Øk begge ved hver endring.
+const APPV=46;   // samme tall som i sw.js (standplasslogg-46). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -932,7 +932,8 @@ const windTxt=w=>w?[w.d!=null?WDN[w.d]:null,w.ms!=null?msTxt(w.ms):null].filter(
 function serToSk(x,a){const bom=[];x.shots.forEach((q,k)=>{if(!isHit(q,hk(x)))bom.push(blink(k,a))});
   const o={stilling:x.pos=='L'?'liggende':'stående',blink:x.pos=='S'||x.bl=='stor'?'stor':'liten',bukk:!!x.bukk,treff:hits(x),bom:bom.sort((p,q)=>p-q),
     forste:!!x.shots[0]&&!isHit(x.shots[0],hk(x)),siste:!!x.shots[4]&&!isHit(x.shots[4],hk(x))};
-  if(x.last!=null)o.standtid=String(x.last);const w=windTxt(x.wind);if(w)o.vind=w;return o}
+  // Tid på matta: fra «På matta»-klokka (Inn → Ut) når den finnes, ellers fra inn på matta til siste skudd
+  const mt=x.mat!=null?x.mat:x.last;if(mt!=null)o.standtid=fmtT(mt);const w=windTxt(x.wind);if(w)o.vind=w;return o}
 // Treffprosent for serier fra standplassloggen
 function sPst(L){if(!L.length)return'–';const t=L.reduce((a,x)=>a+hits(x),0);return Math.round(t/(L.length*5)*100)+' % ('+t+'/'+L.length*5+')'}
 function sSeason(a){const L=D.ser.filter(x=>x.aid==a.id&&x.ph!='inn');if(!L.length)return{L:[],ses:''};
