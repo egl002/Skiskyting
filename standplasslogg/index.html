@@ -219,7 +219,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=46;   // samme tall som i sw.js (standplasslogg-46). Øk begge ved hver endring.
+const APPV=47;   // samme tall som i sw.js (standplasslogg-47). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -922,6 +922,10 @@ const normDur=v=>{let t=String(v??'').trim();if(!t)return'';const neg=/^[+-]/.te
   let p;if(t.includes(':'))p=t.split(':');else{const d=t.replace(/^0+(?=\d{3})/,'');p=d.length<=2?[d]:d.length<=4?[d.slice(0,-2),d.slice(-2)]:[d.slice(0,-4),d.slice(-4,-2),d.slice(-2)]}
   if(p.some(x=>!/^\d+$/.test(x))||p.length>3)return v;const n=p.map(Number);if(n.slice(1).some(x=>x>59))return v;
   const out=n.map((x,i)=>i?String(x).padStart(2,'0'):String(x)).join(':');return neg+out+(dec?','+dec:'')};
+// Skytetid totalt regnes ut av skytingene: summen av skytetid per skyting, ellers summen av mattetid
+const durTxt=x=>{const h=Math.floor(x/3600),m=Math.floor(x%3600/60),sx=Math.round((x%60)*10)/10;const ss=(sx<10?'0':'')+String(sx).replace('.',',');return h?h+':'+String(m).padStart(2,'0')+':'+ss:m+':'+ss};
+function autoTot(sk){sk=sk||[];for(const k of ['skytetid','standtid']){const L=sk.map(q=>tSec(q[k])).filter(Boolean);if(L.length)return durTxt(L.reduce((p,q)=>p+q,0))}return''}
+function totSync(){const F=S.kf;if(!F)return;const r=F.r;if(r.skytetidTot&&!r.totAuto)return;const v=autoTot(F.skyt);if(v){r.skytetidTot=v;r.totAuto=1}else{delete r.skytetidTot;delete r.totAuto}const el=document.querySelector('input[data-kf="skytetidTot"]');if(el)el.value=v}
 const DURF=['tid','etter','skitid','skytetidTot','siste','runde','skytetid','standtid'];
 const tTxt=v=>String(v).includes(':')?v:v+' s';
 function kSnitt(l,k){const a=l.map(s=>tSec(s[k])).filter(x=>x);return a.length?fmtSec(a.reduce((x,y)=>x+y,0)/a.length):'–'}
@@ -984,7 +988,7 @@ function kStat(a){
   Bom på første skudd: ${RA.filter(s=>s.forste===true).length} · på siste skudd: ${RA.filter(s=>s.siste===true).length} (renn)</div>`;
 }
 function kForm(a){
-  const F=S.kf,r=F.r,lk=!!F.sid,s0=lk?D.ses.find(z=>z.id==F.sid):null;
+  const F=S.kf,r=F.r,lk=!!F.sid,s0=lk?D.ses.find(z=>z.id==F.sid):null;if(!r.skytetidTot||r.totAuto){const v=autoTot(F.skyt);if(v){r.skytetidTot=v;r.totAuto=1}}
   const inp=(k,l,ph='',ty='text',im='')=>`<label class="kl">${l}<input type="${ty}" data-kf="${k}" value="${esc(r[k]||'')}" placeholder="${esc(ph)}"${im?` inputmode="${im}"`:''}></label>`;
   const ta=(k,l)=>`<label class="kl">${l}<textarea data-kf="${k}" rows="2">${esc(r[k]||'')}</textarea></label>`;
   const exf=(s,n,list)=>`<div class="g2">${list.map(([k,l,im])=>`<label class="kl">${l}<input type="text" data-ksf="${n}" data-kk="${k}" value="${esc(s[k]??'')}"${im?` inputmode="${im}"`:''}></label>`).join('')}</div>`;
@@ -1011,7 +1015,7 @@ function kForm(a){
     ${inp('klasse','Klasse')}
     <div class="g3">${inp('plass','Plass i klassen','','text','numeric')}${inp('tid','Sluttid','','text','decimal')}${inp('etter','Etter vinner','','text','decimal')}</div>
     <details id="kMore" style="margin-top:8px"${S.kmore||r.startnr||r.skitid||r.skytetidTot||r.siste?' open':''}><summary class="sub">Flere tider og plasseringer</summary>
-     <div class="g2">${r.plassTot?inp('plassTot','Plass totalt','','text','numeric'):''}${inp('startnr','Startnummer','','text','numeric')}${r.art=='langrenn'?'':inp('skitid','Skitid','','text','decimal')+inp('skytetidTot','Skytetid totalt','','text','decimal')}${inp('siste','Siste runde','','text','decimal')}</div></details>
+     <div class="g2">${r.plassTot?inp('plassTot','Plass totalt','','text','numeric'):''}${inp('startnr','Startnummer','','text','numeric')}${r.art=='langrenn'?'':inp('skitid','Skitid','','text','decimal')+inp('skytetidTot',r.totAuto?'Skytetid totalt <span class="sub">(regnet ut)</span>':'Skytetid totalt','','text','decimal')}${inp('siste','Siste runde','','text','decimal')}</div></details>
     ${inp('mal','Mitt mål for dagen')}</div>
    ${skCards}
    <details class="card"><summary><b>Forhold og ski</b></summary><div class="g2">${inp('temp','Temperatur °C','','text','decimal')}${inp('fore','Føre','Nysnø, kram …')}</div>
@@ -1395,8 +1399,8 @@ document.addEventListener('change',e=>{
     ask(`Erstatte alt på denne enheten med sikkerhetskopien fra ${(o.saved||'').slice(0,10)}? (${nd.ath.length} utøvere, ${nd.ses.length} økter, ${nd.ser.length} serier)`,'Gjenopprett',()=>{D=nd;imgStore(o.img);save();Object.assign(S,{view:'ath',aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();toast('Sikkerhetskopien er gjenopprettet')})});t.value='';return}
   if(t.id=='sesSel'){D.cur=t.value;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
   if(d.itid!=null||d.ist!=null){t.value=normTid(t.value);return}
-  if(d.kf&&DURF.includes(d.kf)&&S.kf){t.value=normDur(t.value);S.kf.r[d.kf]=t.value;return}
-  if(d.ksf!=null&&DURF.includes(d.kk)&&S.kf){t.value=normDur(t.value);S.kf.skyt[+d.ksf][d.kk]=t.value;return}
+  if(d.kf&&DURF.includes(d.kf)&&S.kf){t.value=normDur(t.value);S.kf.r[d.kf]=t.value;if(d.kf=='skytetidTot'){if(t.value)delete S.kf.r.totAuto;else{S.kf.r.totAuto=1;totSync()}}return}
+  if(d.ksf!=null&&DURF.includes(d.kk)&&S.kf){t.value=normDur(t.value);S.kf.skyt[+d.ksf][d.kk]=t.value;totSync();return}
   if(/^qlT_/.test(t.id)||d.kf=='starttid'){t.value=normTid(t.value);if(d.kf&&S.kf)S.kf.r.starttid=t.value}
   if(d.act=='qlTog'){S.qlr=t.checked;render();return}
   if(d.qla){S.qla=[...document.querySelectorAll('[data-qla]')].filter(x=>x.checked).map(x=>x.dataset.qla);return}
