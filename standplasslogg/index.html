@@ -56,6 +56,10 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .card h3{font-size:16px;margin:12px 0 6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .grid2{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.innb{margin-top:5px;padding:5px 9px;border-radius:8px;background:var(--accsoft);border-left:3px solid var(--acc);font-size:15px}
+.sirow{padding:9px 0;border-top:1px solid var(--line)}.sirow:first-child{border-top:0}
+.itbl{display:grid;gap:8px}.itbl .it{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:8px 0;border-top:1px solid var(--line)}.itbl .it>b{grid-column:1/-1}
+.itbl label{font-size:13px;color:var(--mute)}.itbl input{width:100%;min-height:38px}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
 .seg button{flex:1;border:0;background:none;min-height:50px;font-weight:600;cursor:pointer;padding:6px 8px}
 .seg button+button{border-left:1px solid var(--line)}
@@ -212,7 +216,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=39;   // samme tall som i sw.js (standplasslogg-39). Øk begge ved hver endring.
+const APPV=40;   // samme tall som i sw.js (standplasslogg-40). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -464,11 +468,11 @@ function vStand(){
   const few=P.length<=4;
   const whoCard=few?`<div class="seg wtabs">${P.map(x=>{const c=serOf(s.id,x.id).length;return `<button data-aid="${x.id}" class="${x.id==a.id?'on':''}"><span class="wn">${esc(x.name)}</span><span class="wm">${s.type=='renn'&&s.start[x.id]?'#'+s.start[x.id]+' · ':''}${c} ${c==1?'serie':'serier'}${S.drafts&&S.drafts[x.id]?' · påbegynt':''}</span></button>`}).join('')}</div>`:'';
   $('#main').innerHTML=`<div class="stack">
-  ${few?whoCard:`<div class="card" style="padding:10px 12px">
+  ${few?whoCard+innLine(s,a.id):`<div class="card" style="padding:10px 12px">
     <div class="who">
       <button class="btn arrow" data-act="prevA" ${idx<=0?'disabled':''} aria-label="Forrige utøver">‹</button>
       <div style="flex:1;text-align:center"><div class="nm">${esc(a.name)}</div>
-        <div class="meta">${s.type=='renn'&&s.start[a.id]?'Startnr <b>'+s.start[a.id]+'</b> · ':''}Skive <b>${s.skive[a.id]||'–'}</b> · ${a.hand=='V'?'Venstreskytter':'Høyreskytter'} · ${list.length} serier</div></div>
+        <div class="meta">${s.type=='renn'&&s.start[a.id]?'Startnr <b>'+s.start[a.id]+'</b> · ':''}Skive <b>${s.skive[a.id]||'–'}</b> · ${a.hand=='V'?'Venstreskytter':'Høyreskytter'} · ${list.length} serier</div>${innLine(s,a.id)}</div></div>
       <button class="btn arrow" data-act="nextA" ${idx>=P.length-1?'disabled':''} aria-label="Neste utøver">›</button>
     </div>
     <div class="chips" style="margin-top:8px">${chips}</div>
@@ -800,18 +804,23 @@ function vOekt(){
   const nxt=L.find(x=>x.date>=t);
   const s=ses();
   $('#main').innerHTML=`<div class="cols">
-  ${s?`<div class="card"><h2>${esc(s.name)}${s.arkiv?' <span class="tag">Arkivert</span>':''}</h2>
+  ${s?`<div class="stack">${sesInfo(s)}<div class="card"><h2>Endre økta</h2>
     <div class="grid2"><label class="f">Navn<input type="text" data-sf="name" value="${esc(s.name)}"></label><label class="f">Dato<input type="date" data-sf="date" value="${s.date}"></label></div>
     <div class="grid2" style="margin-top:8px"><label class="f">Type<select data-sf="type"><option value="tren"${s.type=='tren'?' selected':''}>Trening</option><option value="renn"${s.type=='renn'?' selected':''}>Renn</option></select></label><label class="f">Skiver<input type="number" min="1" max="31" data-sf="skiver" value="${s.skiver}"></label></div>
     <h3>Deltakere og skiver</h3>
     <div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="autoSk">Fordel skiver på nytt</button><button class="btn sm" data-act="allIn">Ta med alle</button></div>
     <table><tr><th>Med</th><th>Utøver</th>${s.type=='renn'?'<th class="num">Startnr</th>':''}<th class="num">Skive</th></tr>
     ${[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb')).map(a=>{const on=s.parts.includes(a.id);return `<tr><td><input type="checkbox" data-part="${a.id}" ${on?'checked':''} style="width:22px;height:22px"></td><td>${esc(a.name)} <span class="note">${esc(a.grp||'')}</span></td>${s.type=='renn'?`<td class="num"><input type="number" data-stnr="${a.id}" value="${s.start[a.id]??''}" ${on?'':'disabled'} style="width:80px;min-height:36px"></td>`:''}<td class="num"><input type="number" min="1" data-sk="${a.id}" value="${s.skive[a.id]??''}" max="31" ${on?'':'disabled'} style="width:70px;min-height:36px"></td></tr>`}).join('')}</table>
-    <div class="row" style="margin-top:10px"><button class="btn pri" data-act="sesSave" style="flex:1">Lagre ${s.type=='renn'?'startnummer og skiver':'skiver'}</button></div>
+    <h3>${s.type=='renn'?'Start og innskyting':'Innskyting'}</h3>
+    <div class="itbl">${parts(s).map(a=>{const o=innOf(s,a.id),r=rOf(s,a.id);return `<div class="it"><b>${esc(a.name)}</b>
+      ${s.type=='renn'?`<label>Start kl.<input type="text" inputmode="numeric" data-ist="${a.id}" value="${esc(r.starttid||'')}" placeholder="tt:mm:ss"></label><label>Distanse<input type="text" data-idi="${a.id}" value="${esc(r.distanse||'')}"></label>`:''}
+      <label>Innskyting kl.<input type="text" inputmode="numeric" data-itid="${a.id}" value="${esc(o.tid||'')}" placeholder="tt:mm"></label><label>Innskytingsskive<input type="number" min="1" max="31" data-isk="${a.id}" value="${o.skive??''}"></label></div>`}).join('')}</div>
+    <p class="note" style="margin:6px 0 0">Innskytingen vises øverst og på Standplass, og blir borte 10 minutter etter at den har startet.</p>
+    <div class="row" style="margin-top:10px"><button class="btn pri" data-act="sesSave" style="flex:1">Lagre endringer</button></div>
     ${s.type=='renn'?`<h3>Lim inn startliste</h3><p class="note" style="margin:0 0 6px">Én linje per utøver: startnummer og navn, for eksempel «101 Ingrid Haug». Navnene kobles mot utøverlista. Skivene fordeles etter startnummer.</p>
     <textarea id="stl" placeholder="101 Ingrid Haug&#10;102 Sander Lie"></textarea><div class="row" style="margin-top:6px"><button class="btn" data-act="impStart">Les inn startliste</button></div>`:''}
     <div class="row" style="margin-top:14px">${s.arkiv?`<button class="btn" data-unark="${s.id}">Hent fram fra arkivet</button>`:`<button class="btn" data-act="arkSes">Arkiver økta</button>`}<button class="btn" data-act="delSes" style="color:var(--danger)">Slett økta</button></div>
-  </div>`:''}
+  </div></div>`:''}
   <div class="stack">
     <div class="card"><h2>Økter</h2><div class="list">${L.map(x=>{const n=D.ser.filter(q=>q.sid==x.id).length;return `<div class="item${s&&x.id==s.id?' cur':''}">
       <div style="flex:1"><div><b>${esc(x.name)}</b> <span class="tag ${x.type=='renn'?'renn':''}">${x.type=='renn'?'Renn':'Trening'}</span>${x===nxt?' <span class="tag" style="border-color:var(--ok);color:var(--ok)">Neste</span>':''}</div>
@@ -971,6 +980,29 @@ const kHarRes=i=>!!(i.r.tid||i.r.plass||i.sk.some(s=>Number.isInteger(s.treff))|
 // Starttid med eller uten sekunder: «11:43:20», «11.43», «114320» → «11:43:20»
 const normTid=v=>{v=String(v||'').trim();if(!v)return'';const p=v.includes(':')||v.includes('.')?v.split(/[:.]/):(d=>d.length<=4?[d.slice(0,-2),d.slice(-2)]:[d.slice(0,-4),d.slice(-4,-2),d.slice(-2)])(v.replace(/\D/g,''));
   if(!p[0]||p.some(x=>!/^\d+$/.test(x)))return v;const[h,m,sx]=p.map(Number);if(h>23||m>59||(sx||0)>59)return v;return[h,m,...(p.length>2?[sx]:[])].map(x=>String(x).padStart(2,'0')).join(':')};
+// Innskyting og starttid per utøver i en økt. Innskytingen vises til 10 minutter etter at den startet.
+const INNVIS=10*6e4;
+const innOf=(s,aid)=>(s.inn||{})[aid]||{};
+function sTid(s,t){t=normTid(t);if(!t||!s.date)return null;const [h,m,x]=t.split(':').map(Number);const d=new Date(s.date+'T00:00');d.setHours(h,m||0,x||0,0);return +d}
+const rOf=(s,aid)=>{const K=(D.kort&&D.kort[aid]&&D.kort[aid].renn)||{};const e=Object.entries(K).find(([id,r])=>r.sid==s.id);return e?e[1]:{}};
+const innMs=(s,aid)=>sTid(s,innOf(s,aid).tid);
+const innVis=(s,aid)=>{const m=innMs(s,aid);return m!=null&&Date.now()<m+INNVIS};
+function innCd(ms){const m=Math.ceil((ms-Date.now())/6e4);if(m>24*60)return cdTxt(ms,true);if(m>0)return 'om '+(m>=60?Math.floor(m/60)+' t '+(m%60)+' min':m+' min');return 'nå'}
+function innLine(s,aid){const o=innOf(s,aid),ms=innMs(s,aid);if(!innVis(s,aid))return'';
+  return `<div class="innb"><b>Innskyting kl. ${esc(normTid(o.tid))}</b>${o.skive?` · skive <b>${o.skive}</b>`:''} · <span data-ic="${ms}">${innCd(ms)}</span></div>`}
+setInterval(()=>{let gone=false;document.querySelectorAll('[data-ic]').forEach(el=>{const ms=+el.dataset.ic;if(Date.now()>=ms+INNVIS)gone=true;else el.textContent=innCd(ms)});
+  const a=document.activeElement;if(gone&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&!S.pk)render()},20000);
+function sesInfo(s){const P=parts(s).map(a=>({a,r:rOf(s,a.id)})),renn=s.type=='renn';
+  const ord=x=>sTid(s,x.r.starttid)??(renn&&s.start[x.a.id]!=null?1e15+s.start[x.a.id]:2e15);P.sort((p,q)=>ord(p)-ord(q)||p.a.name.localeCompare(q.a.name,'nb'));
+  const sted=[...new Set(P.map(x=>x.r.sted).filter(Boolean))].join(', ');
+  const rows=P.map(({a,r})=>{const st=sTid(s,r.starttid),fut=st&&st>Date.now();
+    const bits=[renn&&s.start[a.id]!=null?'Startnr <b>'+s.start[a.id]+'</b>':null,s.skive[a.id]?'Skive <b>'+s.skive[a.id]+'</b>':null,r.starttid?'Start kl. <b>'+esc(r.starttid)+'</b>':null,[r.distanse,r.stilart].filter(Boolean).map(esc).join(' ')||null].filter(Boolean);
+    return `<div class="sirow"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><b>${esc(a.name)}</b>${fut?`<span class="upcd" data-cd="${st}" data-ht="1">${cdTxt(st,true)}</span>`:''}</div>
+      <div class="sub">${bits.join(' · ')||'–'}</div>${innLine(s,a.id)}</div>`}).join('');
+  return `<div class="card sinfo"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div><h2 style="margin:0">${esc(s.name)}</h2>
+    <div class="sub">${[s.name.includes(fmtD(s.date))?null:fmtD(s.date),sted,s.skiver+' skiver'].filter(Boolean).map(esc).join(' · ')}</div></div>
+    <span class="tag ${renn?'renn':''}">${s.arkiv?'Arkivert':renn?'Renn':'Trening'}</span></div>
+    <div class="stack" style="gap:0;margin-top:8px">${rows||'<p class="note">Ingen deltakere.</p>'}</div></div>`}
 const kWhen=i=>{const m=String(i.r.starttid||'').match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?/);const t=m?m[1].padStart(2,'0')+':'+m[2]+(m[3]?':'+m[3]:''):null;return{t,ms:new Date(i.dato+'T'+(t?(m[3]?t:t+':00'):'00:00:00')).getTime()}};
 function kUp(aids){const now=Date.now(),td=today(),out=[];
   D.ath.filter(a=>!aids||aids.includes(a.id)).forEach(a=>kRenn(a).forEach(i=>{if(!i.dato||kHarRes(i))return;const w=kWhen(i);
@@ -1090,8 +1122,8 @@ function mergeIn(nd){
   (nd.ses||[]).forEach(z=>{if(del.has(z.id))return;const l=D.ses.find(x=>x.id==z.id)||D.ses.find(x=>x.type==z.type&&x.date==z.date&&low(x.name)==low(z.name));
     const parts=(z.parts||[]).map(A);
     if(l){sm[z.id]=l.id;parts.forEach(p=>{if(!l.parts.includes(p))l.parts.push(p)});l.skive=l.skive||{};l.start=l.start||{};
-      const sk=mk(z.skive),st=mk(z.start);for(const k in sk)if(l.skive[k]==null)l.skive[k]=sk[k];for(const k in st)if(l.start[k]==null)l.start[k]=st[k]}
-    else{D.ses.push({...z,parts,skive:mk(z.skive),start:mk(z.start),live:false});sm[z.id]=z.id;R.ses++}});
+      const sk=mk(z.skive),st=mk(z.start),ii=mk(z.inn);for(const k in sk)if(l.skive[k]==null)l.skive[k]=sk[k];for(const k in st)if(l.start[k]==null)l.start[k]=st[k];l.inn=l.inn||{};for(const k in ii)if(!l.inn[k]||(z.mt||0)>(l.mt||0))l.inn[k]=ii[k]}
+    else{D.ses.push({...z,parts,skive:mk(z.skive),start:mk(z.start),inn:mk(z.inn),live:false});sm[z.id]=z.id;R.ses++}});
   // Serier: nye legges til, en rettet serie erstatter den eldre utgaven
   (nd.ser||[]).forEach(x=>{if(del.has(x.id))return;const y={...x,sid:sm[x.sid]||x.sid,aid:A(x.aid)};
     if(!D.ses.some(z=>z.id==y.sid)||!D.ath.some(a=>a.id==y.aid))return;
@@ -1222,7 +1254,11 @@ document.addEventListener('click',e=>{
   if(A=='qcont'){S.view='stand';S.aid=null;S.ph=null;save();render();return}
   if(A=='sesSave'){const s=ses();document.querySelectorAll('[data-stnr]').forEach(i=>{if(!i.disabled)s.start[i.dataset.stnr]=i.value===''?null:+i.value});
     document.querySelectorAll('input[data-sk]').forEach(i=>{if(!i.disabled)s.skive[i.dataset.sk]=i.value===''?null:Math.max(1,Math.min(31,+i.value||1))});
-    s.skiver=Math.max(s.skiver,...Object.values(s.skive).filter(Number.isFinite));document.activeElement&&document.activeElement.blur&&document.activeElement.blur();save();render();toast('Lagret');return}
+    s.inn=s.inn||{};document.querySelectorAll('[data-itid]').forEach(i=>{const aid=i.dataset.itid,o=s.inn[aid]||{};o.tid=normTid(i.value);const k=document.querySelector(`[data-isk="${aid}"]`);o.skive=k&&k.value!==''?Math.max(1,Math.min(31,+k.value||1)):null;if(!o.tid&&!o.skive)delete s.inn[aid];else s.inn[aid]=o});
+    document.querySelectorAll('[data-ist]').forEach(i=>{const aid=i.dataset.ist,dv=(document.querySelector(`[data-idi="${aid}"]`)||{}).value||'',t=normTid(i.value),K=KO(aid).renn;
+      let e=Object.entries(K).find(([id,r])=>r.sid==s.id);if(!e){if(!t&&!dv.trim())return;e=['r'+Date.now().toString(36)+aid.slice(-3),{sid:s.id}];K[e[0]]=e[1]}const r=e[1];
+      if((r.starttid||'')!==t||(r.distanse||'')!==dv.trim()){if(t)r.starttid=t;else delete r.starttid;if(dv.trim())r.distanse=dv.trim();else delete r.distanse;r.mt=Date.now()}});
+    s.mt=Date.now();s.skiver=Math.max(s.skiver,...Object.values(s.skive).filter(Number.isFinite));document.activeElement&&document.activeElement.blur&&document.activeElement.blur();save();render();toast('Lagret');return}
   if(A=='blTog'){if(S.edit)S.ebl=S.ebl=='stor'?null:'stor';else{const a=ath(S.aid);a.lstor=!a.lstor;a.mt=Date.now();save();toast(a.name.split(' ')[0]+(a.lstor?' skyter liggende på store blinker':' skyter liggende på små blinker'))}render();return}
   if(A=='innTog'){D.innOpen=!D.innOpen;save();render();return}
   if(A=='showSer'){if(S.edit)return;S.showSer=S.showSer==d.sid?null:d.sid;render();if(S.showSer)requestAnimationFrame(()=>toEl($('#tg')||$('.stand')));return}
@@ -1276,6 +1312,7 @@ document.addEventListener('change',e=>{
     const nd=o&&o.data;if(!nd||!Array.isArray(nd.ath)||!Array.isArray(nd.ses)||!Array.isArray(nd.ser)){toast('Dette er ikke en sikkerhetskopi fra Skilogg');return}
     ask(`Erstatte alt på denne enheten med sikkerhetskopien fra ${(o.saved||'').slice(0,10)}? (${nd.ath.length} utøvere, ${nd.ses.length} økter, ${nd.ser.length} serier)`,'Gjenopprett',()=>{D=nd;save();Object.assign(S,{view:'ath',aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();toast('Sikkerhetskopien er gjenopprettet')})});t.value='';return}
   if(t.id=='sesSel'){D.cur=t.value;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
+  if(d.itid!=null||d.ist!=null){t.value=normTid(t.value);return}
   if(/^qlT_/.test(t.id)||d.kf=='starttid'){t.value=normTid(t.value);if(d.kf&&S.kf)S.kf.r.starttid=t.value}
   if(d.act=='qlTog'){S.qlr=t.checked;render();return}
   if(d.qla){S.qla=[...document.querySelectorAll('[data-qla]')].filter(x=>x.checked).map(x=>x.dataset.qla);return}
