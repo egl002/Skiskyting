@@ -216,7 +216,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=41;   // samme tall som i sw.js (standplasslogg-41). Øk begge ved hver endring.
+const APPV=43;   // samme tall som i sw.js (standplasslogg-43). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -321,7 +321,15 @@ const matOf=aid=>S.mats[mk(aid)]||(S.mats[mk(aid)]={start:null,stopped:null});
 Object.defineProperty(S,'mat',{get(){return matOf(S.aid)},set(v){S.mats[mk(S.aid)]=v;saveMats()}});
 function saveMats(){const n=Date.now(),o={};for(const k in S.mats){const m=S.mats[k];if(m&&m.start&&n-m.start<864e5)o[k]=m}S.mats=o;try{localStorage.setItem(MKEY,JSON.stringify(o))}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveMats()});
-const ath=id=>D.ath.find(a=>a.id==id);
+// Gjester: bare navn og startnummer, hører til én økt (s.gj). De vises på Standplass og live, men ikke under Utøvere eller i statistikken.
+const gjOf=id=>{for(const z of D.ses){const g=(z.gj||[]).find(x=>x.id==id);if(g)return g}return null};
+const ath=id=>D.ath.find(a=>a.id==id)||gjOf(id);
+function addGj(s,nm,nr){nm=String(nm||'').trim();if(!nm)return null;s.gj=s.gj||[];const low=nm.toLowerCase();
+  let g=s.gj.find(x=>x.name.toLowerCase()==low);if(!g){g={id:'g'+uid(),name:nm,gjest:1};s.gj.push(g)}
+  if(!s.parts.includes(g.id))s.parts.push(g.id);if(nr!==''&&nr!=null&&!isNaN(+nr))s.start[g.id]=+nr;if(!s.skive[g.id])s.skive[g.id]=freeSk(s);s.mt=Date.now();return g}
+function gjForm(s){return `<div class="card stack gjf" style="gap:8px"><b>Legg til gjest</b><p class="note" style="margin:0">Bare for denne økta: vises på Standplass og live, ikke under Utøvere eller i statistikken.</p>
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><input id="gjNr" type="text" inputmode="numeric" placeholder="Nr" style="width:76px;flex:none"><input id="gjNm" type="text" placeholder="Navn" autocomplete="off" style="flex:1;min-width:0"></div>
+  <div class="row"><button class="btn pri" data-act="gjAdd" style="flex:1">＋ Legg til</button><button class="btn" data-act="gjClose">Ferdig</button></div></div>`}
 const parts=s=>s.parts.map(ath).filter(Boolean).sort((a,b)=>(s.type=='renn'?(s.start[a.id]||999)-(s.start[b.id]||999):0)||(s.skive[a.id]||99)-(s.skive[b.id]||99)||a.name.localeCompare(b.name,'nb'));
 const serOf=(sid,aid)=>D.ser.filter(x=>x.sid==sid&&x.aid==aid).sort((a,b)=>a.t-b.t);
 const isHit=(sh,pos)=>!sh.skip&&Math.hypot(sh.x,sh.y)<=R[pos];
@@ -575,8 +583,8 @@ function livePush(){clearTimeout(livePush.h);livePush.h=setTimeout(()=>{const s=
   put('/meta',{navn:s.name||'',type:s.type});parts(s).forEach(a=>put('/a/'+a.id,{...livePayload(s,a),t:Date.now()}))},400)}
 setInterval(()=>{const s=ses();if(s&&s.live&&S.liveErr){Object.keys(liveLast).forEach(k=>delete liveLast[k]);livePush()}},15000);
 function liveBar(s){
-  if(s.live)return `<div class="livebar on"><span class="ldot"></span><b>Live</b><span class="sub">kode ${s.live.slice(0,4)}…${S.liveErr?' · <span style="color:var(--danger)">får ikke sendt'+(S.liveErr=='nett'?' (ingen dekning)':'')+'</span>':''}</span><span class="sp"></span><button class="btn sm" data-act="liveShare">Del lenke</button><button class="btn sm" data-act="liveStop">Stopp</button></div>`;
-  if(!S.liveOpen)return `<div class="livebar"><button class="btn sm" data-act="liveGo">📡 Del live</button><button class="btn sm" data-act="liveOpen" aria-label="Innstillinger for live">⋯</button></div>`;
+  if(s.live)return `<div class="livebar on"><span class="ldot"></span><b>Live</b><span class="sub">kode ${s.live.slice(0,4)}…${S.liveErr?' · <span style="color:var(--danger)">får ikke sendt'+(S.liveErr=='nett'?' (ingen dekning)':'')+'</span>':''}</span><span class="sp"></span><button class="btn sm" data-act="liveShare">Del lenke</button><button class="btn sm" data-act="liveStop">Stopp</button><button class="btn sm" data-act="gjOpen" aria-label="Legg til gjest">＋ Gjest</button></div>${S.gjOpen?gjForm(s):''}`;
+  if(!S.liveOpen)return `<div class="livebar"><button class="btn sm" data-act="liveGo">📡 Del live</button><button class="btn sm" data-act="liveOpen" aria-label="Innstillinger for live">⋯</button><span class="sp"></span><button class="btn sm" data-act="gjOpen">＋ Gjest</button></div>${S.gjOpen?gjForm(s):''}`;
   const F=liveFast();
   return `<div class="card stack" style="gap:8px"><b>Del live</b><p class="note" style="margin:0">Skuddene og mattetida sendes til en visningsside. Alle med lenken kan se den, uten app. Alle telefoner med appen deler til den samme felles lenken, så de som følger med kan lagre den og bruke den hver gang.</p>
    ${F?`<button class="btn pri" data-act="liveGo">Start deling på den faste lenken</button><div class="note" style="margin:0;word-break:break-all">${esc(liveUrl(F))}</div>
@@ -606,7 +614,11 @@ function serRows(list,row){const inn=list.map((x,i)=>[x,i]).filter(([x])=>x.ph==
   list.forEach((x,i)=>{if(x.ph=='inn'){if(!done){done=true;out+=`<tr data-act="innTog" style="cursor:pointer"><td colspan="5"><b>${op?'▾':'▸'} Innskyting</b> <span class="note">${inn.length} ${inn.length==1?'serie':'serier'} · ${h} av ${inn.length*5} treff · trykk for å ${op?'skjule':'vise'}</span></td></tr>`}if(op)out+=row(x,i)}else out+=row(x,i)});return out}
 
 /* ---------- felles mattetid: flere utøvere på matta samtidig ---------- */
-function matPanel(s,P){
+// Hvem som er med i På matta: s.matOn (liste). Standard: egne utøvere, ikke gjester. Den som har en tid i gang vises alltid.
+const matOnIds=s=>s.matOn||parts(s).filter(a=>!a.gjest).map(a=>a.id);
+function matPanel(s,P0){
+  const on=matOnIds(s),P=P0.filter(x=>on.includes(x.id)||(m=>m.start&&!m.done&&!m.later||m.start&&!m.stopped)(matOf(x.id)));
+  const sel=P0.length>2||P0.some(a=>a.gjest)?`<div class="chips" style="margin:6px 0 2px">${P0.map(x=>`<button class="chip${on.includes(x.id)?' on':''}" data-mon="${x.id}" aria-pressed="${on.includes(x.id)}">${s.type=='renn'&&s.start[x.id]?`<span class="n">${s.start[x.id]}</span>`:''}${esc(x.name.split(' ')[0])}</button>`).join('')}</div><div class="note" style="margin:0 0 4px">Trykk på navnene for å velge hvem som er på matta samtidig.</div>`:'';
   const now=Date.now(),any=P.some(x=>{const m=matOf(x.id);return m.start&&!m.stopped});
   const row=x=>{const m=matOf(x.id),run=m.start&&!m.stopped,t=m.start?fmtT(((m.stopped||now)-m.start)/1000):'',sv=m.saved&&D.ser.find(q=>q.id==m.saved);
     const head=`<div class="mrow"><button class="mnm" data-aid="${x.id}" title="Vis ${esc(x.name)} på blinken"><b>${esc(x.name.split(' ')[0])}</b> <span class="sub">${s.skive[x.id]?'skive '+s.skive[x.id]:''}${m.start?' · '+POS[m.pos||S.pos].toLowerCase():''}</span></button>
@@ -621,11 +633,12 @@ function matPanel(s,P){
     if(run)return head+`<div class="mfill">${blk}</div>`;
     return head+`<div class="mfill">${blk}
       <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm pri" data-ms="${x.id}" style="flex:1">Lagre · ${b.filter(Boolean).length} treff</button><button class="btn sm" data-ml="${x.id}">Senere</button><button class="btn sm" data-mx="${x.id}" aria-label="Forkast tida">✕</button></div></div>`};
-  return `<div class="card mpanel"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">På matta</h2>${any?'':`<button class="btn sm pri" data-act="allIn">▶ Alle inn</button>`}</div>${P.map(row).join('')}
+  return `<div class="card mpanel"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 style="margin:0">På matta</h2>${any||P.length<1?'':`<button class="btn sm pri" data-act="allIn">▶ ${P.length==1?'Inn':'Alle inn'}</button>`}</div>${sel}${P.map(row).join('')}
    ${P.some(x=>{const m=matOf(x.id);return m.start&&!m.done})?'<div class="note" style="margin:2px 0 0">Blinkene står svarte. Trykk på dem som faller (treff), mens de skyter eller etterpå. Svarte blir bom.</div>':''}</div>`}
 function matClick(d){
   const s=ses();if(!s)return false;
-  if(d.act=='allIn'){const n=Date.now();parts(s).forEach(x=>{const m=matOf(x.id);if(!(m.start&&!m.stopped))S.mats[mk(x.id)]={start:n,stopped:null,pos:S.pos}});if(S.cur.length==5&&!S.edit){S.cur=[];S.lastSaved=null}saveMats();render();tick();return true}
+  if(d.mon){const L=[...matOnIds(s)],i=L.indexOf(d.mon);if(i>=0)L.splice(i,1);else L.push(d.mon);s.matOn=L;save();render();return true}
+  if(d.act=='allIn'){const n=Date.now(),on=matOnIds(s);parts(s).filter(x=>on.includes(x.id)).forEach(x=>{const m=matOf(x.id);if(!(m.start&&!m.stopped))S.mats[mk(x.id)]={start:n,stopped:null,pos:S.pos}});if(S.cur.length==5&&!S.edit){S.cur=[];S.lastSaved=null}saveMats();render();tick();return true}
   if(d.mi){S.mats[mk(d.mi)]={start:Date.now(),stopped:null,pos:S.pos};if(d.mi==S.aid&&S.cur.length==5&&!S.edit){S.cur=[];S.lastSaved=null}saveMats();render();tick();return true}
   if(d.mo){const m=matOf(d.mo);m.stopped=Date.now();m.blk=m.blk||[0,0,0,0,0];
     // Har utøveren allerede fått serien lagt inn på blinken, får den mattetida med en gang
@@ -811,13 +824,16 @@ function vOekt(){
     <div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="autoSk">Fordel skiver på nytt</button><button class="btn sm" data-act="allIn">Ta med alle</button></div>
     <table><tr><th>Med</th><th>Utøver</th>${s.type=='renn'?'<th class="num">Startnr</th>':''}<th class="num">Skive</th></tr>
     ${[...D.ath].sort((a,b)=>a.name.localeCompare(b.name,'nb')).map(a=>{const on=s.parts.includes(a.id);return `<tr><td><input type="checkbox" data-part="${a.id}" ${on?'checked':''} style="width:22px;height:22px"></td><td>${esc(a.name)} <span class="note">${esc(a.grp||'')}</span></td>${s.type=='renn'?`<td class="num"><input type="number" data-stnr="${a.id}" value="${s.start[a.id]??''}" ${on?'':'disabled'} style="width:80px;min-height:36px"></td>`:''}<td class="num"><input type="number" min="1" data-sk="${a.id}" value="${s.skive[a.id]??''}" max="31" ${on?'':'disabled'} style="width:70px;min-height:36px"></td></tr>`}).join('')}</table>
+    <h3>Gjester</h3><p class="note" style="margin:0 0 6px">Bare navn og startnummer, for denne økta. De kan føres og deles live, men havner ikke under Utøvere eller i statistikken.</p>
+    ${(s.gj||[]).length?`<table><tr><th>Gjest</th>${s.type=='renn'?'<th class="num">Startnr</th>':''}<th class="num">Skive</th><th></th></tr>${s.gj.map(g=>`<tr><td>${esc(g.name)}</td>${s.type=='renn'?`<td class="num"><input type="number" data-stnr="${g.id}" value="${s.start[g.id]??''}" style="width:80px;min-height:36px"></td>`:''}<td class="num"><input type="number" min="1" max="31" data-sk="${g.id}" value="${s.skive[g.id]??''}" style="width:70px;min-height:36px"></td><td><button class="btn sm" data-gjdel="${g.id}" aria-label="Fjern ${esc(g.name)}">✕</button></td></tr>`).join('')}</table>`:''}
+    <textarea id="gjL" placeholder="117 Ola Nordmann&#10;118 Kari Nordmann" style="margin-top:6px;min-height:70px"></textarea><div class="row" style="margin-top:6px"><button class="btn" data-act="gjPaste">＋ Legg til gjester</button></div>
     <h3>${s.type=='renn'?'Start og innskyting':'Innskyting'}</h3>
     <div class="itbl">${parts(s).map(a=>{const o=innOf(s,a.id),r=rOf(s,a.id);return `<div class="it"><b>${esc(a.name)}</b>
       ${s.type=='renn'?`<label>Start kl.<input type="text" inputmode="numeric" data-ist="${a.id}" value="${esc(r.starttid||'')}" placeholder="tt:mm:ss"></label><label>Distanse<input type="text" data-idi="${a.id}" value="${esc(r.distanse||'')}"></label>`:''}
       <label>Innskyting kl.<input type="text" inputmode="numeric" data-itid="${a.id}" value="${esc(o.tid||'')}" placeholder="tt:mm"></label><label>Innskytingsskive<input type="number" min="1" max="31" data-isk="${a.id}" value="${o.skive??''}"></label></div>`}).join('')}</div>
     <p class="note" style="margin:6px 0 0">Innskytingen vises øverst og på Standplass, og blir borte 10 minutter etter at den har startet.</p>
     <div class="row" style="margin-top:10px"><button class="btn pri" data-act="sesSave" style="flex:1">Lagre endringer</button></div>
-    ${s.type=='renn'?`<h3>Lim inn startliste</h3><p class="note" style="margin:0 0 6px">Én linje per utøver: startnummer og navn, for eksempel «101 Ingrid Haug». Navnene kobles mot utøverlista. Skivene fordeles etter startnummer.</p>
+    ${s.type=='renn'?`<h3>Lim inn startliste</h3><p class="note" style="margin:0 0 6px">Én linje per utøver: startnummer og navn, for eksempel «101 Ingrid Haug». Navnene kobles mot utøverlista, og navn som ikke finnes der blir gjester på økta. Skivene fordeles etter startnummer.</p>
     <textarea id="stl" placeholder="101 Ingrid Haug&#10;102 Sander Lie"></textarea><div class="row" style="margin-top:6px"><button class="btn" data-act="impStart">Les inn startliste</button></div>`:''}
     <div class="row" style="margin-top:14px">${s.arkiv?`<button class="btn" data-unark="${s.id}">Hent fram fra arkivet</button>`:`<button class="btn" data-act="arkSes">Arkiver økta</button>`}<button class="btn" data-act="delSes" style="color:var(--danger)">Slett økta</button></div>
   </div></div>`:''}
@@ -1130,12 +1146,12 @@ function mergeIn(nd){
   const sm={},mk=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[A(k),v]));
   (nd.ses||[]).forEach(z=>{if(del.has(z.id))return;const l=D.ses.find(x=>x.id==z.id)||D.ses.find(x=>x.type==z.type&&x.date==z.date&&low(x.name)==low(z.name));
     const parts=(z.parts||[]).map(A);
-    if(l){sm[z.id]=l.id;parts.forEach(p=>{if(!l.parts.includes(p))l.parts.push(p)});l.skive=l.skive||{};l.start=l.start||{};
+    if(l){sm[z.id]=l.id;(z.gj||[]).forEach(g=>{if(del.has(g.id))return;l.gj=l.gj||[];if(!l.gj.some(x=>x.id==g.id))l.gj.push({...g})});parts.forEach(p=>{if(!l.parts.includes(p))l.parts.push(p)});l.skive=l.skive||{};l.start=l.start||{};
       const sk=mk(z.skive),st=mk(z.start),ii=mk(z.inn);for(const k in sk)if(l.skive[k]==null)l.skive[k]=sk[k];for(const k in st)if(l.start[k]==null)l.start[k]=st[k];l.inn=l.inn||{};for(const k in ii)if(!l.inn[k]||(z.mt||0)>(l.mt||0))l.inn[k]=ii[k]}
     else{D.ses.push({...z,parts,skive:mk(z.skive),start:mk(z.start),inn:mk(z.inn),live:false});sm[z.id]=z.id;R.ses++}});
   // Serier: nye legges til, en rettet serie erstatter den eldre utgaven
   (nd.ser||[]).forEach(x=>{if(del.has(x.id))return;const y={...x,sid:sm[x.sid]||x.sid,aid:A(x.aid)};
-    if(!D.ses.some(z=>z.id==y.sid)||!D.ath.some(a=>a.id==y.aid))return;
+    if(!D.ses.some(z=>z.id==y.sid)||!ath(y.aid))return;
     const l=D.ser.find(q=>q.id==x.id);
     if(!l){D.ser.push(y);R.ser++}else if((x.mt||x.t||0)>(l.mt||l.t||0)){Object.assign(l,y);R.upd++}});
   // Renndagbok: nye renn legges til, nyeste utgave av notatene vinner
@@ -1155,7 +1171,7 @@ function mergeIn(nd){
   // Slettinger fra den andre telefonen
   const n0=D.ser.length+D.ses.length+D.ath.length;
   D.ser=D.ser.filter(x=>!del.has(x.id)&&!del.has(x.sid)&&!del.has(x.aid));D.ses=D.ses.filter(x=>!del.has(x.id));D.ath=D.ath.filter(x=>!del.has(x.id));
-  D.ses.forEach(z=>z.parts=z.parts.filter(p=>!del.has(p)));D.tpls=D.tpls.filter(t=>!del.has(t.id));
+  D.ses.forEach(z=>{z.parts=z.parts.filter(p=>!del.has(p));if(z.gj)z.gj=z.gj.filter(g=>!del.has(g.id))});D.tpls=D.tpls.filter(t=>!del.has(t.id));
   let nr=0;for(const k of Object.values(D.kort))for(const id of Object.keys(k.renn||{}))if(del.has(id)){delete k.renn[id];nr++}
   R.del+=n0-(D.ser.length+D.ses.length+D.ath.length)+nr;
   D.del=[...del].slice(-5000);
@@ -1200,7 +1216,7 @@ function vRes(){
 {let t0=0;const h=document.querySelector('header h1');h.style.cursor='pointer';h.style.userSelect='none';h.style.webkitUserSelect='none';h.title='Dobbelttrykk for pakkeliste';
   h.addEventListener('click',()=>{const n=Date.now();if(n-t0<400){t0=0;pakkOpen()}else t0=n});
   h.addEventListener('dblclick',e=>e.preventDefault())}
-document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pkNy'){e.preventDefault();pakkClick({act:'pkAdd'})}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&(e.target.id=='gjNm'||e.target.id=='gjNr')){e.preventDefault();if(e.target.id=='gjNr')$('#gjNm').focus();else document.querySelector('[data-act="gjAdd"]').click();return}if(e.key=='Enter'&&e.target.id=='pkNy'){e.preventDefault();pakkClick({act:'pkAdd'})}});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-act]');if(!b)return;const d=b.dataset;if(pakkClick(d))return;const s=ses();
   if(d.view){S.view=d.view;S.kf=null;render();toTop();requestAnimationFrame(()=>toTop());return}
@@ -1269,6 +1285,11 @@ document.addEventListener('click',e=>{
       if((r.starttid||'')!==t||(r.distanse||'')!==dv.trim()){if(t)r.starttid=t;else delete r.starttid;if(dv.trim())r.distanse=dv.trim();else delete r.distanse;r.mt=Date.now()}});
     s.mt=Date.now();s.skiver=Math.max(s.skiver,...Object.values(s.skive).filter(Number.isFinite));document.activeElement&&document.activeElement.blur&&document.activeElement.blur();save();render();toast('Lagret');return}
   if(A=='blTog'){if(S.edit)S.ebl=S.ebl=='stor'?null:'stor';else{const a=ath(S.aid);a.lstor=!a.lstor;a.mt=Date.now();save();toast(a.name.split(' ')[0]+(a.lstor?' skyter liggende på store blinker':' skyter liggende på små blinker'))}render();return}
+  if(A=='gjOpen'){S.gjOpen=!S.gjOpen;render();if(S.gjOpen)requestAnimationFrame(()=>{const e=$('#gjNr');e&&e.focus()});return}
+  if(A=='gjClose'){S.gjOpen=false;render();return}
+  if(A=='gjAdd'){const s=ses(),nm=$('#gjNm').value,nr=$('#gjNr').value.trim();if(!nm.trim()){$('#gjNm').focus();return}const g=addGj(s,nm,nr);save();S.aid=g.id;S.cur=[];S.edit=null;render();toast((nr?'#'+nr+' ':'')+g.name+' er lagt til');requestAnimationFrame(()=>{const e=$('#gjNr');e&&e.focus()});return}
+  if(d.gjdel){const s=ses(),g=(s.gj||[]).find(x=>x.id==d.gjdel);if(!g)return;const n=D.ser.filter(x=>x.aid==g.id).length;ask(`Fjerne gjesten ${g.name}${n?' og '+n+' serier':''}?`,'Fjern',()=>{tomb([g.id,...D.ser.filter(x=>x.aid==g.id).map(x=>x.id)]);D.ser=D.ser.filter(x=>x.aid!=g.id);s.gj=s.gj.filter(x=>x.id!=g.id);s.parts=s.parts.filter(p=>p!=g.id);if(S.aid==g.id)S.aid=null;s.mt=Date.now();save();render()});return}
+  if(A=='gjPaste'){const s=ses(),L=$('#gjL').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0;L.forEach(l=>{const m=l.match(/^(\d+)[\s;,.\t]+(.+)$/);const g=m?addGj(s,m[2].split(/[;\t]/)[0],m[1]):addGj(s,l,null);if(g)n++});save();render();toast(n+' gjester lagt til');return}
   if(A=='innTog'){D.innOpen=!D.innOpen;save();render();return}
   if(A=='showSer'){if(S.edit)return;S.showSer=S.showSer==d.sid?null:d.sid;render();if(S.showSer)requestAnimationFrame(()=>toEl($('#tg')||$('.stand')));return}
   if(A=='qlSave'){const ids=[...document.querySelectorAll('[data-qla]')].filter(x=>x.checked).map(x=>x.dataset.qla);if(D.ath.length==1&&!ids.length)ids.push(D.ath[0].id);
@@ -1292,7 +1313,7 @@ document.addEventListener('click',e=>{
   if(A=='newSes'){const type=$('#ntype .on').dataset.nt;const name=$('#nname').value.trim()||(type=='renn'?'Renn':'Trening');const sk=Math.max(1,+$('#nsk').value||8);
     const z={id:uid(),type,name,date:$('#ndate').value||today(),skiver:sk,parts:D.ath.map(a=>a.id),skive:{},start:{}};z.parts.forEach((a,i)=>{z.skive[a]=i%sk+1;if(type=='renn')z.start[a]=101+i});D.ses.push(z);D.cur=z.id;save();S.aid=null;S.ph=null;render();toast('Økta er opprettet');return}
   if(A=='autoSk'){autoSk(s);save();render();return}
-  if(A=='allIn'){s.parts=D.ath.map(a=>a.id);autoSk(s);save();render();return}
+  if(A=='allIn'){s.parts=[...D.ath.map(a=>a.id),...(s.gj||[]).map(g=>g.id)];autoSk(s);save();render();return}
   if(A=='delSes'){const n=D.ser.filter(x=>x.sid==s.id).length;ask(`Slette «${s.name}»${n?' med '+n+' serier':''}?`,'Slett',()=>{tomb([s.id,...D.ser.filter(x=>x.sid==s.id).map(x=>x.id)]);D.ser=D.ser.filter(x=>x.sid!=s.id);D.ses=D.ses.filter(x=>x.id!=s.id);D.cur=(D.ses[0]||{}).id||null;Object.assign(S,{aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});save();render();toTop();toast('Økta er slettet')});return}
   if(A=='impStart'){impStart(s);return}
   if(A=='addAth'){const L=$('#athIn').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let n=0;
@@ -1511,9 +1532,9 @@ function impStart(s){
   const norm=x=>x.toLowerCase().replace(/\s+/g,' ').trim();
   const L=$('#stl').value.split(/\n/).map(l=>l.trim()).filter(Boolean);let ok=0;const miss=[];
   L.forEach(l=>{const m=l.match(/^(\d+)[\s;,.\t]+(.+)$/);if(!m)return;const nm=m[2].split(/[;\t]/)[0];const a=D.ath.find(x=>norm(x.name)==norm(nm));
-    if(!a){miss.push(nm);return}if(!s.parts.includes(a.id))s.parts.push(a.id);s.start[a.id]=+m[1];ok++});
+    if(!a){if(addGj(s,nm,m[1]))miss.push(nm);return}if(!s.parts.includes(a.id))s.parts.push(a.id);s.start[a.id]=+m[1];ok++});
   parts(s).forEach((a,i)=>s.skive[a.id]=i%s.skiver+1);save();render();
-  toast(ok+' koblet'+(miss.length?' · ikke funnet: '+miss.join(', '):''));
+  toast(ok+' koblet'+(miss.length?' · '+miss.length+' lagt til som gjester':''));
 }
 function tick(){clearInterval(tick.h);tick.h=setInterval(()=>{const el=$('#timer'),q=[...document.querySelectorAll('[data-mt]')];let any=false;
   if(el&&S.mat.start&&!S.mat.stopped){el.textContent=fmtT((Date.now()-S.mat.start)/1000);any=true}
