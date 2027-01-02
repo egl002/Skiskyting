@@ -165,7 +165,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 #pakk .cat{font-size:15px;color:var(--mute);margin:18px 0 0;text-transform:uppercase;letter-spacing:.04em}
 #zoom .kartbox{flex:1;overflow:auto;border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}#zoom .kartbox img{display:block;width:100%;height:auto}#zoom .kartbox.big img{width:260%;max-width:none}
 .kthumb{display:block;max-width:100%;max-height:180px;border-radius:8px;margin-top:6px;cursor:zoom-in;border:1px solid var(--line)}
-#zoom{position:fixed;inset:0;z-index:15;background:var(--panel);display:flex;flex-direction:column;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));gap:8px}
+#zoom{position:fixed;inset:0;z-index:15;background:var(--panel);display:flex;flex-direction:column;padding:12px;padding-top:calc(12px + env(safe-area-inset-top));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right));padding-bottom:calc(12px + env(safe-area-inset-bottom));gap:8px}
 #zoom[hidden]{display:none}
 #zoom .zt{flex:1;min-height:0;display:grid;place-items:center}
 #zoom .zt svg{width:min(100%,calc(100vh - 230px));height:auto;aspect-ratio:1;border-radius:14px}
@@ -220,7 +220,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=48;   // samme tall som i sw.js (standplasslogg-48). Øk begge ved hver endring.
+const APPV=49;   // samme tall som i sw.js (standplasslogg-49). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
