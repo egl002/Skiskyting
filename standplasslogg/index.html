@@ -216,7 +216,7 @@ body.form .dots.sm .dot.miss,body.form .dots.sm .dot.skip{border-radius:3px}
 <div id="ask" hidden><div class="card" role="alertdialog" aria-modal="true"><p style="margin:0 0 14px;font-size:17px;white-space:pre-line"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-no>Avbryt</button><button class="btn pri" data-ok>OK</button></div></div></div>
 <script>
 const KEY='standplasslogg-v1';
-const APPV=40;   // samme tall som i sw.js (standplasslogg-40). Øk begge ved hver endring.
+const APPV=41;   // samme tall som i sw.js (standplasslogg-41). Øk begge ved hver endring.
 const R={L:22.5,S:57.5};          // treffområde i mm (Ø45 liggende, Ø115 stående)
 const PH={inn:'Innskyting',konk:'Konkurranse',tren:'Trening'};
 const POS={L:'Liggende',S:'Stående'};
@@ -873,6 +873,15 @@ function kPst(l){const m=l.filter(s=>Number.isInteger(s.treff)&&s.treff>=0&&s.tr
 // Tider kan stå som sekunder («55») eller min:sek («0:54.9», «1:07,1»)
 const tSec=v=>{const t=String(v??'').trim().replace(',','.');if(!t)return null;const p=t.split(':').map(Number);if(!p.length||p.some(x=>isNaN(x)))return null;const x=p.reduce((a,y)=>a*60+y,0);return x>0?x:null};
 const fmtSec=x=>x<60?x.toFixed(1).replace('.',',')+' s':Math.floor(x/60)+':'+(x%60).toFixed(1).padStart(4,'0').replace('.',',');
+// Varighet skrevet kort: «2435» → «24:35», «24352,4»/«2435,4» → «24:35,4», «10213» → «1:02:13», «24.35» → «24:35», «38» → «38» (sekunder)
+const normDur=v=>{let t=String(v??'').trim();if(!t)return'';const neg=/^[+-]/.test(t)?t[0]:'';if(neg)t=t.slice(1).trim();
+  if(!/^[\d:.,]+$/.test(t))return v;let dec='';
+  if(!t.includes(':')){const sp=t.split(/[.,]/);if(sp.length==3){t=sp[0]+':'+sp[1]+':'+sp[2]}else if(sp.length==2){if(sp[1].length==2&&sp[0].length<=2&&t.includes('.'))t=sp[0]+':'+sp[1];else{t=sp[0];dec=sp[1]}}}
+  else{const m=t.match(/^(.*?)[.,](\d+)$/);if(m&&m[1].includes(':')){t=m[1];dec=m[2]}}
+  let p;if(t.includes(':'))p=t.split(':');else{const d=t.replace(/^0+(?=\d{3})/,'');p=d.length<=2?[d]:d.length<=4?[d.slice(0,-2),d.slice(-2)]:[d.slice(0,-4),d.slice(-4,-2),d.slice(-2)]}
+  if(p.some(x=>!/^\d+$/.test(x))||p.length>3)return v;const n=p.map(Number);if(n.slice(1).some(x=>x>59))return v;
+  const out=n.map((x,i)=>i?String(x).padStart(2,'0'):String(x)).join(':');return neg+out+(dec?','+dec:'')};
+const DURF=['tid','etter','skitid','skytetidTot','siste','runde','skytetid','standtid'];
 const tTxt=v=>String(v).includes(':')?v:v+' s';
 function kSnitt(l,k){const a=l.map(s=>tSec(s[k])).filter(x=>x);return a.length?fmtSec(a.reduce((x,y)=>x+y,0)/a.length):'–'}
 const sesDate=x=>(D.ses.find(s=>s.id==x.sid)||{}).date||'';
@@ -1313,6 +1322,8 @@ document.addEventListener('change',e=>{
     ask(`Erstatte alt på denne enheten med sikkerhetskopien fra ${(o.saved||'').slice(0,10)}? (${nd.ath.length} utøvere, ${nd.ses.length} økter, ${nd.ser.length} serier)`,'Gjenopprett',()=>{D=nd;save();Object.assign(S,{view:'ath',aid:null,ph:null,cur:[],edit:null,lastSaved:null,drafts:{}});render();toast('Sikkerhetskopien er gjenopprettet')})});t.value='';return}
   if(t.id=='sesSel'){D.cur=t.value;S.aid=null;S.ph=null;S.cur=[];S.edit=null;save();render();return}
   if(d.itid!=null||d.ist!=null){t.value=normTid(t.value);return}
+  if(d.kf&&DURF.includes(d.kf)&&S.kf){t.value=normDur(t.value);S.kf.r[d.kf]=t.value;return}
+  if(d.ksf!=null&&DURF.includes(d.kk)&&S.kf){t.value=normDur(t.value);S.kf.skyt[+d.ksf][d.kk]=t.value;return}
   if(/^qlT_/.test(t.id)||d.kf=='starttid'){t.value=normTid(t.value);if(d.kf&&S.kf)S.kf.r.starttid=t.value}
   if(d.act=='qlTog'){S.qlr=t.checked;render();return}
   if(d.qla){S.qla=[...document.querySelectorAll('[data-qla]')].filter(x=>x.checked).map(x=>x.dataset.qla);return}
